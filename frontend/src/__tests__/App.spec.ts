@@ -13,7 +13,15 @@ import {
   startCheckout,
   purchase,
   occupiedSeats,
+  type Booking,
 } from '../booking/state'
+
+function startTestCheckout(booking: Booking) {
+  startCheckout(booking, {
+    token: 'test-checkout-token',
+    expiresAt: Date.now() + 15 * 60_000,
+  })
+}
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -75,7 +83,7 @@ describe('Localized site navigation', () => {
 
 describe('Demo booking', () => {
   it('navigates from payment to tickets and restores confirmation after remount', async () => {
-    startCheckout({
+    startTestCheckout({
       movieId: 1,
       movieTitle: 'Test movie',
       sessionId: 10,
@@ -143,7 +151,7 @@ describe('Demo booking', () => {
   })
 
   it('refuses payment when the session has started', async () => {
-    startCheckout({
+    startTestCheckout({
       movieId: 1,
       movieTitle: 'Test movie',
       sessionId: 10,
@@ -205,8 +213,8 @@ describe('Demo booking', () => {
     await router.push('/payment')
     vi.useFakeTimers()
     const start = Date.now()
-    startCheckout(booking)
-    vi.setSystemTime(start + 9 * 60_000)
+    startTestCheckout(booking)
+    vi.setSystemTime(start + 14 * 60_000)
     startCheckout({ ...booking, seats: ['A-2'] })
     const wrapper = mount(PaymentView, { global: { plugins: [router] } })
     try {
@@ -229,6 +237,17 @@ describe('Demo booking', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url === '/api/auth/me') return { ok: false }
+        if (url.endsWith('/checkout')) {
+          const serverNow = Date.now() + 30_000
+          return {
+            ok: true,
+            json: async () => ({
+              token: 'server-checkout-token',
+              serverNow,
+              expiresAt: serverNow + 15 * 60_000,
+            }),
+          }
+        }
         return {
           ok: true,
           json: async () =>
@@ -263,7 +282,7 @@ describe('Demo booking', () => {
     const wrapper = mount(App, { global: { plugins: [router, i18n] } })
     try {
       await flushPromises()
-      expect(wrapper.get('[role="timer"]').text()).toContain('10:00')
+      expect(wrapper.get('[role="timer"]').text()).toContain('15:00')
       expect(
         wrapper.get('[aria-label^="Row A, seat 3,"]').attributes('disabled'),
       ).toBeDefined()
@@ -278,7 +297,12 @@ describe('Demo booking', () => {
       await checkout.trigger('click')
       await flushPromises()
       expect(router.currentRoute.value.name).toBe('payment')
-      expect(wrapper.get('[role="timer"]').text()).toContain('9:00')
+      expect(wrapper.get('[role="timer"]').text()).toContain('14:00')
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.filter(([url]) => String(url).endsWith('/checkout')),
+      ).toHaveLength(1)
     } finally {
       wrapper.unmount()
       vi.useRealTimers()
@@ -307,7 +331,7 @@ describe('Demo booking', () => {
   })
 
   it('persists a purchase after the server confirms the seats', async () => {
-    startCheckout({
+    startTestCheckout({
       movieId: 1,
       movieTitle: 'Test movie',
       sessionId: 10,
@@ -326,6 +350,7 @@ describe('Demo booking', () => {
           orderId: order.id,
           seats: ['A-1', 'A-2'],
           cancellationToken: order.cancellationToken,
+          checkoutToken: 'test-checkout-token',
         }),
       }),
     )
@@ -341,13 +366,13 @@ describe('Demo booking', () => {
     expect(savedOrder.hallId).toBe(2)
     expect(savedOrder.hallName).toBe('Hall 2')
     await expect(purchase()).rejects.toThrow()
-    startCheckout(order)
+    startTestCheckout(order)
     await expect(purchase()).rejects.toThrow('already purchased')
     expect(bookingState.value.orders).toHaveLength(1)
   })
 
   it('keeps tickets after a failed cancellation and hides them after confirmation', async () => {
-    startCheckout({
+    startTestCheckout({
       movieId: 1,
       movieTitle: 'Test movie',
       sessionId: 10,
@@ -395,5 +420,25 @@ describe('Demo booking', () => {
         .cancelledAt,
     ).toBeTruthy()
     wrapper.unmount()
+  })
+
+  it('ends a locally active checkout if the server rejects the deadline', async () => {
+    startTestCheckout({
+      movieId: 1,
+      movieTitle: 'Test movie',
+      sessionId: 10,
+      hallId: 2,
+      hallName: 'Hall 2',
+      date: '2099-12-01',
+      time: '18:00',
+      seats: ['A-1'],
+    })
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 410,
+    } as Response)
+    await expect(purchase()).rejects.toThrow('Checkout time expired')
+    expect(bookingState.value.draft?.expiresAt).toBe(0)
+    expect(bookingState.value.orders).toHaveLength(0)
   })
 })

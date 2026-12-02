@@ -21,8 +21,8 @@ const draft = computed(() => {
   const selection = bookingState.value.draft
   return selection?.seats.length ? selection : null
 })
-const { remainingSeconds, remainingTime, updateTime } = useCheckoutTimer(
-  () => draft.value?.expiresAt,
+const { remainingSeconds, remainingTime, updateTime } = useCheckoutTimer(() =>
+  draft.value?.checkoutToken ? draft.value.expiresAt : undefined,
 )
 
 const totalCents = computed(() =>

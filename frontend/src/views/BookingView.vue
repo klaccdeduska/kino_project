@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ApiError, getMovie, getSession, type BookingSession } from '../api'
+import {
+  ApiError,
+  getMovie,
+  getSession,
+  requestCheckoutWindow,
+  type BookingSession,
+  type CheckoutWindow,
+} from '../api'
 import SeatPicker from '../components/SeatPicker.vue'
 import CheckoutCountdown from '../components/CheckoutCountdown.vue'
 import { bookingState, occupiedSeats, startCheckout } from '../booking/state'
@@ -17,22 +24,26 @@ const router = useRouter()
 const movieTitle = ref('')
 const movieDuration = ref(0)
 const checkoutError = ref('')
+const startingCheckout = ref(false)
 
-function saveSelection(seats: string[]) {
+function saveSelection(seats: string[], checkoutWindow?: CheckoutWindow) {
   if (!session.value) return false
 
   try {
-    startCheckout({
-      movieId: session.value.movieId,
-      movieTitle: movieTitle.value,
-      sessionId: session.value.id,
-      hallId: session.value.hallId,
-      hallName: session.value.hallName,
-      date: session.value.date,
-      time: session.value.time,
-      seats,
-      seatLayout: session.value.seatLayout,
-    })
+    startCheckout(
+      {
+        movieId: session.value.movieId,
+        movieTitle: movieTitle.value,
+        sessionId: session.value.id,
+        hallId: session.value.hallId,
+        hallName: session.value.hallName,
+        date: session.value.date,
+        time: session.value.time,
+        seats,
+        seatLayout: session.value.seatLayout,
+      },
+      checkoutWindow,
+    )
     checkoutError.value = ''
     updateTime()
     return true
@@ -40,6 +51,30 @@ function saveSelection(seats: string[]) {
     checkoutError.value =
       'Could not save your selection. Please allow browser storage and try again.'
     return false
+  }
+}
+
+async function beginCheckout(seats: string[] = []) {
+  const current = session.value
+  if (!current || startingCheckout.value) return
+
+  startingCheckout.value = true
+  checkoutError.value = ''
+  try {
+    const checkoutWindow = await requestCheckoutWindow(
+      current.movieId,
+      current.id,
+    )
+    if (session.value === current) saveSelection(seats, checkoutWindow)
+  } catch (err) {
+    if (session.value === current) {
+      checkoutError.value =
+        err instanceof ApiError && err.status === 404
+          ? 'Session is no longer available. Please choose another session.'
+          : 'Could not start checkout. Please try again.'
+    }
+  } finally {
+    if (session.value === current) startingCheckout.value = false
   }
 }
 
@@ -53,10 +88,14 @@ function checkout(seats: string[]) {
 const session = ref<BookingSession | null>(null)
 const draft = computed(() => {
   const draft = bookingState.value.draft
-  return draft?.sessionId === session.value?.id ? draft : null
+  return draft &&
+    draft.sessionId === session.value?.id &&
+    draft.movieId === session.value.movieId
+    ? draft
+    : null
 })
-const { remainingSeconds, remainingTime, updateTime } = useCheckoutTimer(
-  () => draft.value?.expiresAt,
+const { remainingSeconds, remainingTime, updateTime } = useCheckoutTimer(() =>
+  draft.value?.checkoutToken ? draft.value.expiresAt : undefined,
 )
 const loading = ref(false)
 const error = ref('')
@@ -66,6 +105,7 @@ async function loadSession() {
   const sessionId = route.query.sessionId
 
   session.value = null
+  startingCheckout.value = false
   checkoutError.value = ''
   error.value = ''
   loading.value = true
@@ -99,8 +139,8 @@ async function loadSession() {
       session.value = data
       movieTitle.value = movie.title
       movieDuration.value = movie.duration
-      if (draft.value?.expiresAt === undefined)
-        saveSelection(draft.value?.seats ?? [])
+      if (!draft.value?.checkoutToken)
+        await beginCheckout(draft.value?.seats ?? [])
       updateTime()
     }
   } catch (err) {
@@ -217,9 +257,22 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
           />
         </template>
         <section v-else class="state-card">
-          <p v-if="draft" role="alert">Checkout time expired.</p>
-          <button type="button" class="back-button" @click="saveSelection([])">
-            {{ draft ? 'Choose your seats again' : 'Start choosing seats' }}
+          <p v-if="draft?.checkoutToken && !startingCheckout" role="alert">
+            Checkout time expired.
+          </p>
+          <button
+            type="button"
+            class="back-button"
+            :disabled="startingCheckout"
+            @click="beginCheckout()"
+          >
+            {{
+              startingCheckout
+                ? 'Starting checkout…'
+                : draft?.checkoutToken
+                  ? 'Choose your seats again'
+                  : 'Start choosing seats'
+            }}
           </button>
         </section>
         <footer class="booking-note">

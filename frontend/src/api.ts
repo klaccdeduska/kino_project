@@ -38,6 +38,11 @@ export interface BookingSession extends Session {
   occupiedSeats: string[]
 }
 
+export interface CheckoutWindow {
+  expiresAt: number
+  token: string
+}
+
 export class ApiError extends Error {
   constructor(readonly status: number) {
     super('API request failed')
@@ -70,36 +75,56 @@ function bookingPath(movieId: number, sessionId: number) {
   return `/api/movies/${movieId}/sessions/${sessionId}/bookings`
 }
 
-async function postBooking(path: string, body: object): Promise<void> {
+async function postBooking(path: string, body?: object): Promise<Response> {
   const response = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!response.ok) throw new ApiError(response.status)
+  return response
 }
 
-export function bookSeats(
+export async function requestCheckoutWindow(
+  movieId: number,
+  sessionId: number,
+): Promise<CheckoutWindow> {
+  const requestedAt = Date.now()
+  const response = await postBooking(
+    `/api/movies/${movieId}/sessions/${sessionId}/checkout`,
+  )
+  const window = (await response.json()) as CheckoutWindow & {
+    serverNow: number
+  }
+  return {
+    token: window.token,
+    expiresAt: requestedAt + window.expiresAt - window.serverNow,
+  }
+}
+
+export async function bookSeats(
   movieId: number,
   sessionId: number,
   orderId: string,
   seats: string[],
   cancellationToken: string,
+  checkoutToken: string,
 ): Promise<void> {
-  return postBooking(bookingPath(movieId, sessionId), {
+  await postBooking(bookingPath(movieId, sessionId), {
     orderId,
     seats,
     cancellationToken,
+    checkoutToken,
   })
 }
 
-export function cancelBookedSeats(
+export async function cancelBookedSeats(
   movieId: number,
   sessionId: number,
   orderId: string,
   cancellationToken: string,
 ): Promise<void> {
-  return postBooking(
+  await postBooking(
     `${bookingPath(movieId, sessionId)}/${encodeURIComponent(orderId)}/cancel`,
     { cancellationToken },
   )

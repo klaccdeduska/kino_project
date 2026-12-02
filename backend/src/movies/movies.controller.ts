@@ -41,6 +41,7 @@ export class MoviesController {
     @Body('orderId') orderId: unknown,
     @Body('seats') seats: unknown,
     @Body('cancellationToken') cancellationToken: unknown,
+    @Body('checkoutToken') checkoutToken: unknown,
   ) {
     return this.movies.bookSeats(
       movieId,
@@ -48,7 +49,16 @@ export class MoviesController {
       orderId,
       seats,
       cancellationToken,
+      checkoutToken,
     );
+  }
+
+  @Post(':id/sessions/:sessionId/checkout')
+  startCheckout(
+    @Param('id', ParseIntPipe) movieId: number,
+    @Param('sessionId', ParseIntPipe) sessionId: number,
+  ) {
+    return this.movies.startCheckout(movieId, sessionId);
   }
 
   @Post(':id/sessions/:sessionId/bookings/:orderId/cancel')

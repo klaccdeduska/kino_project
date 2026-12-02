@@ -1,5 +1,11 @@
 import { ref } from 'vue'
-import { ApiError, bookSeats, cancelBookedSeats, type HallRow } from '../api'
+import {
+  ApiError,
+  bookSeats,
+  cancelBookedSeats,
+  type CheckoutWindow,
+  type HallRow,
+} from '../api'
 
 export interface Booking {
   movieId: number
@@ -24,6 +30,7 @@ export interface Order extends Booking {
 
 interface CheckoutDraft extends Booking {
   expiresAt: number
+  checkoutToken?: string
   orderId?: string
   cancellationToken?: string
   categories?: Partial<Record<string, TicketCategory>>
@@ -37,8 +44,6 @@ export const ticketCategories = {
 } as const
 
 type TicketCategory = keyof typeof ticketCategories
-
-const checkoutDurationMs = 10 * 60 * 1000
 
 export const ticketPriceCents = 800
 export const vipTicketPriceCents = 1200
@@ -114,13 +119,21 @@ export function occupiedSeats(sessionId: number) {
   return purchasedSeats
 }
 
-export function startCheckout(booking: Booking) {
+export function startCheckout(booking: Booking, window?: CheckoutWindow) {
   const previous = bookingState.value.draft
   const now = Date.now()
   const active =
-    previous?.sessionId === booking.sessionId && previous.expiresAt > now
+    previous?.sessionId === booking.sessionId &&
+    previous.movieId === booking.movieId &&
+    previous.checkoutToken &&
+    previous.expiresAt > now &&
+    !window
       ? previous
       : null
+  const expiresAt = active?.expiresAt ?? window?.expiresAt
+  const checkoutToken = active?.checkoutToken ?? window?.token
+  if (!expiresAt || !checkoutToken)
+    throw new Error('Checkout time expired. Please choose your seats again.')
   const sameSeats =
     active?.seats.length === booking.seats.length &&
     booking.seats.every((seat) => active.seats.includes(seat))
@@ -130,7 +143,8 @@ export function startCheckout(booking: Booking) {
     draft: {
       ...booking,
       seats: [...booking.seats],
-      expiresAt: active?.expiresAt ?? now + checkoutDurationMs,
+      expiresAt,
+      checkoutToken,
       orderId: sameSeats ? active?.orderId : undefined,
       cancellationToken: sameSeats ? active?.cancellationToken : undefined,
       categories: Object.fromEntries(
@@ -165,9 +179,15 @@ export async function purchase(): Promise<Order> {
     throw new Error('Please choose your seats first.')
   }
 
-  const { expiresAt, categories, orderId, cancellationToken, ...booking } =
-    draft
-  if (!(expiresAt > Date.now())) {
+  const {
+    expiresAt,
+    checkoutToken,
+    categories,
+    orderId,
+    cancellationToken,
+    ...booking
+  } = draft
+  if (!checkoutToken || !(expiresAt > Date.now())) {
     throw new Error('Checkout time expired. Please choose your seats again.')
   }
 
@@ -188,8 +208,22 @@ export async function purchase(): Promise<Order> {
     })
   }
   try {
-    await bookSeats(draft.movieId, draft.sessionId, id, draft.seats, token)
+    await bookSeats(
+      draft.movieId,
+      draft.sessionId,
+      id,
+      draft.seats,
+      token,
+      checkoutToken,
+    )
   } catch (error) {
+    if (error instanceof ApiError && error.status === 410) {
+      const current = bookingState.value.draft
+      if (current?.orderId === id) {
+        save({ ...bookingState.value, draft: { ...current, expiresAt: 0 } })
+      }
+      throw new Error('Checkout time expired. Please choose your seats again.')
+    }
     if (error instanceof ApiError && error.status === 409) {
       throw new Error(
         'Some seats are already booked. Go back to choose your seats again.',

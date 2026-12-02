@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  GoneException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,6 +9,7 @@ import { createHash } from 'node:crypto';
 import type { RowDataPacket } from 'mysql2';
 import type { PoolConnection } from 'mysql2/promise';
 import { DatabaseService } from '../database/database.service';
+import { issueCheckoutWindow, verifyCheckoutWindow } from './checkout-window';
 
 export interface MovieRow extends RowDataPacket {
   id: number;
@@ -53,6 +55,10 @@ interface BookedSeatRow extends RowDataPacket {
 interface BookingOrderRow extends RowDataPacket {
   cancellationTokenHash: string;
   cancelledAt: Date | null;
+}
+
+interface CheckoutSessionRow extends RowDataPacket {
+  timeUntilShowtimeMs: number;
 }
 
 const uuidV4 =
@@ -144,12 +150,23 @@ export class MoviesService {
     };
   }
 
+  async startCheckout(movieId: number, sessionId: number) {
+    const [[session]] = await this.database.pool.execute<CheckoutSessionRow[]>(
+      `SELECT TIMESTAMPDIFF(MICROSECOND, NOW(3), starts_at) DIV 1000 AS timeUntilShowtimeMs
+       FROM sessions WHERE id = ? AND movie_id = ? AND starts_at > NOW(3)`,
+      [sessionId, movieId],
+    );
+    if (!session) throw new NotFoundException('Session not found');
+    return issueCheckoutWindow(movieId, sessionId, session.timeUntilShowtimeMs);
+  }
+
   async bookSeats(
     movieId: number,
     sessionId: number,
     orderId: unknown,
     seats: unknown,
     cancellationToken: unknown,
+    checkoutToken: unknown,
   ) {
     if (
       !isUuid(orderId) ||
@@ -165,6 +182,8 @@ export class MoviesService {
     ) {
       throw new BadRequestException('Invalid booking');
     }
+
+    const expiresAt = verifyCheckoutWindow(movieId, sessionId, checkoutToken);
 
     return this.withBookingTransaction(async (connection) => {
       const [[session]] = await connection.query<BookingSessionRow[]>(
@@ -214,6 +233,8 @@ export class MoviesService {
           );
         }
       } else {
+        if (Date.now() >= expiresAt)
+          throw new GoneException('Checkout time expired');
         if (booked.some(({ seat }) => selected.has(seat))) {
           throw new ConflictException('Some seats are already booked');
         }
