@@ -4,7 +4,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import type { RowDataPacket } from 'mysql2';
+import type { PoolConnection } from 'mysql2/promise';
 import { DatabaseService } from '../database/database.service';
 
 export interface MovieRow extends RowDataPacket {
@@ -46,6 +48,22 @@ interface BookingSessionRow extends SessionRow {
 interface BookedSeatRow extends RowDataPacket {
   seat: string;
   orderId: string;
+}
+
+interface BookingOrderRow extends RowDataPacket {
+  cancellationTokenHash: string;
+  cancelledAt: Date | null;
+}
+
+const uuidV4 =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+function isUuid(value: unknown): value is string {
+  return typeof value === 'string' && uuidV4.test(value);
+}
+
+function hashToken(token: string) {
+  return createHash('sha256').update(token).digest('hex');
 }
 
 const SELECT_MOVIES = `
@@ -131,12 +149,12 @@ export class MoviesService {
     sessionId: number,
     orderId: unknown,
     seats: unknown,
+    cancellationToken: unknown,
   ) {
     if (
-      typeof orderId !== 'string' ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
-        orderId,
-      ) ||
+      !isUuid(orderId) ||
+      !isUuid(cancellationToken) ||
+      cancellationToken === orderId ||
       !Array.isArray(seats) ||
       !seats.length ||
       !seats.every(
@@ -148,14 +166,21 @@ export class MoviesService {
       throw new BadRequestException('Invalid booking');
     }
 
-    const connection = await this.database.pool.getConnection();
-    try {
-      await connection.beginTransaction();
+    return this.withBookingTransaction(async (connection) => {
       const [[session]] = await connection.query<BookingSessionRow[]>(
         `${upcomingSession} FOR UPDATE`,
         [movieId, sessionId],
       );
       if (!session) throw new NotFoundException('Session not found');
+
+      const tokenHash = hashToken(cancellationToken);
+      const order = await this.findBookingOrder(connection, sessionId, orderId);
+      if (
+        order &&
+        (order.cancelledAt || order.cancellationTokenHash !== tokenHash)
+      ) {
+        throw new ConflictException('This order cannot be reused');
+      }
 
       const layout = parseLayout(session.seatLayout);
       const selected = new Set<string>(seats);
@@ -180,6 +205,7 @@ export class MoviesService {
       const previous = booked.filter((seat) => seat.orderId === orderId);
       if (previous.length) {
         if (
+          !order ||
           previous.length !== selected.size ||
           previous.some(({ seat }) => !selected.has(seat))
         ) {
@@ -191,19 +217,92 @@ export class MoviesService {
         if (booked.some(({ seat }) => selected.has(seat))) {
           throw new ConflictException('Some seats are already booked');
         }
+        await connection.execute(
+          'INSERT INTO booking_orders (session_id, order_id, cancellation_token_hash) VALUES (?, ?, ?)',
+          [sessionId, orderId, tokenHash],
+        );
         await connection.query(
           'INSERT INTO booked_seats (session_id, seat, order_id) VALUES ?',
           [Array.from(selected, (seat) => [sessionId, seat, orderId])],
         );
       }
 
-      await connection.commit();
       return { orderId };
-    } catch (error) {
-      await connection.rollback();
+    }).catch((error: unknown) => {
       if ((error as { code?: string }).code === 'ER_DUP_ENTRY') {
         throw new ConflictException('Some seats are already booked');
       }
+      throw error;
+    });
+  }
+
+  async cancelBooking(
+    movieId: number,
+    sessionId: number,
+    orderId: string,
+    cancellationToken: unknown,
+  ) {
+    if (!isUuid(orderId) || !isUuid(cancellationToken)) {
+      throw new BadRequestException('Invalid booking cancellation');
+    }
+
+    return this.withBookingTransaction(async (connection) => {
+      const [[session]] = await connection.execute<RowDataPacket[]>(
+        'SELECT id FROM sessions WHERE id = ? AND movie_id = ? FOR UPDATE',
+        [sessionId, movieId],
+      );
+      if (!session) throw new NotFoundException('Booking not found');
+
+      const order = await this.findBookingOrder(connection, sessionId, orderId);
+      if (
+        !order ||
+        order.cancellationTokenHash !== hashToken(cancellationToken)
+      ) {
+        throw new NotFoundException('Booking not found');
+      }
+      if (order.cancelledAt) return;
+
+      const [[upcoming]] = await connection.execute<RowDataPacket[]>(
+        'SELECT id FROM sessions WHERE id = ? AND starts_at > NOW()',
+        [sessionId],
+      );
+      if (!upcoming)
+        throw new ConflictException('This session has already started');
+
+      await connection.execute(
+        'DELETE FROM booked_seats WHERE session_id = ? AND order_id = ?',
+        [sessionId, orderId],
+      );
+      await connection.execute(
+        'UPDATE booking_orders SET cancelled_at = NOW() WHERE session_id = ? AND order_id = ?',
+        [sessionId, orderId],
+      );
+    });
+  }
+
+  private async findBookingOrder(
+    connection: PoolConnection,
+    sessionId: number,
+    orderId: string,
+  ) {
+    const [[order]] = await connection.execute<BookingOrderRow[]>(
+      'SELECT cancellation_token_hash AS cancellationTokenHash, cancelled_at AS cancelledAt FROM booking_orders WHERE session_id = ? AND order_id = ?',
+      [sessionId, orderId],
+    );
+    return order;
+  }
+
+  private async withBookingTransaction<T>(
+    work: (connection: PoolConnection) => Promise<T>,
+  ): Promise<T> {
+    const connection = await this.database.pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      const result = await work(connection);
+      await connection.commit();
+      return result;
+    } catch (error) {
+      await connection.rollback();
       throw error;
     } finally {
       connection.release();

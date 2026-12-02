@@ -4,6 +4,20 @@ export function formatSessionDate(date: string) {
   return `${day}.${month}.${year}`
 }
 
+const cinemaClock = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Tallinn',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+export function isUpcomingSession(date: string, time: string) {
+  return `${date}T${time}` > cinemaClock.format(new Date()).replace(' ', 'T')
+}
+
 export function getSessionWeekStart(date: string) {
   const monday = new Date(`${date}T00:00:00Z`)
   const daysSinceMonday = (monday.getUTCDay() + 6) % 7

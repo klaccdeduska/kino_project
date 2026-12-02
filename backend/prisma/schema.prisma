@@ -47,6 +47,7 @@ model Session {
   movie       Movie        @relation(fields: [movieId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   hall        Hall         @relation(fields: [hallId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   bookedSeats BookedSeat[]
+  bookingOrders BookingOrder[]
 
   @@unique([hallId, startsAt], map: "uq_sessions_hall_start")
   @@index([movieId], map: "movie_id")
@@ -62,6 +63,17 @@ model BookedSeat {
 
   @@id([sessionId, seat])
   @@map("booked_seats")
+}
+
+model BookingOrder {
+  sessionId             Int       @map("session_id")
+  orderId               String    @map("order_id") @db.Char(36)
+  cancellationTokenHash String    @map("cancellation_token_hash") @db.Char(64)
+  cancelledAt           DateTime? @map("cancelled_at") @db.DateTime(0)
+  session               Session   @relation(fields: [sessionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([sessionId, orderId])
+  @@map("booking_orders")
 }
 
 model User {

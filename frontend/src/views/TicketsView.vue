@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import qrcode from 'qrcode-generator'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { formatSessionDate } from '../utils/session'
+import { formatSessionDate, isUpcomingSession } from '../utils/session'
 import {
   bookingState,
+  cancelOrder,
   formatPrice,
   getSeatPriceCents,
   ticketCategories,
@@ -15,6 +16,40 @@ const route = useRoute()
 const order = computed(() =>
   bookingState.value.orders.find((item) => item.id === route.params.orderId),
 )
+const confirmingCancellation = ref(false)
+const cancelling = ref(false)
+const cancellationError = ref('')
+const canCancel = computed(() => {
+  const current = order.value
+  return Boolean(
+    current?.cancellationToken && isUpcomingSession(current.date, current.time),
+  )
+})
+
+function dismissCancellation() {
+  confirmingCancellation.value = false
+  cancellationError.value = ''
+}
+
+watch(() => route.params.orderId, dismissCancellation)
+
+async function confirmCancellation() {
+  const current = order.value
+  if (!current || cancelling.value) return
+
+  cancelling.value = true
+  cancellationError.value = ''
+  try {
+    await cancelOrder(current)
+  } catch (error) {
+    if (order.value?.id === current.id) {
+      cancellationError.value =
+        error instanceof Error ? error.message : 'Could not cancel the booking.'
+    }
+  } finally {
+    cancelling.value = false
+  }
+}
 
 const tickets = computed(() => {
   const currentOrder = order.value
@@ -45,7 +80,19 @@ function printTickets() {
 <template>
   <main class="tickets-page">
     <div class="tickets-shell">
-      <template v-if="order">
+      <section v-if="order?.cancelledAt" class="save-panel" role="status">
+        <div>
+          <h1>Booking cancelled</h1>
+          <p>
+            {{ order.movieTitle }} · {{ formatSessionDate(order.date) }} ·
+            {{ order.time }}
+          </p>
+        </div>
+        <RouterLink class="primary-button print-action" to="/my-tickets"
+          >My tickets</RouterLink
+        >
+      </section>
+      <template v-else-if="order">
         <nav class="steps print-action" aria-label="Booking progress">
           <span class="step complete"><b>✓</b> Choose seats</span>
           <span class="step complete"><b>✓</b> Payment</span>
@@ -76,6 +123,45 @@ function printTickets() {
             <span class="detail-label">Total paid (demo)</span>
             <p class="order-total">{{ formatPrice(order.totalCents) }}</p>
           </div>
+        </section>
+        <section
+          v-if="canCancel"
+          class="save-panel print-action"
+          aria-labelledby="cancel-title"
+        >
+          <div>
+            <h2 id="cancel-title">Cancel booking</h2>
+            <p v-if="confirmingCancellation">
+              This will cancel all tickets in this order and release the seats.
+            </p>
+            <p v-if="cancellationError" role="alert">{{ cancellationError }}</p>
+          </div>
+          <div v-if="confirmingCancellation" class="cancellation-actions">
+            <button
+              type="button"
+              class="secondary-button"
+              :disabled="cancelling"
+              @click="dismissCancellation"
+            >
+              Keep tickets
+            </button>
+            <button
+              type="button"
+              class="secondary-button"
+              :disabled="cancelling"
+              @click="confirmCancellation"
+            >
+              {{ cancelling ? 'Cancelling…' : 'Confirm cancellation' }}
+            </button>
+          </div>
+          <button
+            v-else
+            type="button"
+            class="secondary-button"
+            @click="confirmingCancellation = true"
+          >
+            Cancel booking
+          </button>
         </section>
 
         <div class="section-heading print-action">
@@ -430,6 +516,27 @@ h1 {
 .save-panel h2 {
   margin: 0 0 10px;
   font-size: 18px;
+}
+
+.cancellation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.secondary-button {
+  padding: 10px 14px;
+  border: 1px solid #6d627d;
+  border-radius: 10px;
+  background: #ffffff08;
+  color: #e7dff5;
+  font: inherit;
+  cursor: pointer;
+}
+
+.secondary-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 .save-panel p {
   margin: 0;

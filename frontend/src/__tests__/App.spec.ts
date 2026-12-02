@@ -322,7 +322,11 @@ describe('Demo booking', () => {
       '/api/movies/1/sessions/10/bookings',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ orderId: order.id, seats: ['A-1', 'A-2'] }),
+        body: JSON.stringify({
+          orderId: order.id,
+          seats: ['A-1', 'A-2'],
+          cancellationToken: order.cancellationToken,
+        }),
       }),
     )
     expect(order.totalCents).toBe(1600)
@@ -340,5 +344,56 @@ describe('Demo booking', () => {
     startCheckout(order)
     await expect(purchase()).rejects.toThrow('already purchased')
     expect(bookingState.value.orders).toHaveLength(1)
+  })
+
+  it('keeps tickets after a failed cancellation and hides them after confirmation', async () => {
+    startCheckout({
+      movieId: 1,
+      movieTitle: 'Test movie',
+      sessionId: 10,
+      hallId: 2,
+      hallName: 'Hall 2',
+      date: '2099-12-01',
+      time: '18:00',
+      seats: ['A-1'],
+    })
+    const order = await purchase()
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/tickets/:orderId', name: 'tickets', component: TicketsView },
+        { path: '/my-tickets', component: { template: '<p>My tickets</p>' } },
+      ],
+    })
+    await router.push(`/tickets/${order.id}`)
+    const wrapper = mount(TicketsView, { global: { plugins: [router] } })
+    const request = vi.mocked(fetch)
+    request.mockRejectedValueOnce(new Error('Network error'))
+
+    await wrapper.get('button.secondary-button').trigger('click')
+    const confirmButton = () =>
+      wrapper.findAll('.cancellation-actions button')[1]!
+    await confirmButton().trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('Could not cancel')
+    expect(occupiedSeats(10)).toEqual(['A-1'])
+    expect(wrapper.find('.ticket-qr').exists()).toBe(true)
+
+    await confirmButton().trigger('click')
+    await flushPromises()
+    expect(request).toHaveBeenLastCalledWith(
+      `/api/movies/1/sessions/10/bookings/${order.id}/cancel`,
+      expect.objectContaining({
+        body: JSON.stringify({ cancellationToken: order.cancellationToken }),
+      }),
+    )
+    expect(wrapper.get('[role="status"]').text()).toContain('Booking cancelled')
+    expect(wrapper.find('.ticket-qr').exists()).toBe(false)
+    expect(occupiedSeats(10)).toEqual([])
+    expect(
+      JSON.parse(localStorage.getItem('cinema-demo-bookings-v2')!).orders[0]
+        .cancelledAt,
+    ).toBeTruthy()
+    wrapper.unmount()
   })
 })

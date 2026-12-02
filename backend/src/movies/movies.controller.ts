@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   NotFoundException,
   Param,
   ParseIntPipe,
@@ -39,8 +40,31 @@ export class MoviesController {
     @Param('sessionId', ParseIntPipe) sessionId: number,
     @Body('orderId') orderId: unknown,
     @Body('seats') seats: unknown,
+    @Body('cancellationToken') cancellationToken: unknown,
   ) {
-    return this.movies.bookSeats(movieId, sessionId, orderId, seats);
+    return this.movies.bookSeats(
+      movieId,
+      sessionId,
+      orderId,
+      seats,
+      cancellationToken,
+    );
+  }
+
+  @Post(':id/sessions/:sessionId/bookings/:orderId/cancel')
+  @HttpCode(204)
+  cancelBooking(
+    @Param('id', ParseIntPipe) movieId: number,
+    @Param('sessionId', ParseIntPipe) sessionId: number,
+    @Param('orderId') orderId: string,
+    @Body('cancellationToken') cancellationToken: unknown,
+  ) {
+    return this.movies.cancelBooking(
+      movieId,
+      sessionId,
+      orderId,
+      cancellationToken,
+    );
   }
 
   @Get(':id')

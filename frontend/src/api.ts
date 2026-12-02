@@ -66,19 +66,41 @@ export const getSession = (
       encodeURIComponent(sessionId),
   )
 
-export async function bookSeats(
+function bookingPath(movieId: number, sessionId: number) {
+  return `/api/movies/${movieId}/sessions/${sessionId}/bookings`
+}
+
+async function postBooking(path: string, body: object): Promise<void> {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) throw new ApiError(response.status)
+}
+
+export function bookSeats(
   movieId: number,
   sessionId: number,
   orderId: string,
   seats: string[],
+  cancellationToken: string,
 ): Promise<void> {
-  const response = await fetch(
-    `/api/movies/${movieId}/sessions/${sessionId}/bookings`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ orderId, seats }),
-    },
+  return postBooking(bookingPath(movieId, sessionId), {
+    orderId,
+    seats,
+    cancellationToken,
+  })
+}
+
+export function cancelBookedSeats(
+  movieId: number,
+  sessionId: number,
+  orderId: string,
+  cancellationToken: string,
+): Promise<void> {
+  return postBooking(
+    `${bookingPath(movieId, sessionId)}/${encodeURIComponent(orderId)}/cancel`,
+    { cancellationToken },
   )
-  if (!response.ok) throw new ApiError(response.status)
 }

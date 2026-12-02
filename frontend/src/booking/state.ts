@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { ApiError, bookSeats, type HallRow } from '../api'
+import { ApiError, bookSeats, cancelBookedSeats, type HallRow } from '../api'
 
 export interface Booking {
   movieId: number
@@ -17,12 +17,15 @@ export interface Order extends Booking {
   id: string
   purchasedAt: string
   totalCents: number
+  cancellationToken?: string
+  cancelledAt?: string
   tickets?: Record<string, { category: TicketCategory; priceCents: number }>
 }
 
 interface CheckoutDraft extends Booking {
   expiresAt: number
   orderId?: string
+  cancellationToken?: string
   categories?: Partial<Record<string, TicketCategory>>
 }
 
@@ -105,7 +108,7 @@ function save(state: State) {
 
 export function occupiedSeats(sessionId: number) {
   const purchasedSeats = bookingState.value.orders
-    .filter((order) => order.sessionId === sessionId)
+    .filter((order) => order.sessionId === sessionId && !order.cancelledAt)
     .flatMap((order) => order.seats)
 
   return purchasedSeats
@@ -118,6 +121,9 @@ export function startCheckout(booking: Booking) {
     previous?.sessionId === booking.sessionId && previous.expiresAt > now
       ? previous
       : null
+  const sameSeats =
+    active?.seats.length === booking.seats.length &&
+    booking.seats.every((seat) => active.seats.includes(seat))
 
   save({
     ...bookingState.value,
@@ -125,11 +131,8 @@ export function startCheckout(booking: Booking) {
       ...booking,
       seats: [...booking.seats],
       expiresAt: active?.expiresAt ?? now + checkoutDurationMs,
-      orderId:
-        active?.seats.length === booking.seats.length &&
-        booking.seats.every((seat) => active.seats.includes(seat))
-          ? active.orderId
-          : undefined,
+      orderId: sameSeats ? active?.orderId : undefined,
+      cancellationToken: sameSeats ? active?.cancellationToken : undefined,
       categories: Object.fromEntries(
         booking.seats.map((seat) => [
           seat,
@@ -162,7 +165,8 @@ export async function purchase(): Promise<Order> {
     throw new Error('Please choose your seats first.')
   }
 
-  const { expiresAt, categories, orderId, ...booking } = draft
+  const { expiresAt, categories, orderId, cancellationToken, ...booking } =
+    draft
   if (!(expiresAt > Date.now())) {
     throw new Error('Checkout time expired. Please choose your seats again.')
   }
@@ -175,12 +179,16 @@ export async function purchase(): Promise<Order> {
     )
   }
 
-  const id = orderId ?? crypto.randomUUID()
-  if (!orderId) {
-    save({ ...bookingState.value, draft: { ...draft, orderId: id } })
+  const id = orderId && cancellationToken ? orderId : crypto.randomUUID()
+  const token = cancellationToken ?? crypto.randomUUID()
+  if (!orderId || !cancellationToken) {
+    save({
+      ...bookingState.value,
+      draft: { ...draft, orderId: id, cancellationToken: token },
+    })
   }
   try {
-    await bookSeats(draft.movieId, draft.sessionId, id, draft.seats)
+    await bookSeats(draft.movieId, draft.sessionId, id, draft.seats, token)
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
       throw new Error(
@@ -211,6 +219,7 @@ export async function purchase(): Promise<Order> {
     ...booking,
     seats: [...draft.seats],
     id,
+    cancellationToken: token,
     purchasedAt: new Date().toISOString(),
     tickets,
     totalCents: calculateTotalCents(draft.seats, categories, draft.seatLayout),
@@ -228,6 +237,34 @@ export async function purchase(): Promise<Order> {
   })
 
   return order
+}
+
+export async function cancelOrder(order: Order) {
+  if (order.cancelledAt) return
+  if (!order.cancellationToken)
+    throw new Error('Online cancellation is unavailable for this booking.')
+
+  try {
+    await cancelBookedSeats(
+      order.movieId,
+      order.sessionId,
+      order.id,
+      order.cancellationToken,
+    )
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) {
+      throw new Error('This session has already started.')
+    }
+    throw new Error('Could not cancel the booking. Please try again.')
+  }
+
+  const cancelledAt = new Date().toISOString()
+  save({
+    ...bookingState.value,
+    orders: bookingState.value.orders.map((item) =>
+      item.id === order.id ? { ...item, cancelledAt } : item,
+    ),
+  })
 }
 
 export function formatPrice(cents: number) {

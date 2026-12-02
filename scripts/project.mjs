@@ -120,7 +120,9 @@ async function prepareLegacyDatabase(connection) {
     await connection.query(readFileSync(path.join(root, 'backend/prisma/migrations/1_add_reviews/migration.sql'), 'utf8'));
     console.log('Created missing reviews table from the Prisma migration.');
   }
-  await connection.query(readFileSync(path.join(root, 'backend/prisma/migrations/5_add_hall_layouts_and_booked_seats/migration.sql'), 'utf8'));
+  for (const migration of ['5_add_hall_layouts_and_booked_seats', '6_add_booking_cancellation']) {
+    await connection.query(readFileSync(path.join(root, 'backend/prisma/migrations', migration, 'migration.sql'), 'utf8'));
+  }
 }
 
 async function setup() {

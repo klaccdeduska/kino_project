@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { bookingState, formatPrice } from '../booking/state'
-import { formatSessionDate } from '../utils/session'
+import { formatSessionDate, isUpcomingSession } from '../utils/session'
 
 const orders = computed(() =>
   [...bookingState.value.orders].sort((left, right) =>
@@ -11,17 +11,11 @@ const orders = computed(() =>
 )
 
 const upcoming = computed(() =>
-  orders.value.filter(
-    (order) =>
-      new Date(`${order.date}T${order.time}:00`).getTime() >= Date.now(),
-  ),
+  orders.value.filter((order) => isUpcomingSession(order.date, order.time)),
 )
 
 const past = computed(() =>
-  orders.value.filter(
-    (order) =>
-      new Date(`${order.date}T${order.time}:00`).getTime() < Date.now(),
-  ),
+  orders.value.filter((order) => !isUpcomingSession(order.date, order.time)),
 )
 </script>
 
@@ -57,8 +51,12 @@ const past = computed(() =>
               class="order-card"
             >
               <div class="order-top">
-                <span class="status">Upcoming</span>
-                <strong>{{ formatPrice(order.totalCents) }}</strong>
+                <span class="status">{{
+                  order.cancelledAt ? 'Cancelled' : 'Upcoming'
+                }}</span>
+                <strong v-if="!order.cancelledAt">{{
+                  formatPrice(order.totalCents)
+                }}</strong>
               </div>
 
               <h3>{{ order.movieTitle }}</h3>
@@ -69,7 +67,7 @@ const past = computed(() =>
                 class="ticket-link"
                 :to="{ name: 'tickets', params: { orderId: order.id } }"
               >
-                View tickets →
+                {{ order.cancelledAt ? 'View booking' : 'View tickets' }} →
               </RouterLink>
             </article>
           </div>
@@ -90,8 +88,12 @@ const past = computed(() =>
               class="order-card past"
             >
               <div class="order-top">
-                <span class="status">Visited</span>
-                <strong>{{ formatPrice(order.totalCents) }}</strong>
+                <span class="status">{{
+                  order.cancelledAt ? 'Cancelled' : 'Visited'
+                }}</span>
+                <strong v-if="!order.cancelledAt">{{
+                  formatPrice(order.totalCents)
+                }}</strong>
               </div>
 
               <h3>{{ order.movieTitle }}</h3>
@@ -102,7 +104,7 @@ const past = computed(() =>
                 class="ticket-link"
                 :to="{ name: 'tickets', params: { orderId: order.id } }"
               >
-                View tickets →
+                {{ order.cancelledAt ? 'View booking' : 'View tickets' }} →
               </RouterLink>
             </article>
           </div>
