@@ -14,11 +14,15 @@ export async function refreshSessions(connection) {
   try {
     await connection.query('DROP TEMPORARY TABLE IF EXISTS demo_session_candidates');
     await connection.query('CREATE TEMPORARY TABLE demo_session_candidates LIKE sessions');
-    await connection.query(seed.slice(seedStart).replace('INSERT INTO sessions', 'INSERT INTO demo_session_candidates'));
+    await connection.beginTransaction();
+    await connection.query(`
+      INSERT INTO halls (name) VALUES ('Hall 3'), ('Hall 4'), ('Hall 5'), ('Hall 6'), ('Hall 7'), ('Hall 8')
+      ON DUPLICATE KEY UPDATE name = VALUES(name)
+    `);
+    await connection.query(seed.slice(seedStart).replaceAll('INSERT INTO sessions', 'INSERT INTO demo_session_candidates'));
     const [candidates] = await connection.query(`
       SELECT movie_id, hall_id, CAST(starts_at AS CHAR) AS starts_at, language, subtitles, format
       FROM demo_session_candidates ORDER BY starts_at, hall_id, id`);
-    await connection.beginTransaction();
     for (const candidate of candidates) {
       // Preserve existing IDs, tickets and custom shows. Check the full duration,
       // including overlaps across midnight, before adding each new showing.

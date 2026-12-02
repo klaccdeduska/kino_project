@@ -19,7 +19,14 @@ const selectedDate = ref('')
 
 function selectWeek(week: string) {
   selectedWeek.value = week
-  selectedDate.value = ''
+  selectedDate.value = availableDates.value[0] ?? ''
+}
+
+function moveWeek(direction: -1 | 1) {
+  const index = availableWeeks.value.indexOf(selectedWeek.value)
+  const nextWeek = availableWeeks.value[index + direction]
+
+  if (nextWeek) selectWeek(nextWeek)
 }
 
 const availableWeeks = computed(() =>
@@ -31,6 +38,25 @@ const availableDates = computed(() =>
     .filter((session) => !selectedWeek.value || getSessionWeekStart(session.date) === selectedWeek.value)
     .map((session) => session.date))].sort(),
 )
+
+const weekDays = computed(() => {
+  const monday = selectedWeek.value
+  if (!monday) return []
+
+  const datesWithSessions = new Set(availableDates.value)
+
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(`${monday}T00:00:00Z`)
+    day.setUTCDate(day.getUTCDate() + index)
+
+    const date = day.toISOString().slice(0, 10)
+
+    return {
+      date,
+      hasSessions: datesWithSessions.has(date),
+    }
+  })
+})
 
 const weekday = new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: 'UTC' })
 
@@ -59,7 +85,10 @@ watch(
 
     try {
       const result = await getSessions(id)
-      if (current) sessions.value = result
+      if (current) {
+        sessions.value = result
+        selectWeek(availableWeeks.value[0] ?? '')
+      }
     } catch {
       if (current) sessionsError.value = true
     } finally {
@@ -80,39 +109,46 @@ watch(
   >
     <h2 id="movie-sessions-title">Showtimes</h2>
 
-    <div v-if="sessions.length" class="session-dates" role="group" aria-label="Session weeks">
-      <button
-        type="button"
-        :aria-pressed="selectedWeek === ''"
-        @click="selectWeek('')"
-      >
-        All weeks
-      </button>
-      <button
-        v-for="week in availableWeeks"
-        :key="week"
-        type="button"
-        :aria-pressed="selectedWeek === week"
-        @click="selectWeek(week)"
-      >
-        {{ formatSessionWeek(week) }}
-      </button>
-    </div>
+    <div v-if="selectedWeek" class="schedule-toolbar">
+      <div class="session-dates" role="group" aria-label="Session weeks">
+        <button
+          type="button"
+          aria-label="Previous week"
+          :disabled="selectedWeek === availableWeeks[0]"
+          @click="moveWeek(-1)"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+        </button>
+        <strong aria-live="polite">{{ formatSessionWeek(selectedWeek) }}</strong>
+        <button
+          type="button"
+          aria-label="Next week"
+          :disabled="selectedWeek === availableWeeks[availableWeeks.length - 1]"
+          @click="moveWeek(1)"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </button>
+      </div>
 
-    <div v-if="sessions.length" class="session-days" role="group" aria-label="Screening dates">
-      <button type="button" :aria-pressed="selectedDate === ''" @click="selectedDate = ''">
-        All dates
-      </button>
-      <button
-        v-for="date in availableDates"
-        :key="date"
-        type="button"
-        :aria-pressed="selectedDate === date"
-        @click="selectedDate = date"
-      >
-        <strong>{{ formatDay(date) }}</strong>
-        <span>{{ formatSessionDate(date) }}</span>
-      </button>
+      <div class="session-days" role="group" aria-label="Screening dates">
+        <button
+          v-for="day in weekDays"
+          :key="day.date"
+          type="button"
+          :disabled="!day.hasSessions"
+          :aria-pressed="selectedDate === day.date"
+          @click="selectedDate = day.date"
+        >
+          <strong>{{ formatDay(day.date) }}</strong>
+          <span>{{ formatSessionDate(day.date) }}</span>
+        </button>
+      </div>
     </div>
 
     <p v-if="sessionsLoading" role="status">Loading sessions...</p>
@@ -184,30 +220,111 @@ watch(
   font-size: 24px;
 }
 
+.schedule-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin-bottom: 16px;
+  overflow: hidden;
+  border: 1px solid #38313f;
+  border-radius: 12px;
+  background: #19141f;
+}
+
 .session-dates {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
+  padding: 10px 12px;
+}
+
+.session-dates strong {
+  font-size: 15px;
+  text-align: center;
+}
+
+.session-dates button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #50505c;
+  border-radius: 8px;
+  background: #24242b;
+}
+
+.session-dates svg {
+  width: 20px;
+  height: 20px;
 }
 
 .session-days {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(86px, 1fr));
+  min-width: 0;
   overflow-x: auto;
-  padding: 4px 4px 12px;
+  border-left: 1px solid #38313f;
 }
 
 .session-days button {
   display: grid;
   place-content: center;
   gap: 4px;
-  flex: 0 0 auto;
-  min-width: 96px;
-  min-height: 60px;
+  min-height: 64px;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
 }
 
-.session-days span { font-size: 12px; }
+.session-days strong {
+  font-size: 16px;
+}
+
+.session-days span {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.schedule-toolbar button {
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.schedule-toolbar button:hover:not(:disabled):not([aria-pressed="true"]) {
+  background: #30243c;
+}
+
+.schedule-toolbar button[aria-pressed="true"] {
+  background: #c4b5fd;
+  color: #171320;
+}
+
+.schedule-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.schedule-toolbar button:focus-visible {
+  outline: 2px solid #eee6ff;
+  outline-offset: -3px;
+}
+
+@media (max-width: 900px) {
+  .schedule-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .session-dates {
+    justify-content: space-between;
+  }
+
+  .session-days {
+    border-top: 1px solid #38313f;
+    border-left: 0;
+  }
+}
+
 .schedule-empty {
   padding: 24px;
   border: 1px dashed #51425f;
@@ -268,18 +385,4 @@ watch(
   background: #ded5ff;
 }
 
-.session-dates button,
-.session-days button {
-  padding: 8px 12px;
-  border: 1px solid #50505c;
-  border-radius: 8px;
-  background: #24242b;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.movie-sessions button[aria-pressed="true"] {
-  background: #c4b5fd;
-  color: #171320;
-}
 </style>

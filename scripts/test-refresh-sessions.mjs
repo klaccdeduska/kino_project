@@ -23,7 +23,7 @@ try {
   await connection.query(`INSERT INTO sessions (id, movie_id, hall_id, starts_at)
     VALUES (5000, 1, 1, '2026-01-01 14:30:00')`);
   const first = await refreshSessions(connection);
-  assert.ok(first.added >= 98 && first.added <= 102);
+  assert.ok(first.added >= 848 && first.added <= 852);
   assert.equal(first.skipped, 0);
   const second = await refreshSessions(connection);
   assert.equal(second.added, 0);
@@ -39,6 +39,22 @@ try {
   assert.equal(Number(counts.movies), 12);
   assert.equal(Number(counts.first_day), 1);
   assert.equal(Number(counts.last_day), 30);
+  const [coverage] = await connection.query(`SELECT movie_id, COUNT(DISTINCT DATE(starts_at)) AS days
+    FROM sessions WHERE starts_at > NOW() GROUP BY movie_id`);
+  assert.ok(coverage.every((movie) => Number(movie.days) === 30));
+  const [daily] = await connection.query(`SELECT movie_id, DATE(starts_at), COUNT(DISTINCT TIME(starts_at)) AS times
+    FROM sessions WHERE starts_at > NOW() GROUP BY movie_id, DATE(starts_at)`);
+  assert.equal(daily.length, 12 * 30);
+  assert.ok(daily.every((day) => Number(day.times) >= 2));
+  const [variety] = await connection.query(`SELECT s.movie_id, COUNT(DISTINCT TIME(s.starts_at)) AS times
+    FROM sessions s JOIN halls h ON h.id = s.hall_id
+    WHERE h.name IN ('Hall 6', 'Hall 7', 'Hall 8') GROUP BY s.movie_id`);
+  assert.equal(variety.length, 12);
+  assert.ok(variety.every((movie) => Number(movie.times) >= 4));
+  const [interstellar] = await connection.query(`SELECT COUNT(*) AS screenings
+    FROM sessions WHERE movie_id = 2 AND starts_at > NOW() GROUP BY DATE(starts_at)`);
+  assert.equal(interstellar.length, 30);
+  assert.ok(interstellar.every((day) => Number(day.screenings) >= 2));
   const [[old]] = await connection.query('SELECT movie_id FROM sessions WHERE id = 5000');
   assert.equal(old.movie_id, 1);
   const [[overlaps]] = await connection.query(`SELECT COUNT(*) AS count FROM sessions a
