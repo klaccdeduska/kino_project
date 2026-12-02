@@ -126,22 +126,71 @@ CROSS JOIN (
   ) AS units
 ) AS days;
 
--- Each new catalogue film gets six screenings in the rolling 30-day schedule.
--- Use morning slots in Halls 3–5 before their existing noon screenings.
+-- Give the new catalogue films a 70-day booking window using gaps in the
+-- existing weekly programme. Keep the original three daily morning slots.
 INSERT INTO sessions (movie_id, starts_at, hall_id, language, subtitles, format)
-SELECT m.id, TIMESTAMP(days.screening_date, '09:00:00'), h.id,
-       CASE m.id WHEN 1013 THEN 'Korean' WHEN 1022 THEN 'Japanese' ELSE 'English' END,
-       'Estonian, Russian', '2D'
-FROM movies m
-JOIN halls h ON h.name = CONCAT('Hall ', 3 + MOD(m.id - 1013, 3))
-CROSS JOIN (
+WITH screening_days AS (
   SELECT DATE_ADD(@demo_start, INTERVAL (tens.n * 10 + units.n) DAY) AS screening_date
-  FROM (SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2) AS tens
+  FROM (SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3
+        UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6) AS tens
   CROSS JOIN (
     SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3
     UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6
     UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
   ) AS units
-) AS days
-WHERE m.id BETWEEN 1013 AND 1027
-  AND FLOOR((m.id - 1013) / 3) = MOD(DATEDIFF(days.screening_date, '2025-01-01'), 5);
+), common_slots AS (
+  SELECT 'Hall 3' AS hall_name, '09:00:00' AS starts_at, 0 AS morning_index
+  UNION ALL SELECT 'Hall 4', '09:00:00', 1
+  UNION ALL SELECT 'Hall 5', '09:00:00', 2
+  UNION ALL SELECT 'Hall 1', '08:00:00', NULL
+  UNION ALL SELECT 'Hall 2', '08:00:00', NULL
+  UNION ALL SELECT 'Hall 2', '10:50:00', NULL
+  UNION ALL SELECT 'Hall 5', '22:45:00', NULL
+  UNION ALL SELECT 'Hall 6', '08:15:00', NULL
+  UNION ALL SELECT 'Hall 7', '08:15:00', NULL
+  UNION ALL SELECT 'Hall 8', '08:15:00', NULL
+), weekday_slots AS (
+  SELECT 0 AS weekday_no, 'Hall 1' AS hall_name, '20:40:00' AS starts_at
+  UNION ALL SELECT 0, 'Hall 2', '21:10:00'
+  UNION ALL SELECT 1, 'Hall 1', '21:05:00'
+  UNION ALL SELECT 1, 'Hall 2', '13:40:00'
+  UNION ALL SELECT 1, 'Hall 2', '16:30:00'
+  UNION ALL SELECT 2, 'Hall 1', '13:40:00'
+  UNION ALL SELECT 2, 'Hall 1', '22:10:00'
+  UNION ALL SELECT 3, 'Hall 1', '13:40:00'
+  UNION ALL SELECT 3, 'Hall 1', '16:30:00'
+  UNION ALL SELECT 3, 'Hall 2', '13:40:00'
+  UNION ALL SELECT 4, 'Hall 1', '20:15:00'
+  UNION ALL SELECT 5, 'Hall 1', '22:10:00'
+  UNION ALL SELECT 5, 'Hall 2', '13:40:00'
+  UNION ALL SELECT 6, 'Hall 1', '21:05:00'
+  UNION ALL SELECT 6, 'Hall 2', '13:40:00'
+  UNION ALL SELECT 6, 'Hall 2', '18:40:00'
+  UNION ALL SELECT 6, 'Hall 2', '21:30:00'
+), slots AS (
+  SELECT days.screening_date, slot.hall_name, slot.starts_at, slot.morning_index
+  FROM screening_days days CROSS JOIN common_slots slot
+  UNION ALL
+  SELECT days.screening_date, slot.hall_name, slot.starts_at, NULL
+  FROM screening_days days
+  JOIN weekday_slots slot ON slot.weekday_no = WEEKDAY(days.screening_date)
+  UNION ALL
+  SELECT screening_date, 'Hall 1', '10:50:00', NULL
+  FROM screening_days WHERE WEEKDAY(screening_date) <> 5
+), ranked_slots AS (
+  SELECT slots.*,
+         ROW_NUMBER() OVER (
+           PARTITION BY screening_date
+           ORDER BY morning_index IS NULL, morning_index, starts_at, hall_name
+         ) - 1 AS slot_index
+  FROM slots
+)
+SELECT m.id, TIMESTAMP(slot.screening_date, slot.starts_at), h.id,
+       CASE m.id WHEN 1013 THEN 'Korean' WHEN 1022 THEN 'Japanese' ELSE 'English' END,
+       'Estonian, Russian', '2D'
+FROM ranked_slots slot
+JOIN halls h ON h.name = slot.hall_name
+JOIN movies m ON m.id = 1013 + MOD(
+  3 * MOD(DATEDIFF(slot.screening_date, '2025-01-01'), 5) + slot.slot_index,
+  15
+);

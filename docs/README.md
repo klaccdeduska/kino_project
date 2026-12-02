@@ -22,7 +22,7 @@ On a fresh volume, `setup` installs dependencies, prepares `backend/.env`, gener
 | --- | --- |
 | `npm run dev` | Run the API and frontend. Press Ctrl+C to stop both. |
 | `npm run db:status` | Show Compose service status and database health. |
-| `npm run db:refresh-sessions` | Add missing demo films and showtimes for the next 30 days, starting tomorrow in Tallinn time. Existing records are preserved and conflicting slots are skipped. |
+| `npm run db:refresh-sessions` | Add missing demo films and showtimes starting tomorrow in Tallinn time. The original catalogue has a 30-day schedule. The 15 newer films use a 70-day window to offer a similar total number of screenings in available slots. Existing records are preserved and conflicting slots are skipped. |
 | `npm run update` | Fast-forward the checkout and rerun setup. Stop dev and commit or stash local changes first. |
 | `npm run stop` | Stop MariaDB and Redis while keeping the volume. |
 

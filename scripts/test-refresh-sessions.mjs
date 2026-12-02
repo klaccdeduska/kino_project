@@ -23,7 +23,7 @@ try {
   await connection.query(`INSERT INTO sessions (id, movie_id, hall_id, starts_at)
     VALUES (5000, 1, 1, '2026-01-01 14:30:00')`);
   const first = await refreshSessions(connection);
-  assert.ok(first.added >= 938 && first.added <= 942);
+  assert.ok(first.added >= 1778 && first.added <= 1782);
   assert.equal(first.skipped, 0);
   const second = await refreshSessions(connection);
   assert.equal(second.added, 0);
@@ -35,15 +35,17 @@ try {
     MAX(DATEDIFF(starts_at, CURDATE())) AS last_day FROM sessions`);
   assert.equal(Number(counts.total), first.added + 1);
   assert.equal(Number(counts.upcoming), first.added);
-  assert.equal(Number(counts.days), 30);
+  assert.equal(Number(counts.days), 70);
   assert.equal(Number(counts.movies), 27);
   assert.equal(Number(counts.first_day), 1);
-  assert.equal(Number(counts.last_day), 30);
+  assert.equal(Number(counts.last_day), 70);
   const [coverage] = await connection.query(`SELECT movie_id, COUNT(DISTINCT DATE(starts_at)) AS days
     FROM sessions WHERE starts_at > NOW() GROUP BY movie_id ORDER BY movie_id`);
   assert.equal(coverage.length, 27);
   assert.ok(coverage.slice(0, 12).every((movie) => Number(movie.days) === 30));
-  assert.ok(coverage.slice(12).every((movie) => movie.movie_id >= 1013 && Number(movie.days) === 6));
+  assert.ok(coverage.slice(12).every((movie) =>
+    movie.movie_id >= 1013 && Number(movie.days) >= 58 && Number(movie.days) <= 66,
+  ));
   const [daily] = await connection.query(`SELECT movie_id, DATE(starts_at), COUNT(DISTINCT TIME(starts_at)) AS times
     FROM sessions WHERE movie_id BETWEEN 1 AND 12 AND starts_at > NOW()
     GROUP BY movie_id, DATE(starts_at)`);
@@ -51,7 +53,8 @@ try {
   assert.ok(daily.every((day) => Number(day.times) >= 2));
   const [variety] = await connection.query(`SELECT s.movie_id, COUNT(DISTINCT TIME(s.starts_at)) AS times
     FROM sessions s JOIN halls h ON h.id = s.hall_id
-    WHERE h.name IN ('Hall 6', 'Hall 7', 'Hall 8') GROUP BY s.movie_id`);
+    WHERE h.name IN ('Hall 6', 'Hall 7', 'Hall 8') AND s.movie_id BETWEEN 1 AND 12
+    GROUP BY s.movie_id`);
   assert.equal(variety.length, 12);
   assert.ok(variety.every((movie) => Number(movie.times) >= 4));
   const [interstellar] = await connection.query(`SELECT COUNT(*) AS screenings
