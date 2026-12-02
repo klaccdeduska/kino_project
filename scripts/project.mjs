@@ -76,13 +76,15 @@ async function database(prepare = false, refresh = false) {
         await run('npm', ['run', 'prisma:deploy'], path.join(root, 'backend'), {
           ...process.env, DATABASE_URL: `mysql://${user}:${password}@${host}:3308/kino`,
         });
-        const movies = readFileSync(path.join(root, 'database/movies.sql'), 'utf8');
         const halls = readFileSync(path.join(root, 'database/halls.sql'), 'utf8');
-        await connection.query(movies.slice(movies.indexOf('INSERT INTO movies')).replace(/ON DUPLICATE KEY UPDATE[\s\S]+$/, 'ON DUPLICATE KEY UPDATE id = id;'));
         await connection.query(halls.slice(halls.indexOf('INSERT INTO halls')));
       } else {
         await prepareLegacyDatabase(connection);
       }
+    }
+    if (prepare || refresh) {
+      const movies = readFileSync(path.join(root, 'database/movies.sql'), 'utf8');
+      await connection.query(movies.slice(movies.indexOf('INSERT INTO movies')).replace(/ON DUPLICATE KEY UPDATE[\s\S]+$/, 'ON DUPLICATE KEY UPDATE id = id;'));
     }
     const [columns] = await connection.query('SHOW COLUMNS FROM sessions');
     const missing = ['hall_id', 'language', 'subtitles', 'format'].filter(name => !columns.some(column => column.Field === name));

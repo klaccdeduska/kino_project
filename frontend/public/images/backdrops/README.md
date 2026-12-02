@@ -1,8 +1,8 @@
 # Movie banner sources
 
-Landscape film images downloaded on 2026-11-19 from [ACMODASI / AMDB](https://www.acmodasi.in/amdb). Images remain the property of their respective rights holders; source links are provenance, not a license grant.
+Landscape film images from ACMODASI / AMDB are used in the demo catalogue. Images remain the property of their respective rights holders. [ACMODASI / AMDB](https://www.acmodasi.in/amdb)
 
-These local assets are used for the featured slider and Top movies. Vertical catalog posters are unchanged. Mapping and focal positions are in `frontend/src/data/movieBackdrops.json`.
+These local assets are used for the featured slider, Top movies and film detail pages. Mapping and focal positions are in `frontend/src/data/movieBackdrops.json`.
 
 | File | Film | Resolution | Source gallery |
 | --- | --- | --- | --- |
@@ -18,3 +18,18 @@ These local assets are used for the featured slider and Top movies. Vertical cat
 | `10.webp` | The Batman | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/414906-the-batman-2022/images/type-backdrops) |
 | `11.webp` | Everything Everywhere All at Once | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/545611-everything-everywhere-all-at-once-2022/images/type-backdrops) |
 | `12.webp` | Whiplash | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/244786-whiplash-2014/images/type-backdrops) |
+| `1013.webp` | Parasite | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/496243-parasite-2019/images/type-backdrops) |
+| `1014.webp` | Arrival | 1920 x 1081 | [Gallery](https://www.acmodasi.in/amdb/movie/329865-arrival-2016/images/type-backdrops) |
+| `1015.webp` | Mad Max: Fury Road | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/76341-mad-max-fury-road-2015/images/type-backdrops) |
+| `1016.webp` | Blade Runner 2049 | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/335984-blade-runner-2049-2017/images/type-backdrops) |
+| `1017.webp` | The Grand Budapest Hotel | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/120467-the-grand-budapest-hotel-2014/images/type-backdrops) |
+| `1018.webp` | Coco | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/354912-coco-2017/images/type-backdrops) |
+| `1019.webp` | Inside Out | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/150540-inside-out-2015/images/type-backdrops) |
+| `1020.webp` | Puss in Boots: The Last Wish | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/315162-puss-in-boots-the-last-wish-2022/images/type-backdrops) |
+| `1021.webp` | The Wild Robot | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/1184918-the-wild-robot-2024/images/type-backdrops) |
+| `1022.webp` | Spirited Away | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/129-spirited-away-2001/images/type-backdrops) |
+| `1023.webp` | Knives Out | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/546554-knives-out-2019/images/type-backdrops) |
+| `1024.webp` | The Martian | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/286217-the-martian-2015/images/type-backdrops) |
+| `1025.webp` | Hidden Figures | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/381284-hidden-figures-2016/images/type-backdrops) |
+| `1026.webp` | La La Land | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/313369-la-la-land-2016/images/type-backdrops) |
+| `1027.webp` | Top Gun: Maverick | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/361743-top-gun-maverick-2022/images/type-backdrops) |

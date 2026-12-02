@@ -94,5 +94,125 @@
     "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/24/47/whiplash-2014-565651.webp",
     "width": 1920,
     "height": 1080
+  },
+  "Parasite": {
+    "src": "/images/backdrops/1013.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/496243-parasite-2019/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/49/62/parasite-2019-11725.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "Arrival": {
+    "src": "/images/backdrops/1014.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/329865-arrival-2016/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/32/98/arrival-2016-12225.webp",
+    "width": 1920,
+    "height": 1081
+  },
+  "Mad Max: Fury Road": {
+    "src": "/images/backdrops/1015.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/76341-mad-max-fury-road-2015/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/7/63/mad-max-fury-road-2015-6261.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "Blade Runner 2049": {
+    "src": "/images/backdrops/1016.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/335984-blade-runner-2049-2017/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/33/59/blade-runner-2049-2017-8622.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "The Grand Budapest Hotel": {
+    "src": "/images/backdrops/1017.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/120467-the-grand-budapest-hotel-2014/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/12/4/the-grand-budapest-hotel-2014-24412.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "Coco": {
+    "src": "/images/backdrops/1018.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/354912-coco-2017/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/35/49/coco-2017-9648.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "Inside Out": {
+    "src": "/images/backdrops/1019.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/150540-inside-out-2015/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/15/5/inside-out-2015-5862.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "Puss in Boots: The Last Wish": {
+    "src": "/images/backdrops/1020.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/315162-puss-in-boots-the-last-wish-2022/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/31/51/puss-in-boots-the-last-wish-2022-4171.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "The Wild Robot": {
+    "src": "/images/backdrops/1021.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/1184918-the-wild-robot-2024/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/118/49/the-wild-robot-2024-547058.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "Spirited Away": {
+    "src": "/images/backdrops/1022.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/129-spirited-away-2001/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/0/1/spirited-away-2001-556145.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "Knives Out": {
+    "src": "/images/backdrops/1023.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/546554-knives-out-2019/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/54/65/knives-out-2019-29162.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "The Martian": {
+    "src": "/images/backdrops/1024.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/286217-the-martian-2015/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/28/62/the-martian-2015-15720.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "Hidden Figures": {
+    "src": "/images/backdrops/1025.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/381284-hidden-figures-2016/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/38/12/hidden-figures-2016-179060.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "La La Land": {
+    "src": "/images/backdrops/1026.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/313369-la-la-land-2016/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/31/33/la-la-land-2016-47229.webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "Top Gun: Maverick": {
+    "src": "/images/backdrops/1027.webp",
+    "position": "center center",
+    "sourcePage": "https://www.acmodasi.in/amdb/movie/361743-top-gun-maverick-2022/images/type-backdrops",
+    "sourceImage": "https://www.acmodasi.in/amdb/images/movie/w1920/36/17/top-gun-maverick-2022-4872.webp",
+    "width": 1920,
+    "height": 1080
   }
 }

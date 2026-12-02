@@ -230,7 +230,7 @@ Do not use `prisma migrate reset` or `docker compose down -v` on data you want t
 - Missing generated client: run `npm run prisma:generate`.
 - Shadow permission error: provision/configure `kino_shadow` as described above.
 
-For a disposable database, verify: all committed migrations apply; seeding twice leaves three movies; an existing movie edit survives seeding; two reviews can reference movie 2; an invalid movie ID fails; deleting a movie with reviews fails. For the baseline path, initialize that disposable database using `movies.sql` first, record `0_init`, then deploy the remaining migrations, and confirm all 12 movies are unchanged. Never use your main database for destructive verification.
+For a disposable database, verify: all committed migrations apply; seeding twice leaves three movies; an existing movie edit survives seeding; two reviews can reference movie 2; an invalid movie ID fails; deleting a movie with reviews fails. For the baseline path, initialize that disposable database using `movies.sql` first, record `0_init`, then deploy the remaining migrations, and confirm all 27 movies are unchanged. Never use your main database for destructive verification.
 
 The normal backend checks are `npm run build` and `npm test -- --runInBand`. The existing HTTP API should still return the same movie fields because its query code is unchanged.
 

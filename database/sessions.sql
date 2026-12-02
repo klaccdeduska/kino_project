@@ -125,3 +125,23 @@ CROSS JOIN (
     UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
   ) AS units
 ) AS days;
+
+-- Each new catalogue film gets six screenings in the rolling 30-day schedule.
+-- Use morning slots in Halls 3–5 before their existing noon screenings.
+INSERT INTO sessions (movie_id, starts_at, hall_id, language, subtitles, format)
+SELECT m.id, TIMESTAMP(days.screening_date, '09:00:00'), h.id,
+       CASE m.id WHEN 1013 THEN 'Korean' WHEN 1022 THEN 'Japanese' ELSE 'English' END,
+       'Estonian, Russian', '2D'
+FROM movies m
+JOIN halls h ON h.name = CONCAT('Hall ', 3 + MOD(m.id - 1013, 3))
+CROSS JOIN (
+  SELECT DATE_ADD(@demo_start, INTERVAL (tens.n * 10 + units.n) DAY) AS screening_date
+  FROM (SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2) AS tens
+  CROSS JOIN (
+    SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3
+    UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6
+    UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+  ) AS units
+) AS days
+WHERE m.id BETWEEN 1013 AND 1027
+  AND FLOOR((m.id - 1013) / 3) = MOD(DATEDIFF(days.screening_date, '2025-01-01'), 5);

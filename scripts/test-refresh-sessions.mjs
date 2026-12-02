@@ -23,7 +23,7 @@ try {
   await connection.query(`INSERT INTO sessions (id, movie_id, hall_id, starts_at)
     VALUES (5000, 1, 1, '2026-01-01 14:30:00')`);
   const first = await refreshSessions(connection);
-  assert.ok(first.added >= 848 && first.added <= 852);
+  assert.ok(first.added >= 938 && first.added <= 942);
   assert.equal(first.skipped, 0);
   const second = await refreshSessions(connection);
   assert.equal(second.added, 0);
@@ -36,14 +36,17 @@ try {
   assert.equal(Number(counts.total), first.added + 1);
   assert.equal(Number(counts.upcoming), first.added);
   assert.equal(Number(counts.days), 30);
-  assert.equal(Number(counts.movies), 12);
+  assert.equal(Number(counts.movies), 27);
   assert.equal(Number(counts.first_day), 1);
   assert.equal(Number(counts.last_day), 30);
   const [coverage] = await connection.query(`SELECT movie_id, COUNT(DISTINCT DATE(starts_at)) AS days
-    FROM sessions WHERE starts_at > NOW() GROUP BY movie_id`);
-  assert.ok(coverage.every((movie) => Number(movie.days) === 30));
+    FROM sessions WHERE starts_at > NOW() GROUP BY movie_id ORDER BY movie_id`);
+  assert.equal(coverage.length, 27);
+  assert.ok(coverage.slice(0, 12).every((movie) => Number(movie.days) === 30));
+  assert.ok(coverage.slice(12).every((movie) => movie.movie_id >= 1013 && Number(movie.days) === 6));
   const [daily] = await connection.query(`SELECT movie_id, DATE(starts_at), COUNT(DISTINCT TIME(starts_at)) AS times
-    FROM sessions WHERE starts_at > NOW() GROUP BY movie_id, DATE(starts_at)`);
+    FROM sessions WHERE movie_id BETWEEN 1 AND 12 AND starts_at > NOW()
+    GROUP BY movie_id, DATE(starts_at)`);
   assert.equal(daily.length, 12 * 30);
   assert.ok(daily.every((day) => Number(day.times) >= 2));
   const [variety] = await connection.query(`SELECT s.movie_id, COUNT(DISTINCT TIME(s.starts_at)) AS times
