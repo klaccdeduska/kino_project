@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
 import SiteHeader from './components/SiteHeader.vue'
+import SiteFooter from './components/SiteFooter.vue'
 </script>
 
 <template>
   <SiteHeader />
-  <RouterView v-slot="{ Component }">
-    <KeepAlive include="MoviesView">
-      <component :is="Component" />
-    </KeepAlive>
-  </RouterView>
+  <div class="site-content">
+    <RouterView v-slot="{ Component }">
+      <KeepAlive include="MoviesView">
+        <component :is="Component" />
+      </KeepAlive>
+    </RouterView>
+  </div>
+  <SiteFooter />
 </template>
 
 <style>
@@ -27,6 +31,16 @@ body {
 
 * {
   box-sizing: border-box;
+}
+
+#app {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.site-content {
+  flex: 1;
 }
 
 .visually-hidden {

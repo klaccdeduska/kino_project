@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onActivated, onMounted, ref } from 'vue'
-import { onBeforeRouteLeave, RouterLink } from 'vue-router'
+import { computed, onActivated, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, RouterLink, useRoute } from 'vue-router'
 import { getMovies, type CatalogMovie as Movie } from '../api'
 import movieBackdrops from '../data/movieBackdrops.json'
 onMounted(() => {
@@ -31,6 +31,14 @@ const topMovies = computed(() => {
 const search = ref('')
 const selectedGenres = ref<string[]>([])
 const catalogMode = ref<'all' | 'now'>('all')
+const route = useRoute()
+watch(
+  () => route.query.showing,
+  (showing) => {
+    if (showing === 'now' || showing === 'all') catalogMode.value = showing
+  },
+  { immediate: true },
+)
 const nowShowingCount = computed(
   () => movies.value.filter((movie) => movie.hasUpcomingSessions).length,
 )
@@ -188,7 +196,7 @@ async function loadMovies() {
 </script>
 
 <template>
-  <main>
+  <main id="featured">
     <h1 class="visually-hidden">BUBLIKI Cinema</h1>
     <section
       v-if="featuredMovie"

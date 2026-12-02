@@ -4,7 +4,14 @@ export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    footer: {
+      navigation: 'Footer navigation',
+      explore: 'Explore',
+      account: 'Account',
+    },
     nav: {
+      pagesNavigation: 'Page navigation',
+      showtimes: 'Showtimes',
       mainNavigation: 'Main navigation',
       language: 'Site language',
       languageSaveFailed: 'Language changed on this device but could not be saved to your profile.',
@@ -20,7 +27,14 @@ const messages = {
     profile: { title: 'My profile', save: 'Save profile', language: 'Language' },
   },
   et: {
+    footer: {
+      navigation: 'Jaluse menüü',
+      explore: 'Avasta',
+      account: 'Konto',
+    },
     nav: {
+      pagesNavigation: 'Lehekülgede menüü',
+      showtimes: 'Seansid',
       mainNavigation: 'Peamenüü',
       language: 'Saidi keel',
       languageSaveFailed: 'Keel muudeti selles seadmes, kuid profiili salvestamine ebaõnnestus.',
@@ -36,7 +50,14 @@ const messages = {
     profile: { title: 'Minu profiil', save: 'Salvesta profiil', language: 'Keel' },
   },
   ru: {
+    footer: {
+      navigation: 'Навигация в подвале сайта',
+      explore: 'Афиша',
+      account: 'Аккаунт',
+    },
     nav: {
+      pagesNavigation: 'Страницы сайта',
+      showtimes: 'Афиша',
       mainNavigation: 'Главная навигация',
       language: 'Язык сайта',
       languageSaveFailed: 'Язык изменён на этом устройстве, но не сохранён в профиле.',

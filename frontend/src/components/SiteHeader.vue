@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { currentUser, loadCurrentUser, logout } from '../stores/auth'
 import { setLocale, type Locale } from '../i18n'
 
 const router = useRouter()
+const route = useRoute()
 const { t, locale } = useI18n()
 const localeSaveError = ref(false)
 onMounted(() => void loadCurrentUser())
@@ -89,6 +90,37 @@ async function signOut() {
         </template>
       </div>
     </nav>
+    <nav class="page-navigation" :aria-label="t('nav.pagesNavigation')">
+      <ul class="page-navigation-inner">
+        <li>
+          <RouterLink
+            to="/#featured"
+            custom
+            v-slot="{ href, navigate }"
+          >
+            <a
+              :href="href"
+              :aria-current="route.name === 'movies' && route.hash === '#featured' ? 'page' : undefined"
+              @click="navigate"
+            >{{ t('nav.showtimes') }}</a>
+          </RouterLink>
+        </li>
+        <li>
+          <RouterLink
+            :to="{ path: '/', query: { showing: 'all' }, hash: '#movies' }"
+            custom
+            v-slot="{ href, navigate }"
+          >
+            <a
+              :href="href"
+              :aria-current="route.name === 'movies' && route.hash !== '#featured' ? 'page' : undefined"
+              @click="navigate"
+            >{{ t('nav.movies') }}</a>
+          </RouterLink>
+        </li>
+        <li><RouterLink to="/my-tickets">{{ t('nav.tickets') }}</RouterLink></li>
+      </ul>
+    </nav>
   </header>
 </template>
 
@@ -97,6 +129,52 @@ async function signOut() {
   border-bottom: 1px solid #342b40;
   background: #17131d;
   color: #f2f2f3;
+}
+
+.page-navigation {
+  border-top: 1px solid #342b40;
+  background: #1d1725;
+}
+
+.page-navigation-inner {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(12px, 2.3vw, 36px);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.page-navigation a {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 4px;
+  border-bottom: 2px solid transparent;
+  color: #e5dcf1;
+  font-size: 0.9rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.page-navigation a:hover,
+.page-navigation a[aria-current='page'] {
+  color: #e3d5ff;
+  border-bottom-color: #b6a0ff;
+}
+
+.page-navigation a:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: -2px;
+}
+
+@media (max-width: 600px) {
+  .page-navigation-inner {
+    padding-inline: 12px;
+  }
 }
 
 .site-navigation {
