@@ -4,8 +4,11 @@ import {
   GoneException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { RowDataPacket } from 'mysql2';
 import type { PoolConnection } from 'mysql2/promise';
 import { DatabaseService } from '../database/database.service';
@@ -50,6 +53,17 @@ interface BookingSessionRow extends SessionRow {
 interface BookedSeatRow extends RowDataPacket {
   seat: string;
   orderId: string;
+  ticketCode: string | null;
+}
+
+interface AdmissionRow extends RowDataPacket {
+  seat: string;
+  movieTitle: string;
+  hallName: string;
+  sessionTime: string;
+  admittedAt: Date | null;
+  admissionOpen: number;
+  admissionClosed: number;
 }
 
 interface BookingOrderRow extends RowDataPacket {
@@ -218,10 +232,11 @@ export class MoviesService {
       }
 
       const [booked] = await connection.query<BookedSeatRow[]>(
-        'SELECT seat, order_id AS orderId FROM booked_seats WHERE session_id = ?',
+        'SELECT seat, order_id AS orderId, ticket_code AS ticketCode FROM booked_seats WHERE session_id = ?',
         [sessionId],
       );
       const previous = booked.filter((seat) => seat.orderId === orderId);
+      let ticketCodes: Record<string, string>;
       if (previous.length) {
         if (
           !order ||
@@ -232,6 +247,11 @@ export class MoviesService {
             'This order already has a different seat selection',
           );
         }
+        ticketCodes = Object.fromEntries(
+          previous.flatMap(({ seat, ticketCode }) =>
+            ticketCode ? [[seat, ticketCode]] : [],
+          ),
+        );
       } else {
         if (Date.now() >= expiresAt)
           throw new GoneException('Checkout time expired');
@@ -242,13 +262,23 @@ export class MoviesService {
           'INSERT INTO booking_orders (session_id, order_id, cancellation_token_hash) VALUES (?, ?, ?)',
           [sessionId, orderId, tokenHash],
         );
+        ticketCodes = Object.fromEntries(
+          Array.from(selected, (seat) => [seat, randomUUID()]),
+        );
         await connection.query(
-          'INSERT INTO booked_seats (session_id, seat, order_id) VALUES ?',
-          [Array.from(selected, (seat) => [sessionId, seat, orderId])],
+          'INSERT INTO booked_seats (session_id, seat, order_id, ticket_code) VALUES ?',
+          [
+            Object.entries(ticketCodes).map(([seat, code]) => [
+              sessionId,
+              seat,
+              orderId,
+              code,
+            ]),
+          ],
         );
       }
 
-      return { orderId };
+      return { orderId, ticketCodes };
     }).catch((error: unknown) => {
       if ((error as { code?: string }).code === 'ER_DUP_ENTRY') {
         throw new ConflictException('Some seats are already booked');
@@ -290,6 +320,15 @@ export class MoviesService {
       if (!upcoming)
         throw new ConflictException('This session has already started');
 
+      const [[usedTicket]] = await connection.execute<RowDataPacket[]>(
+        'SELECT seat FROM booked_seats WHERE session_id = ? AND order_id = ? AND admitted_at IS NOT NULL LIMIT 1',
+        [sessionId, orderId],
+      );
+      if (usedTicket)
+        throw new UnprocessableEntityException(
+          'A ticket from this order has already been used',
+        );
+
       await connection.execute(
         'DELETE FROM booked_seats WHERE session_id = ? AND order_id = ?',
         [sessionId, orderId],
@@ -298,6 +337,65 @@ export class MoviesService {
         'UPDATE booking_orders SET cancelled_at = NOW() WHERE session_id = ? AND order_id = ?',
         [sessionId, orderId],
       );
+    });
+  }
+
+  async admitTicket(staffKey: string | undefined, code: unknown) {
+    const expectedKey = process.env.TICKET_STAFF_KEY;
+    if (!expectedKey)
+      throw new ServiceUnavailableException(
+        'Ticket admission is not configured',
+      );
+    if (
+      !staffKey ||
+      !timingSafeEqual(
+        Buffer.from(hashToken(staffKey), 'hex'),
+        Buffer.from(hashToken(expectedKey), 'hex'),
+      )
+    ) {
+      throw new UnauthorizedException('Invalid staff key');
+    }
+    if (!isUuid(code)) throw new BadRequestException('Invalid ticket code');
+
+    const [[location]] = await this.database.pool.execute<
+      (RowDataPacket & { sessionId: number })[]
+    >(
+      'SELECT session_id AS sessionId FROM booked_seats WHERE ticket_code = ?',
+      [code],
+    );
+    if (!location) throw new NotFoundException('Ticket not found or cancelled');
+
+    return this.withBookingTransaction(async (connection) => {
+      await connection.execute(
+        'SELECT id FROM sessions WHERE id = ? FOR UPDATE',
+        [location.sessionId],
+      );
+      const [[ticket]] = await connection.execute<AdmissionRow[]>(
+        `SELECT b.seat, m.title AS movieTitle, h.name AS hallName,
+                DATE_FORMAT(s.starts_at, '%d.%m.%Y %H:%i') AS sessionTime,
+                b.admitted_at AS admittedAt,
+                NOW() >= s.starts_at - INTERVAL 30 MINUTE AS admissionOpen,
+                NOW() >= DATE_ADD(s.starts_at, INTERVAL m.duration MINUTE) AS admissionClosed
+         FROM booked_seats b
+         JOIN sessions s ON s.id = b.session_id
+         JOIN movies m ON m.id = s.movie_id
+         JOIN halls h ON h.id = s.hall_id
+         WHERE b.session_id = ? AND b.ticket_code = ?`,
+        [location.sessionId, code],
+      );
+      if (!ticket) throw new NotFoundException('Ticket not found or cancelled');
+      if (ticket.admittedAt) throw new ConflictException('Ticket already used');
+      if (!ticket.admissionOpen)
+        throw new GoneException('Admission opens 30 minutes before showtime');
+      if (ticket.admissionClosed)
+        throw new GoneException('The screening has ended');
+
+      await connection.execute(
+        'UPDATE booked_seats SET admitted_at = NOW() WHERE ticket_code = ?',
+        [code],
+      );
+      const { movieTitle, hallName, sessionTime, seat } = ticket;
+      return { movieTitle, hallName, sessionTime, seat };
     });
   }
 

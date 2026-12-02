@@ -59,6 +59,8 @@ model BookedSeat {
   sessionId Int     @map("session_id")
   seat      String  @db.VarChar(16)
   orderId   String  @map("order_id") @db.Char(36)
+  ticketCode String? @unique(map: "uq_booked_seats_ticket_code") @map("ticket_code") @db.Char(36)
+  admittedAt DateTime? @map("admitted_at") @db.DateTime(0)
   session   Session @relation(fields: [sessionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@id([sessionId, seat])

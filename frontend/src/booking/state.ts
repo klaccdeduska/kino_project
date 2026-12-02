@@ -25,7 +25,10 @@ export interface Order extends Booking {
   totalCents: number
   cancellationToken?: string
   cancelledAt?: string
-  tickets?: Record<string, { category: TicketCategory; priceCents: number }>
+  tickets?: Record<
+    string,
+    { category: TicketCategory; priceCents: number; code?: string }
+  >
 }
 
 interface CheckoutDraft extends Booking {
@@ -207,8 +210,9 @@ export async function purchase(): Promise<Order> {
       draft: { ...draft, orderId: id, cancellationToken: token },
     })
   }
+  let ticketCodes: Record<string, string>
   try {
-    await bookSeats(
+    const result = await bookSeats(
       draft.movieId,
       draft.sessionId,
       id,
@@ -216,6 +220,7 @@ export async function purchase(): Promise<Order> {
       token,
       checkoutToken,
     )
+    ticketCodes = result.ticketCodes
   } catch (error) {
     if (error instanceof ApiError && error.status === 410) {
       const current = bookingState.value.draft
@@ -244,6 +249,7 @@ export async function purchase(): Promise<Order> {
         seat,
         {
           category,
+          code: ticketCodes[seat],
           priceCents: getSeatPriceCents(seat, category, draft.seatLayout),
         },
       ]
@@ -286,6 +292,9 @@ export async function cancelOrder(order: Order) {
       order.cancellationToken,
     )
   } catch (error) {
+    if (error instanceof ApiError && error.status === 422) {
+      throw new Error('A ticket from this order has already been used.')
+    }
     if (error instanceof ApiError && error.status === 409) {
       throw new Error('This session has already started.')
     }

@@ -7,6 +7,7 @@ import SiteHeader from '../components/SiteHeader.vue'
 import PaymentView from '../views/PaymentView.vue'
 import BookingView from '../views/BookingView.vue'
 import TicketsView from '../views/TicketsView.vue'
+import TicketCheckView from '../views/TicketCheckView.vue'
 import SeatPicker from '../components/SeatPicker.vue'
 import {
   bookingState,
@@ -33,7 +34,15 @@ beforeEach(() => {
       Promise.resolve(
         url === '/api/auth/me'
           ? { ok: false }
-          : { ok: true, json: async () => ({}) },
+          : {
+              ok: true,
+              json: async () => ({
+                ticketCodes: {
+                  'A-1': '4ddce4ea-df74-4054-8bef-71c1dbd53ce2',
+                  'A-2': 'fb12deb6-f13f-41a3-9c73-4e1f40efdf33',
+                },
+              }),
+            },
       ),
     ),
   )
@@ -82,6 +91,44 @@ describe('Localized site navigation', () => {
 })
 
 describe('Demo booking', () => {
+  it('submits the ticket to admission and reports a repeated scan', async () => {
+    const request = vi.mocked(fetch)
+    request
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          movieTitle: 'Test movie',
+          hallName: 'Hall 2',
+          sessionTime: '01.12.2099 18:00',
+          seat: 'A-1',
+        }),
+      } as Response)
+      .mockResolvedValueOnce({ ok: false, status: 409 } as Response)
+    const wrapper = mount(TicketCheckView)
+    const code = '4ddce4ea-df74-4054-8bef-71c1dbd53ce2'
+    await wrapper.get('#ticket-staff-key').setValue('test-staff-key')
+    await wrapper.get('#admission-code').setValue(code)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(request).toHaveBeenLastCalledWith(
+      '/api/tickets/admit',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          'X-Ticket-Staff-Key': 'test-staff-key',
+        }),
+        body: JSON.stringify({ code }),
+      }),
+    )
+    expect(wrapper.get('[role="status"]').text()).toContain('Seat A-1')
+    await wrapper.get('#admission-code').setValue(code)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('already been used')
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('navigates from payment to tickets and restores confirmation after remount', async () => {
     startTestCheckout({
       movieId: 1,
@@ -355,6 +402,9 @@ describe('Demo booking', () => {
       }),
     )
     expect(order.totalCents).toBe(1600)
+    expect(order.tickets?.['A-1']?.code).toBe(
+      '4ddce4ea-df74-4054-8bef-71c1dbd53ce2',
+    )
     expect(order.seats).toEqual(['A-1', 'A-2'])
     expect(bookingState.value.draft).toBeNull()
     expect(occupiedSeats(10)).toContain('A-1')

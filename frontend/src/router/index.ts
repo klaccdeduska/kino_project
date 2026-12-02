@@ -23,6 +23,11 @@ const router = createRouter({
     { path: '/payment', name: 'payment', component: PaymentView },
     { path: '/tickets/:orderId', name: 'tickets', component: TicketsView },
     {
+      path: '/ticket-check',
+      name: 'ticket-check',
+      component: () => import('../views/TicketCheckView.vue'),
+    },
+    {
       path: '/',
       name: 'movies',
       component: MoviesView,

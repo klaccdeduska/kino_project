@@ -120,7 +120,7 @@ async function prepareLegacyDatabase(connection) {
     await connection.query(readFileSync(path.join(root, 'backend/prisma/migrations/1_add_reviews/migration.sql'), 'utf8'));
     console.log('Created missing reviews table from the Prisma migration.');
   }
-  for (const migration of ['5_add_hall_layouts_and_booked_seats', '6_add_booking_cancellation']) {
+  for (const migration of ['5_add_hall_layouts_and_booked_seats', '6_add_booking_cancellation', '7_add_ticket_admission']) {
     await connection.query(readFileSync(path.join(root, 'backend/prisma/migrations', migration, 'migration.sql'), 'utf8'));
   }
 }
@@ -148,6 +148,10 @@ async function setup() {
   if (!(process.env.JWT_SECRET ?? config.JWT_SECRET)?.trim()) {
     appendFileSync(envPath, '\nJWT_SECRET=' + randomBytes(32).toString('hex') + '\n');
     console.log('Generated a local JWT signing secret in backend/.env.');
+  }
+  if (!(process.env.TICKET_STAFF_KEY ?? config.TICKET_STAFF_KEY)?.trim()) {
+    appendFileSync(envPath, '\nTICKET_STAFF_KEY=' + randomBytes(32).toString('hex') + '\n');
+    console.log('Generated a local ticket admission key in backend/.env.');
   }
   await database(true, true);
   await run('npm', ['run', 'prisma:generate'], path.join(root, 'backend'));

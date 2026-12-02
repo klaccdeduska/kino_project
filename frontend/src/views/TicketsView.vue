@@ -56,16 +56,17 @@ const tickets = computed(() => {
   if (!currentOrder) return []
 
   return currentOrder.seats.map((seat, index) => {
-    const reference = `${currentOrder.id}-${index + 1}`
+    const ticket = currentOrder.tickets?.[seat]
+    const reference = ticket?.code ?? `${currentOrder.id}-${index + 1}`
     const qr = qrcode(0, 'M')
     qr.addData(reference)
     qr.make()
 
-    const ticket = currentOrder.tickets?.[seat]
     return {
       seat,
       reference,
       qrImage: qr.createDataURL(4, 16),
+      legacy: !ticket?.code,
       category: ticketCategories[ticket?.category ?? 'adult'].label,
       priceCents: ticket?.priceCents ?? getSeatPriceCents(seat),
     }
@@ -171,7 +172,7 @@ function printTickets() {
         <div class="ticket-list">
           <article
             v-for="(
-              { seat, reference, qrImage, category, priceCents }, index
+              { seat, reference, qrImage, category, priceCents, legacy }, index
             ) in tickets"
             :key="reference"
             class="ticket"
@@ -197,7 +198,9 @@ function printTickets() {
                 {{ seat.split('-')[1] }}
               </p>
               <p class="ticket-reference">Ticket: {{ reference }}</p>
-              <small>Demo ticket · Not valid for cinema admission</small>
+              <small v-if="legacy"
+                >Legacy demo ticket · Online admission unavailable</small
+              >
             </div>
             <div class="ticket-stub">
               <span class="stub-label">YOUR SEAT</span>

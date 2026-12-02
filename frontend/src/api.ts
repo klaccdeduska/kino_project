@@ -43,6 +43,13 @@ export interface CheckoutWindow {
   token: string
 }
 
+export interface TicketAdmission {
+  movieTitle: string
+  hallName: string
+  sessionTime: string
+  seat: string
+}
+
 export class ApiError extends Error {
   constructor(readonly status: number) {
     super('API request failed')
@@ -109,13 +116,30 @@ export async function bookSeats(
   seats: string[],
   cancellationToken: string,
   checkoutToken: string,
-): Promise<void> {
-  await postBooking(bookingPath(movieId, sessionId), {
+): Promise<{ ticketCodes: Record<string, string> }> {
+  const response = await postBooking(bookingPath(movieId, sessionId), {
     orderId,
     seats,
     cancellationToken,
     checkoutToken,
   })
+  return response.json()
+}
+
+export async function admitTicket(
+  code: string,
+  staffKey: string,
+): Promise<TicketAdmission> {
+  const response = await fetch('/api/tickets/admit', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Ticket-Staff-Key': staffKey,
+    },
+    body: JSON.stringify({ code }),
+  })
+  if (!response.ok) throw new ApiError(response.status)
+  return response.json()
 }
 
 export async function cancelBookedSeats(
