@@ -27,6 +27,17 @@ export interface Session {
   format: string
 }
 
+export interface HallRow {
+  id: string
+  category: 'standard' | 'double' | 'vip'
+  seatCount: number
+}
+
+export interface BookingSession extends Session {
+  seatLayout: HallRow[]
+  occupiedSeats: string[]
+}
+
 export class ApiError extends Error {
   constructor(readonly status: number) {
     super('API request failed')
@@ -48,9 +59,26 @@ export const getSession = (
   movieId: number | string,
   sessionId: number | string,
 ) =>
-  get<Session>(
+  get<BookingSession>(
     '/movies/' +
       encodeURIComponent(movieId) +
       '/sessions/' +
       encodeURIComponent(sessionId),
   )
+
+export async function bookSeats(
+  movieId: number,
+  sessionId: number,
+  orderId: string,
+  seats: string[],
+): Promise<void> {
+  const response = await fetch(
+    `/api/movies/${movieId}/sessions/${sessionId}/bookings`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId, seats }),
+    },
+  )
+  if (!response.ok) throw new ApiError(response.status)
+}

@@ -109,7 +109,7 @@ describe('Demo booking', () => {
       .get('[aria-label="Ticket category for seat A-2"]')
       .setValue('student')
     expect(wrapper.get('.total').text()).toContain('13.00 €')
-    await wrapper.get('button').trigger('click')
+    await wrapper.get('.pay-button').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Tickets purchased!')
     expect(wrapper.findAll('article')).toHaveLength(2)
@@ -216,7 +216,7 @@ describe('Demo booking', () => {
         'Checkout time expired',
       )
       expect(wrapper.get('button').attributes('disabled')).toBeDefined()
-      expect(() => purchase()).toThrow('Checkout time expired')
+      await expect(purchase()).rejects.toThrow('Checkout time expired')
       expect(bookingState.value.orders).toHaveLength(0)
     } finally {
       wrapper.unmount()
@@ -244,6 +244,8 @@ describe('Demo booking', () => {
                   format: '2D',
                   language: 'English',
                   subtitles: null,
+                  seatLayout: [{ id: 'A', category: 'standard', seatCount: 6 }],
+                  occupiedSeats: ['A-3'],
                 },
         }
       }),
@@ -262,6 +264,12 @@ describe('Demo booking', () => {
     try {
       await flushPromises()
       expect(wrapper.get('[role="timer"]').text()).toContain('10:00')
+      expect(
+        wrapper.get('[aria-label^="Row A, seat 3,"]').attributes('disabled'),
+      ).toBeDefined()
+      expect(wrapper.find('[aria-label^="Row A, seat 7,"]').exists()).toBe(
+        false,
+      )
       await vi.advanceTimersByTimeAsync(60_000)
       await wrapper.get('[aria-label^="Row A, seat 1,"]').trigger('click')
       const checkout = wrapper
@@ -279,7 +287,11 @@ describe('Demo booking', () => {
 
   it('requires seats and emits the selection', async () => {
     const wrapper = mount(SeatPicker, {
-      props: { hallName: 'Hall 2', occupiedSeats: ['A-3'] },
+      props: {
+        hallName: 'Hall 2',
+        rows: [{ id: 'A', category: 'standard', seatCount: 6 }],
+        occupiedSeats: ['A-3'],
+      },
     })
     expect(wrapper.get('h2').text()).toBe('Hall 2')
     const checkout = wrapper
@@ -294,7 +306,7 @@ describe('Demo booking', () => {
     ).toBeDefined()
   })
 
-  it('persists a purchase, clears checkout and reserves seats for its session', () => {
+  it('persists a purchase after the server confirms the seats', async () => {
     startCheckout({
       movieId: 1,
       movieTitle: 'Test movie',
@@ -305,7 +317,14 @@ describe('Demo booking', () => {
       time: '18:00',
       seats: ['A-1', 'A-2'],
     })
-    const order = purchase()
+    const order = await purchase()
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/movies/1/sessions/10/bookings',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ orderId: order.id, seats: ['A-1', 'A-2'] }),
+      }),
+    )
     expect(order.totalCents).toBe(1600)
     expect(order.seats).toEqual(['A-1', 'A-2'])
     expect(bookingState.value.draft).toBeNull()
@@ -317,9 +336,9 @@ describe('Demo booking', () => {
     expect(savedOrder.id).toBe(order.id)
     expect(savedOrder.hallId).toBe(2)
     expect(savedOrder.hallName).toBe('Hall 2')
-    expect(() => purchase()).toThrow()
+    await expect(purchase()).rejects.toThrow()
     startCheckout(order)
-    expect(() => purchase()).toThrow('already purchased')
+    await expect(purchase()).rejects.toThrow('already purchased')
     expect(bookingState.value.orders).toHaveLength(1)
   })
 })

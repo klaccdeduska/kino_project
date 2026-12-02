@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { ApiError, getSession } from '../api'
 import CheckoutCountdown from '../components/CheckoutCountdown.vue'
 import { formatSessionDate } from '../utils/session'
 import { useCheckoutTimer } from '../utils/checkoutTimer'
@@ -10,6 +9,7 @@ import {
   calculateTotalCents,
   formatPrice,
   getSeatPriceCents,
+  getSeatType,
   purchase,
   setTicketCategory,
   ticketCategories,
@@ -26,11 +26,16 @@ const { remainingSeconds, remainingTime, updateTime } = useCheckoutTimer(
 )
 
 const totalCents = computed(() =>
-  calculateTotalCents(draft.value?.seats ?? [], draft.value?.categories),
+  calculateTotalCents(
+    draft.value?.seats ?? [],
+    draft.value?.categories,
+    draft.value?.seatLayout,
+  ),
 )
 
 const submitting = ref(false)
 const error = ref('')
+const seatTypeLabels = { vip: 'VIP', double: 'Double', standard: 'Standard' }
 
 function changeCategory(seat: string, event: Event) {
   const select = event.currentTarget as HTMLSelectElement
@@ -54,18 +59,7 @@ async function pay() {
     if (!selection) throw new Error('Please choose your seats first.')
     updateTime()
     if (!remainingSeconds.value) return
-    await getSession(selection.movieId, selection.sessionId).catch(
-      (error: unknown) => {
-        throw new Error(
-          error instanceof ApiError && error.status === 404
-            ? 'Session is no longer available. Please choose another session.'
-            : 'Could not verify the session. Please try again.',
-        )
-      },
-    )
-    if (draft.value !== selection)
-      throw new Error('Your selection changed. Please try again.')
-    const order = purchase()
+    const order = await purchase()
 
     await router.replace({
       name: 'tickets',
@@ -145,11 +139,7 @@ async function pay() {
                   {{ seat.split('-')[1] }}</strong
                 >
                 <span>{{
-                  seat.startsWith('E-')
-                    ? 'VIP'
-                    : seat.startsWith('D-')
-                      ? 'Double'
-                      : 'Standard'
+                  seatTypeLabels[getSeatType(seat, draft.seatLayout)]
                 }}</span>
                 <select
                   class="ticket-category"
@@ -164,12 +154,22 @@ async function pay() {
                     :value="key"
                   >
                     {{ category.label }} ·
-                    {{ formatPrice(getSeatPriceCents(seat, key)) }}
+                    {{
+                      formatPrice(
+                        getSeatPriceCents(seat, key, draft.seatLayout),
+                      )
+                    }}
                   </option>
                 </select>
               </div>
               <strong class="seat-price">{{
-                formatPrice(getSeatPriceCents(seat, draft.categories?.[seat]))
+                formatPrice(
+                  getSeatPriceCents(
+                    seat,
+                    draft.categories?.[seat],
+                    draft.seatLayout,
+                  ),
+                )
               }}</strong>
             </li>
           </ul>

@@ -1,9 +1,11 @@
 import {
+  Body,
   Controller,
   Get,
   NotFoundException,
   Param,
   ParseIntPipe,
+  Post,
 } from '@nestjs/common';
 import { MoviesService } from './movies.service';
 
@@ -29,6 +31,16 @@ export class MoviesController {
   @Get(':id/sessions')
   findSessions(@Param('id', ParseIntPipe) movieId: number) {
     return this.movies.findSessions(movieId);
+  }
+
+  @Post(':id/sessions/:sessionId/bookings')
+  bookSeats(
+    @Param('id', ParseIntPipe) movieId: number,
+    @Param('sessionId', ParseIntPipe) sessionId: number,
+    @Body('orderId') orderId: unknown,
+    @Body('seats') seats: unknown,
+  ) {
+    return this.movies.bookSeats(movieId, sessionId, orderId, seats);
   }
 
   @Get(':id')

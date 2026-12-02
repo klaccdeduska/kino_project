@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { ApiError, bookSeats, type HallRow } from '../api'
 
 export interface Booking {
   movieId: number
@@ -9,6 +10,7 @@ export interface Booking {
   date: string
   time: string
   seats: string[]
+  seatLayout?: HallRow[]
 }
 
 export interface Order extends Booking {
@@ -20,6 +22,7 @@ export interface Order extends Booking {
 
 interface CheckoutDraft extends Booking {
   expiresAt: number
+  orderId?: string
   categories?: Partial<Record<string, TicketCategory>>
 }
 
@@ -37,8 +40,6 @@ const checkoutDurationMs = 10 * 60 * 1000
 export const ticketPriceCents = 800
 export const vipTicketPriceCents = 1200
 
-export const demoOccupiedSeats = ['A-3', 'B-5', 'C-4']
-
 const storageKey = 'cinema-demo-bookings-v2'
 
 interface State {
@@ -46,22 +47,36 @@ interface State {
   orders: Order[]
 }
 
+export function getSeatType(
+  seatId: string,
+  seatLayout?: HallRow[],
+): HallRow['category'] {
+  const [rowId] = seatId.split('-')
+  if (seatLayout)
+    return seatLayout.find(({ id }) => id === rowId)?.category ?? 'standard'
+  if (rowId === 'E') return 'vip'
+  if (rowId === 'D') return 'double'
+  return 'standard'
+}
+
 export function getSeatPriceCents(
   seatId: string,
   category: TicketCategory = 'adult',
+  seatLayout?: HallRow[],
 ): number {
-  const row = seatId.split('-')[0]
-
-  const basePrice = row === 'E' ? vipTicketPriceCents : ticketPriceCents
+  const isVip = getSeatType(seatId, seatLayout) === 'vip'
+  const basePrice = isVip ? vipTicketPriceCents : ticketPriceCents
   return basePrice - ticketCategories[category].discountCents
 }
 
 export function calculateTotalCents(
   seats: string[],
   categories?: CheckoutDraft['categories'],
+  seatLayout?: HallRow[],
 ): number {
   return seats.reduce(
-    (total, seatId) => total + getSeatPriceCents(seatId, categories?.[seatId]),
+    (total, seatId) =>
+      total + getSeatPriceCents(seatId, categories?.[seatId], seatLayout),
     0,
   )
 }
@@ -93,7 +108,7 @@ export function occupiedSeats(sessionId: number) {
     .filter((order) => order.sessionId === sessionId)
     .flatMap((order) => order.seats)
 
-  return [...demoOccupiedSeats, ...purchasedSeats]
+  return purchasedSeats
 }
 
 export function startCheckout(booking: Booking) {
@@ -110,6 +125,11 @@ export function startCheckout(booking: Booking) {
       ...booking,
       seats: [...booking.seats],
       expiresAt: active?.expiresAt ?? now + checkoutDurationMs,
+      orderId:
+        active?.seats.length === booking.seats.length &&
+        booking.seats.every((seat) => active.seats.includes(seat))
+          ? active.orderId
+          : undefined,
       categories: Object.fromEntries(
         booking.seats.map((seat) => [
           seat,
@@ -135,14 +155,14 @@ export function setTicketCategory(seat: string, value: string) {
   })
 }
 
-export function purchase(): Order {
+export async function purchase(): Promise<Order> {
   const draft = bookingState.value.draft
 
   if (!draft || draft.seats.length === 0) {
     throw new Error('Please choose your seats first.')
   }
 
-  const { expiresAt, categories, ...booking } = draft
+  const { expiresAt, categories, orderId, ...booking } = draft
   if (!(expiresAt > Date.now())) {
     throw new Error('Checkout time expired. Please choose your seats again.')
   }
@@ -155,24 +175,56 @@ export function purchase(): Order {
     )
   }
 
+  const id = orderId ?? crypto.randomUUID()
+  if (!orderId) {
+    save({ ...bookingState.value, draft: { ...draft, orderId: id } })
+  }
+  try {
+    await bookSeats(draft.movieId, draft.sessionId, id, draft.seats)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) {
+      throw new Error(
+        'Some seats are already booked. Go back to choose your seats again.',
+      )
+    }
+    if (error instanceof ApiError && error.status === 404) {
+      throw new Error(
+        'Session is no longer available. Please choose another session.',
+      )
+    }
+    throw new Error('Could not complete the purchase. Please try again.')
+  }
+
   const tickets = Object.fromEntries(
     draft.seats.map((seat) => {
       const category = categories?.[seat] ?? 'adult'
-      return [seat, { category, priceCents: getSeatPriceCents(seat, category) }]
+      return [
+        seat,
+        {
+          category,
+          priceCents: getSeatPriceCents(seat, category, draft.seatLayout),
+        },
+      ]
     }),
   )
   const order: Order = {
     ...booking,
     seats: [...draft.seats],
-    id: crypto.randomUUID(),
+    id,
     purchasedAt: new Date().toISOString(),
     tickets,
-    totalCents: calculateTotalCents(draft.seats, categories),
+    totalCents: calculateTotalCents(draft.seats, categories, draft.seatLayout),
   }
 
   save({
-    draft: null,
-    orders: [...bookingState.value.orders, order],
+    draft:
+      bookingState.value.draft?.orderId === id
+        ? null
+        : bookingState.value.draft,
+    orders: [
+      ...bookingState.value.orders.filter((item) => item.id !== id),
+      order,
+    ],
   })
 
   return order

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import type { HallRow } from '../api'
 import {
   calculateTotalCents,
   formatPrice,
@@ -7,15 +8,9 @@ import {
   vipTicketPriceCents,
 } from '../booking/state'
 
-type SeatCategory = 'standard' | 'double' | 'vip'
-
-interface HallRow {
-  id: string
-  category: SeatCategory
-}
-
 const props = defineProps<{
   hallName: string
+  rows: HallRow[]
   occupiedSeats: string[]
   initialSeats?: string[]
 }>()
@@ -24,17 +19,7 @@ const emit = defineEmits<{
   checkout: [seats: string[]]
 }>()
 
-const rows: HallRow[] = [
-  { id: 'E', category: 'vip' },
-  { id: 'D', category: 'double' },
-  { id: 'C', category: 'standard' },
-  { id: 'B', category: 'standard' },
-  { id: 'A', category: 'standard' },
-]
-
-const seatsPerRow = 8
-
-const categoryLabels: Record<SeatCategory, string> = {
+const categoryLabels: Record<HallRow['category'], string> = {
   standard: 'Standard',
   double: 'Double',
   vip: 'VIP',
@@ -66,10 +51,10 @@ const seatCategories = [
 
 function getGroupCount(row: HallRow) {
   if (row.category === 'double') {
-    return seatsPerRow / 2
+    return Math.floor(row.seatCount / 2)
   }
 
-  return seatsPerRow
+  return row.seatCount
 }
 
 function getSeatGroup(row: HallRow, seat: number): string[] {
@@ -88,7 +73,7 @@ function normalizeInitialSeats(): string[] {
   const initialSeats = props.initialSeats ?? []
   const result: string[] = []
 
-  for (const row of rows) {
+  for (const row of props.rows) {
     for (let seat = 1; seat <= getGroupCount(row); seat++) {
       const group = getSeatGroup(row, seat)
 
@@ -106,7 +91,7 @@ function normalizeInitialSeats(): string[] {
 const selectedSeats = ref<string[]>(normalizeInitialSeats())
 
 const totalCents = computed(() => {
-  return calculateTotalCents(selectedSeats.value)
+  return calculateTotalCents(selectedSeats.value, undefined, props.rows)
 })
 
 function isGroupSelected(seatIds: string[]) {
@@ -116,13 +101,15 @@ function isGroupSelected(seatIds: string[]) {
 const selectedGroups = computed(() => {
   const result: string[] = []
 
-  for (const row of rows) {
+  for (const row of props.rows) {
     for (let seat = 1; seat <= getGroupCount(row); seat++) {
       const group = getSeatGroup(row, seat)
 
       if (isGroupSelected(group)) {
         const category = categoryLabels[row.category]
-        const price = formatPrice(calculateTotalCents(group))
+        const price = formatPrice(
+          calculateTotalCents(group, undefined, props.rows),
+        )
 
         result.push(`${group.join(' + ')} (${category}) — ${price}`)
       }
@@ -160,7 +147,7 @@ function seatLabel(row: HallRow, seat: number) {
 
 function seatDescription(row: HallRow, seat: number) {
   const group = getSeatGroup(row, seat)
-  const price = formatPrice(calculateTotalCents(group))
+  const price = formatPrice(calculateTotalCents(group, undefined, props.rows))
   const category = categoryLabels[row.category]
 
   let status = 'available'

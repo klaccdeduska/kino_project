@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ApiError, getMovie, getSession, type Session } from '../api'
+import { ApiError, getMovie, getSession, type BookingSession } from '../api'
 import SeatPicker from '../components/SeatPicker.vue'
 import CheckoutCountdown from '../components/CheckoutCountdown.vue'
 import { bookingState, occupiedSeats, startCheckout } from '../booking/state'
@@ -31,6 +31,7 @@ function saveSelection(seats: string[]) {
       date: session.value.date,
       time: session.value.time,
       seats,
+      seatLayout: session.value.seatLayout,
     })
     checkoutError.value = ''
     updateTime()
@@ -49,7 +50,7 @@ function checkout(seats: string[]) {
   }
 }
 
-const session = ref<Session | null>(null)
+const session = ref<BookingSession | null>(null)
 const draft = computed(() => {
   const draft = bookingState.value.draft
   return draft?.sessionId === session.value?.id ? draft : null
@@ -205,7 +206,11 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
         <template v-if="remainingSeconds">
           <SeatPicker
             :key="`${session.movieId}-${session.id}`"
-            :occupied-seats="occupiedSeats(session.id)"
+            :rows="session.seatLayout"
+            :occupied-seats="[
+              ...session.occupiedSeats,
+              ...occupiedSeats(session.id),
+            ]"
             :hall-name="session.hallName"
             :initial-seats="draft?.seats"
             @checkout="checkout"
