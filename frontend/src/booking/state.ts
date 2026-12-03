@@ -223,7 +223,7 @@ export async function purchase(): Promise<Order> {
     ticketCodes = result.ticketCodes
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      throw new Error('You need to sign in to confirm your booking. Sign in and try again.')
+      throw error
     }
     if (error instanceof ApiError && error.status === 400) {
       throw new Error('The server rejected this booking. Go back and choose your seats again.')

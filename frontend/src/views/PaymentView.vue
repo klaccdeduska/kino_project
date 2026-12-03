@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import CheckoutCountdown from '../components/CheckoutCountdown.vue'
+import { ApiError } from '../api'
 import { formatSessionDate } from '../utils/session'
 import { useCheckoutTimer } from '../utils/checkoutTimer'
 import {
@@ -35,6 +36,7 @@ const totalCents = computed(() =>
 
 const submitting = ref(false)
 const error = ref('')
+const signInRequired = ref(false)
 const seatTypeLabels = { vip: 'VIP', double: 'Double', standard: 'Standard' }
 
 function changeCategory(seat: string, event: Event) {
@@ -53,6 +55,7 @@ async function pay() {
 
   submitting.value = true
   error.value = ''
+  signInRequired.value = false
 
   try {
     const selection = draft.value
@@ -66,8 +69,12 @@ async function pay() {
       params: { orderId: order.id },
     })
   } catch (err) {
-    error.value =
-      err instanceof Error ? err.message : 'Could not complete the purchase.'
+    if (err instanceof ApiError && err.status === 401) {
+      signInRequired.value = true
+    } else {
+      error.value =
+        err instanceof Error ? err.message : 'Could not complete the purchase.'
+    }
   } finally {
     submitting.value = false
   }
@@ -108,6 +115,10 @@ async function pay() {
       </div>
 
       <p v-if="error" class="error-message" role="alert">{{ error }}</p>
+      <p v-if="signInRequired && remainingSeconds" class="error-message" role="alert">
+        Sign in to confirm your booking.
+        <RouterLink :to="{ name: 'login', query: { next: 'payment' } }">Sign in</RouterLink>
+      </p>
 
       <div v-if="draft" class="payment-layout">
         <section class="booking-card" aria-labelledby="booking-title">

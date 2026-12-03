@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { loadCurrentUser } from '../stores/auth'
+import { currentUser, loadCurrentUser } from '../stores/auth'
 
 const route = useRoute()
 const router = useRouter()
@@ -13,6 +13,8 @@ const error = ref('')
 const loading = ref(false)
 
 async function submit() {
+  if (loading.value) return
+
   error.value = ''
   loading.value = true
 
@@ -48,7 +50,11 @@ async function submit() {
     }
 
     await loadCurrentUser()
-    await router.push({ name: 'movies' })
+    if (!currentUser.value) {
+      error.value = 'Could not verify your sign-in session. Please try signing in again.'
+      return
+    }
+    await router.replace({ name: route.query.next === 'payment' ? 'payment' : 'movies' })
   } catch {
     error.value = 'Could not connect to the server. Check your connection and try again.'
   } finally {
@@ -82,8 +88,6 @@ async function submit() {
     </p>
 
     <p v-else class="auth-links">
-      <RouterLink to="/forgot-password">Forgot password?</RouterLink>
-      <span>·</span>
       <span>No account yet?</span>
       <RouterLink to="/register">Register</RouterLink>
     </p>
