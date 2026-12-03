@@ -67,6 +67,7 @@ interface AdmissionRow extends RowDataPacket {
 }
 
 interface BookingOrderRow extends RowDataPacket {
+  userId: number | null;
   cancellationTokenHash: string;
   cancelledAt: Date | null;
 }
@@ -126,7 +127,7 @@ function parseLayout(layout: BookingSessionRow['seatLayout']): HallRow[] {
 
 @Injectable()
 export class MoviesService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService) { }
 
   async findAll() {
     const [rows] = await this.database.pool.query<MovieRow[]>(`
@@ -181,6 +182,7 @@ export class MoviesService {
     seats: unknown,
     cancellationToken: unknown,
     checkoutToken: unknown,
+    userId: number,
   ) {
     if (
       !isUuid(orderId) ||
@@ -210,7 +212,11 @@ export class MoviesService {
       const order = await this.findBookingOrder(connection, sessionId, orderId);
       if (
         order &&
-        (order.cancelledAt || order.cancellationTokenHash !== tokenHash)
+        (
+          order.userId !== userId ||
+          order.cancelledAt ||
+          order.cancellationTokenHash !== tokenHash
+        )
       ) {
         throw new ConflictException('This order cannot be reused');
       }
@@ -259,8 +265,8 @@ export class MoviesService {
           throw new ConflictException('Some seats are already booked');
         }
         await connection.execute(
-          'INSERT INTO booking_orders (session_id, order_id, cancellation_token_hash) VALUES (?, ?, ?)',
-          [sessionId, orderId, tokenHash],
+          'INSERT INTO booking_orders (session_id, order_id, cancellation_token_hash, user_id) VALUES (?, ?, ?, ?)',
+          [sessionId, orderId, tokenHash, userId],
         );
         ticketCodes = Object.fromEntries(
           Array.from(selected, (seat) => [seat, randomUUID()]),
@@ -405,7 +411,7 @@ export class MoviesService {
     orderId: string,
   ) {
     const [[order]] = await connection.execute<BookingOrderRow[]>(
-      'SELECT cancellation_token_hash AS cancellationTokenHash, cancelled_at AS cancelledAt FROM booking_orders WHERE session_id = ? AND order_id = ?',
+      'SELECT user_id AS userId, cancellation_token_hash AS cancellationTokenHash, cancelled_at AS cancelledAt FROM booking_orders WHERE session_id = ? AND order_id = ?',
       [sessionId, orderId],
     );
     return order;

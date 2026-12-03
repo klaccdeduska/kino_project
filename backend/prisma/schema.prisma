@@ -62,6 +62,7 @@ model BookedSeat {
   ticketCode String? @unique(map: "uq_booked_seats_ticket_code") @map("ticket_code") @db.Char(36)
   admittedAt DateTime? @map("admitted_at") @db.DateTime(0)
   session   Session @relation(fields: [sessionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  
 
   @@id([sessionId, seat])
   @@map("booked_seats")
@@ -73,7 +74,11 @@ model BookingOrder {
   cancellationTokenHash String    @map("cancellation_token_hash") @db.Char(64)
   cancelledAt           DateTime? @map("cancelled_at") @db.DateTime(0)
   session               Session   @relation(fields: [sessionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  userId    Int?     @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
+  @@index([userId], map: "idx_booking_orders_user")
   @@id([sessionId, orderId])
   @@map("booking_orders")
 }
@@ -86,7 +91,7 @@ model User {
   dateOfBirth  DateTime? @map("date_of_birth") @db.Date
   language     String    @default("et") @db.VarChar(5)
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
-
+  bookingOrders BookingOrder[]
   @@map("users")
 }
 

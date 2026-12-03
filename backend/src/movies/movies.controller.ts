@@ -7,12 +7,19 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Req,
 } from '@nestjs/common';
+
 import { MoviesService } from './movies.service';
+import type { Request } from 'express';
+import { AuthService } from '../auth/auth.service';
 
 @Controller('api/movies')
 export class MoviesController {
-  constructor(private readonly movies: MoviesService) {}
+  constructor(
+    private readonly movies: MoviesService,
+    private readonly auth: AuthService,
+  ) { }
 
   @Get()
   findAll() {
@@ -35,14 +42,17 @@ export class MoviesController {
   }
 
   @Post(':id/sessions/:sessionId/bookings')
-  bookSeats(
+  async bookSeats(
     @Param('id', ParseIntPipe) movieId: number,
     @Param('sessionId', ParseIntPipe) sessionId: number,
     @Body('orderId') orderId: unknown,
     @Body('seats') seats: unknown,
     @Body('cancellationToken') cancellationToken: unknown,
     @Body('checkoutToken') checkoutToken: unknown,
+    @Req() request: Request,
   ) {
+    const user = await this.auth.me(request);
+
     return this.movies.bookSeats(
       movieId,
       sessionId,
@@ -50,6 +60,7 @@ export class MoviesController {
       seats,
       cancellationToken,
       checkoutToken,
+      user.id,
     );
   }
 
