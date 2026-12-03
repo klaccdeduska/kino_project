@@ -222,6 +222,12 @@ export async function purchase(): Promise<Order> {
     )
     ticketCodes = result.ticketCodes
   } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      throw new Error('You need to sign in to confirm your booking. Sign in and try again.')
+    }
+    if (error instanceof ApiError && error.status === 400) {
+      throw new Error('The server rejected this booking. Go back and choose your seats again.')
+    }
     if (error instanceof ApiError && error.status === 410) {
       const current = bookingState.value.draft
       if (current?.orderId === id) {
@@ -239,7 +245,13 @@ export async function purchase(): Promise<Order> {
         'Session is no longer available. Please choose another session.',
       )
     }
-    throw new Error('Could not complete the purchase. Please try again.')
+    if (error instanceof ApiError && error.status >= 500) {
+      throw new Error('The server could not confirm your booking. Please try again later.')
+    }
+    if (error instanceof TypeError) {
+      throw new Error('Could not connect to the booking server. Check your connection and try again.')
+    }
+    throw new Error('The booking could not be confirmed. Please try again.')
   }
 
   const tickets = Object.fromEntries(

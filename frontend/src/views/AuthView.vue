@@ -27,14 +27,19 @@ async function submit() {
         password: password.value,
       }),
     })
-    const result = await response.json()
-
     if (!response.ok) {
-      throw new Error(
-        Array.isArray(result.message)
-          ? result.message.join(', ')
-          : result.message || 'Request failed',
-      )
+      if (response.status >= 500) {
+        error.value = isRegister.value
+          ? 'The server could not create your account. Please try again later.'
+          : 'The server could not complete sign-in. Please try again later.'
+        return
+      }
+
+      const result = await response.json().catch(() => null)
+      error.value = Array.isArray(result?.message)
+        ? result.message.join(', ')
+        : result?.message || 'Check your email and password and try again.'
+      return
     }
 
     if (isRegister.value) {
@@ -44,11 +49,8 @@ async function submit() {
 
     await loadCurrentUser()
     await router.push({ name: 'movies' })
-  } catch (requestError) {
-    error.value =
-      requestError instanceof Error
-        ? requestError.message
-        : 'Could not connect to the server'
+  } catch {
+    error.value = 'Could not connect to the server. Check your connection and try again.'
   } finally {
     loading.value = false
   }
