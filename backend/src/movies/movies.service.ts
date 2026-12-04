@@ -20,6 +20,7 @@ export interface MovieRow extends RowDataPacket {
   genre: string;
   duration: number;
   description: string;
+  shortDescription: string | null;
   releaseYear: number;
   director: string;
   ageRating: string;
@@ -95,6 +96,7 @@ const SELECT_MOVIES = `
     genre,
     duration,
     description,
+    short_description AS shortDescription,
     release_year AS releaseYear,
     director,
     age_rating AS ageRating,

@@ -4,11 +4,12 @@ import { DatabaseModule } from '../database/database.module';
 import { AdminAccountsController } from './admin-accounts.controller';
 import { AdminController } from './admin.controller';
 import { AdminGuard } from './admin.guard';
+import { AdminMoviesController } from './admin-movies.controller';
 import { OwnerGuard } from './owner.guard';
 
 @Module({
   imports: [AuthModule, DatabaseModule],
-  controllers: [AdminController, AdminAccountsController],
+  controllers: [AdminController, AdminAccountsController, AdminMoviesController],
   providers: [AdminGuard, OwnerGuard],
 })
 export class AdminModule {}

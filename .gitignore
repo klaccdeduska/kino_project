@@ -9,3 +9,4 @@ coverage/
 Thumbs.db
 backend/.env
 backend/generated/
+backend/uploads/

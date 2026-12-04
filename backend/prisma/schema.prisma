@@ -14,6 +14,7 @@ model Movie {
   genre       String   @db.VarChar(255)
   duration    Int      @db.UnsignedInt
   description String   @db.Text
+  shortDescription String? @map("short_description") @db.VarChar(120)
   releaseYear Int      @map("release_year") @db.UnsignedSmallInt
   director    String   @db.VarChar(255)
   /// Allowed cinema ratings are enforced by the database CHECK constraint.
