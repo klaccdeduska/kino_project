@@ -4,6 +4,14 @@ These steps apply to databases created by older checkouts. For a new volume, use
 
 Back up the database before making schema changes. Run Compose commands from the project root. Keep the existing volume so the database and session IDs are preserved.
 
+## Updating to the expanded catalogue and admin panel
+
+For a working local checkout, stop the development processes, pull the changes and run `npm run setup` from the project root before starting `npm run dev` again. Setup applies the relevant changes to the existing local database and imports missing demo films. A normal Prisma deployment can apply the pending migrations with `npm --prefix backend run prisma:deploy`; use setup on the local stack to import demo data.
+
+The admin features depend on `movies.backdrop_url`, `movies.short_description`, automatic movie IDs, `users.role`, `users.session_version` and the `removed_sessions` table. Older schemas also need the account profile and booking-order columns. If a database still lacks `booking_orders.user_id` after setup, use the baseline and deploy procedure below to reconcile its migration history. The booking-order relationship is defined in migration `8_link_booking_orders_to_users`.
+
+Optional expansion showtimes are created with `npm run db:schedule-expansion`. Verify that the catalogue loads, an existing session retains its ID, and the admin panel opens under an owner or administrator account. For deployments with uploaded artwork, retain the configured `MOVIE_ARTWORK_DIR` alongside the database backup. [Admin guide and first-owner setup](README.md#admin-panel)
+
 ## 1. Inspect the existing schema
 
 ```sh

@@ -2,7 +2,7 @@
 
 [English](README.md) · **Eesti** · [Русский](README.ru.md)
 
-BUBLIKI on õppeprojekt, kus saab sirvida filme ja seansse, valida istekohti ning printida demopileteid. Piletid salvestatakse kasutatavasse brauserisse ja demoostu eest raha ei võeta.
+BUBLIKI on õppeprojekt, mille näidiskataloogis on 126 filmi. MariaDB hoiab broneeringuid ja istekohtade saadavust. Prinditavad piletid salvestatakse kasutatavasse brauserisse ja demoostu eest raha ei võeta.
 
 ## Esimene käivitus
 
@@ -19,6 +19,8 @@ Ava [veebirakendus](http://localhost:5173). Kui PowerShell blokeerib npm-i, kasu
 
 ## Proovi demot
 
-Ava film, vali tulevane seanss ja istekoht. Pärast demoostu saad pileti printida. Seadistamisel ja käsuga `npm run dev` käivitamisel täiendatakse kohalikku demoajakava järgmise 30 päeva seanssidega. Olemasolevate seansside ajad ja ID-d säilivad. Kui sait on kaua töötanud, käivita projekti juurkaustas `npm run db:refresh-sessions` ja laadi kataloog uuesti.
+Ava film, vali tulevane seanss ja istekoht ning logi broneeringu kinnitamiseks sisse. Seejärel saad pileti printida. Demoajakava algab homsest Tallinna aja järgi ning kasutab 30- ja 70-päevaseid perioode. Ajakava värskendamiseks käivita projekti juurkaustas `npm run db:refresh-sessions`. Laienduse 50 valitud filmile saad lisada näidisseansi käsuga `npm run db:schedule-expansion`.
+
+Omanik ja administraatorid saavad hallata filme ja seansse. Omanik saab anda ja eemaldada administraatori õigusi. [Halduspaneel](http://localhost:5173/admin) · [Piletikontroll](http://localhost:5173/ticket-check) · [Halduspaneeli juhend](docs/README.md#admin-et)
 
 [Lisakäsud, kontrollid ja tõrkeotsing](docs/README.md#eesti) · [SRS](SRS.md)
