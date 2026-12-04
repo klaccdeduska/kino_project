@@ -41,3 +41,15 @@ The catalogue uses these local posters. Images remain the property of their resp
 | 1030.jpg | Gladiator | [Image](https://image.tmdb.org/t/p/w500/ty8TGRuvJLPUmAR1H1nRIsgwvim.jpg) |
 | 1031.jpg | Jurassic Park | [Image](https://filmartgallery.com/cdn/shop/files/Jurassic-Park-Vintage-Movie-Poster-Original_02e923da_5000x.jpg?v=1773198084) |
 | 1032.jpg | The Godfather | [Image](https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsRolD1fZdja1.jpg) |
+| 1033.jpg | Pulp Fiction | [Image](https://image.tmdb.org/t/p/w500/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg) |
+| 1034.jpg | Fight Club | [Image](https://image.tmdb.org/t/p/w500/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg) |
+| 1035.jpg | Forrest Gump | [Image](https://image.tmdb.org/t/p/w500/arw2vcBveWOVZr6pxd9XTd1TdQa.jpg) |
+| 1036.jpg | The Green Mile | [Image](https://image.tmdb.org/t/p/w500/8VG8fDNiy50H4FedGwdSVUPoaJe.jpg) |
+| 1037.jpg | Goodfellas | [Image](https://image.tmdb.org/t/p/w500/aKuFiU82s5ISJpGZp7YkIr3kCUd.jpg) |
+| 1038.jpg | Titanic | [Image](https://image.tmdb.org/t/p/w500/9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg) |
+| 1039.jpg | Toy Story | [Image](https://image.tmdb.org/t/p/w500/uXDfjJbdP4ijW5hWSBrPrlKpxab.jpg) |
+| 1040.jpg | Shrek | [Image](https://image.tmdb.org/t/p/w500/iB64vpL3dIObOtMZgX3RqdVdQDc.jpg) |
+| 1041.jpg | Ratatouille | [Image](https://image.tmdb.org/t/p/w500/t3vaWRPSf6WjDSamIkKDs1iQWna.jpg) |
+| 1042.jpg | Back to the Future | [Image](https://image.tmdb.org/t/p/w500/fNOH9f1aA7XRTzl1sAOx9iF553Q.jpg) |
+| 1043.jpg | The Truman Show | [Image](https://image.tmdb.org/t/p/w500/vuza0WqY239yBXOadKlGwJsZJFE.jpg) |
+| 1044.jpg | Alien | [Image](https://image.tmdb.org/t/p/w500/vfrQk5IPloGg1v9Rzbh2Eg3VGyM.jpg) |

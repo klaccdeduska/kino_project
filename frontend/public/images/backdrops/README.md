@@ -43,3 +43,15 @@ These local assets are used for the featured slider, Top movies and film detail 
 | 1030.jpg | Gladiator | [Image](https://kinorotterdam.nl/content/uploads/2024/08/Gladiator-8.jpg) |
 | 1031.jpg | Jurassic Park | [Image](https://image.tmdb.org/t/p/original/9iRRfMZbnpgHDdKi2lczGGYZXDo.jpg) |
 | 1032.jpg | The Godfather | [Image](https://image.tmdb.org/t/p/original/rSPw7tgCH9c6NqICZef4kZjFOQ5.jpg) |
+| 1033.jpg | Pulp Fiction | [Image](https://image.tmdb.org/t/p/w1280/suaEOtk1N1sgg2MTM7oZd2cfVp3.jpg) |
+| 1034.jpg | Fight Club | [Image](https://image.tmdb.org/t/p/w1280/hZkgoQYus5vegHoetLkCJzb17zJ.jpg) |
+| 1035.jpg | Forrest Gump | [Image](https://image.tmdb.org/t/p/w1280/qdIMHd4sEfJSckfVJfKQvisL02a.jpg) |
+| 1036.jpg | The Green Mile | [Image](https://image.tmdb.org/t/p/w1280/l6hQWH9eDksNJNiXWYRkWqikOdu.jpg) |
+| 1037.jpg | Goodfellas | [Image](https://image.tmdb.org/t/p/w1280/sw7mordbZxgITU877yTpZCud90M.jpg) |
+| 1038.jpg | Titanic | [Image](https://image.tmdb.org/t/p/w1280/rzdPqYx7Um4FUZeD8wpXqjAUcEm.jpg) |
+| 1039.jpg | Toy Story | [Image](https://image.tmdb.org/t/p/w1280/3Rfvhy1Nl6sSGJwyjb0QiZzZYlB.jpg) |
+| 1040.jpg | Shrek | [Image](https://image.tmdb.org/t/p/w1280/sRvXNDItGlWCqtO3j6wks52FmbD.jpg) |
+| 1041.jpg | Ratatouille | [Image](https://image.tmdb.org/t/p/w1280/xgDj56UWyeWQcxQ44f5A3RTWuSs.jpg) |
+| 1042.jpg | Back to the Future | [Image](https://image.tmdb.org/t/p/w1280/fq3wyOs1RHyz2yfzsb4sck7aWRG.jpg) |
+| 1043.jpg | The Truman Show | [Image](https://image.tmdb.org/t/p/w1280/aCHn2TXYJfzPXQKA6r9mKPbMlUB.jpg) |
+| 1044.jpg | Alien | [Image](https://a.storyblok.com/f/255799/1920x1080/2ab59a518f/alien_03.jpg/m/1280x0/filters%3Aquality%2880%29) |
