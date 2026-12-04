@@ -25,7 +25,7 @@ try {
   await connection.query(`INSERT INTO sessions (id, movie_id, hall_id, starts_at)
     VALUES (5000, 1, 1, '2026-01-01 14:30:00')`);
   const first = await refreshSessions(connection);
-  assert.ok(first.added >= 1778 && first.added <= 1782);
+  assert.ok(first.added >= 1808 && first.added <= 1812);
   assert.equal(first.skipped, 0);
   const second = await refreshSessions(connection);
   assert.equal(second.added, 0);
@@ -41,6 +41,12 @@ try {
   assert.equal(Number(counts.movies), 27);
   assert.equal(Number(counts.first_day), 1);
   assert.equal(Number(counts.last_day), 70);
+  const [cinemaHalls] = await connection.query(`
+    SELECT cinema_id, COUNT(*) AS halls, SUM(supports_3d) AS halls3d
+    FROM halls WHERE cinema_id IS NOT NULL GROUP BY cinema_id ORDER BY cinema_id
+  `);
+  assert.equal(cinemaHalls.length, 3);
+  assert.ok(cinemaHalls.every((cinema) => Number(cinema.halls) === 3 && Number(cinema.halls3d) === 1));
   const [coverage] = await connection.query(`SELECT movie_id, COUNT(DISTINCT DATE(starts_at)) AS days
     FROM sessions WHERE starts_at > NOW() GROUP BY movie_id ORDER BY movie_id`);
   assert.equal(coverage.length, 27);

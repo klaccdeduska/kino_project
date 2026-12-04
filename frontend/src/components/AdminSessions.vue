@@ -175,7 +175,7 @@ function create(event: Event) {
       <ul v-else class="screenings">
         <li v-for="session in sessions" :key="session.id">
           <div>
-            <strong>{{ formatSessionDate(session.date) }} · {{ session.time }} · {{ session.hallName }}</strong>
+            <strong>{{ [formatSessionDate(session.date), session.time, session.cinemaName, session.cinemaCity, session.hallName].filter(Boolean).join(' · ') }}</strong>
             <span class="screening-meta">{{ session.language }} · {{ session.format }}<template v-if="session.subtitles">
               · {{ t('admin.schedule.subtitleDetails', { subtitles: session.subtitles }) }}
             </template></span>

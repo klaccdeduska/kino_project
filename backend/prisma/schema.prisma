@@ -28,12 +28,26 @@ model Movie {
   @@map("movies")
 }
 
+model Cinema {
+  id   Int    @id @default(autoincrement())
+  name String @unique(map: "uq_cinemas_name") @db.VarChar(100)
+  city String @db.VarChar(100)
+  halls Hall[]
+
+  @@map("cinemas")
+}
+
 model Hall {
   id         Int       @id @default(autoincrement())
   name       String    @unique(map: "uq_halls_name") @db.VarChar(100)
   seatLayout Json      @default("[{\"id\":\"E\",\"category\":\"vip\",\"seatCount\":8},{\"id\":\"D\",\"category\":\"double\",\"seatCount\":8},{\"id\":\"C\",\"category\":\"standard\",\"seatCount\":8},{\"id\":\"B\",\"category\":\"standard\",\"seatCount\":8},{\"id\":\"A\",\"category\":\"standard\",\"seatCount\":8}]") @map("seat_layout")
   sessions   Session[]
+  cinemaId Int? @map("cinema_id")
+  displayName String? @map("display_name") @db.VarChar(100)
+  supports3d Boolean @default(false) @map("supports_3d")
+  cinema Cinema? @relation(fields: [cinemaId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_halls_cinema")
 
+  @@index([cinemaId], map: "idx_halls_cinema_id")
   @@map("halls")
 }
 

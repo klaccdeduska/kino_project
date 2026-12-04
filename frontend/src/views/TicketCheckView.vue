@@ -75,7 +75,7 @@ async function checkTicket() {
     <section v-if="admitted" class="result" role="status">
       <h2>Ticket admitted</h2>
       <p>{{ admitted.movieTitle }} · {{ admitted.sessionTime }}</p>
-      <p>{{ admitted.hallName }} · Seat {{ admitted.seat }}</p>
+      <p>{{ [admitted.cinemaName, admitted.cinemaCity, admitted.hallName].filter(Boolean).join(' · ') }} · Seat {{ admitted.seat }}</p>
     </section>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
   </main>

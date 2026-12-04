@@ -36,7 +36,11 @@ function saveSelection(seats: string[], checkoutWindow?: CheckoutWindow) {
         movieTitle: movieTitle.value,
         sessionId: session.value.id,
         hallId: session.value.hallId,
-        hallName: session.value.hallName,
+        hallName: [
+          session.value.cinemaName,
+          session.value.cinemaCity,
+          session.value.hallName,
+        ].filter(Boolean).join(' · '),
         date: session.value.date,
         time: session.value.time,
         seats,
@@ -228,7 +232,7 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
             </div>
             <div>
               <dt>Hall</dt>
-              <dd>{{ session.hallName }}</dd>
+              <dd>{{ [session.cinemaName, session.cinemaCity, session.hallName].filter(Boolean).join(' · ') }}</dd>
             </div>
             <div>
               <dt>Language</dt>

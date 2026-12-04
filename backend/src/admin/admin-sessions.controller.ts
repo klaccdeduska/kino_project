@@ -48,7 +48,12 @@ export class AdminSessionsController {
   @Header('Cache-Control', 'no-store')
   async halls() {
     const [halls] = await this.database.pool.query<RowDataPacket[]>(
-      'SELECT MIN(id) AS id, name FROM halls GROUP BY name ORDER BY id',
+      `SELECT h.id,
+              CONCAT_WS(' · ', c.name, c.city, COALESCE(h.display_name, h.name)) AS name,
+              h.supports_3d AS supports3d
+       FROM halls h LEFT JOIN cinemas c ON c.id = h.cinema_id
+       WHERE h.id = (SELECT MIN(other.id) FROM halls other WHERE other.name = h.name)
+       ORDER BY c.id, h.id`,
     );
     return halls;
   }
@@ -80,10 +85,13 @@ export class AdminSessionsController {
         "SELECT duration FROM movies WHERE id = ? AND title NOT LIKE '[LOAD]%'", [movieId],
       );
       if (!movie) throw new NotFoundException('Movie not found');
-      const [[hall]] = await connection.execute<(RowDataPacket & { name: string })[]>(
-        'SELECT name FROM halls WHERE id = ?', [hallId],
+      const [[hall]] = await connection.execute<(RowDataPacket & { name: string; supports3d: number })[]>(
+        'SELECT name, supports_3d AS supports3d FROM halls WHERE id = ?', [hallId],
       );
       if (!hall) throw new NotFoundException('Hall not found');
+      if (/\b3D\b/i.test(format) && !hall.supports3d) {
+        throw new BadRequestException('Select a 3D hall for a 3D screening');
+      }
       const [[start]] = await connection.execute<RowDataPacket[]>(
         'SELECT CAST(? AS DATETIME) > NOW() AS upcoming', [startsAt],
       );

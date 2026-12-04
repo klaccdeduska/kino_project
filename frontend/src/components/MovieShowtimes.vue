@@ -16,6 +16,24 @@ const sessionsLoading = ref(true)
 const sessionsError = ref(false)
 const selectedWeek = ref('')
 const selectedDate = ref('')
+const selectedCinema = ref('')
+
+const cinemaOptions = computed(() => {
+  const options = new Map<number, string>()
+  for (const session of sessions.value) {
+    if (session.cinemaId && session.cinemaName) {
+      options.set(session.cinemaId, [session.cinemaName, session.cinemaCity].filter(Boolean).join(' · '))
+    }
+  }
+  return [...options.entries()]
+})
+
+const cinemaSessions = computed(() => selectedCinema.value
+  ? sessions.value.filter((session) => String(session.cinemaId) === selectedCinema.value)
+  : sessions.value,
+)
+
+watch(selectedCinema, () => selectWeek(availableWeeks.value[0] ?? ''))
 
 function selectWeek(week: string) {
   selectedWeek.value = week
@@ -30,11 +48,11 @@ function moveWeek(direction: -1 | 1) {
 }
 
 const availableWeeks = computed(() =>
-  [...new Set(sessions.value.map((session) => getSessionWeekStart(session.date)))].sort(),
+  [...new Set(cinemaSessions.value.map((session) => getSessionWeekStart(session.date)))].sort(),
 )
 
 const availableDates = computed(() =>
-  [...new Set(sessions.value
+  [...new Set(cinemaSessions.value
     .filter((session) => !selectedWeek.value || getSessionWeekStart(session.date) === selectedWeek.value)
     .map((session) => session.date))].sort(),
 )
@@ -66,9 +84,9 @@ function formatDay(date: string) {
 
 const filteredSessions = computed(() => {
   if (selectedDate.value) {
-    return sessions.value.filter((session) => session.date === selectedDate.value)
+    return cinemaSessions.value.filter((session) => session.date === selectedDate.value)
   }
-  return sessions.value.filter(
+  return cinemaSessions.value.filter(
     (session) => !selectedWeek.value || getSessionWeekStart(session.date) === selectedWeek.value,
   )
 })
@@ -79,6 +97,7 @@ watch(
     let current = true
     onCleanup(() => { current = false })
     sessions.value = []
+    selectedCinema.value = ''
     selectWeek('')
     sessionsLoading.value = true
     sessionsError.value = false
@@ -110,6 +129,13 @@ watch(
     <h2 id="movie-sessions-title">Showtimes</h2>
 
     <div v-if="selectedWeek" class="schedule-toolbar">
+      <label v-if="cinemaOptions.length > 1" class="cinema-filter">
+        Cinema
+        <select v-model="selectedCinema">
+          <option value="">All cinemas</option>
+          <option v-for="[id, label] in cinemaOptions" :key="id" :value="String(id)">{{ label }}</option>
+        </select>
+      </label>
       <div class="session-dates" role="group" aria-label="Session weeks">
         <button
           type="button"
@@ -185,7 +211,7 @@ watch(
 
         <div class="session-info">
           <span>{{ formatSessionDate(session.date) }}</span>
-          <span>{{ session.hallName }} · {{ session.format }}</span>
+          <span>{{ [session.cinemaName, session.cinemaCity, session.hallName, session.format].filter(Boolean).join(' · ') }}</span>
           <span>Language: {{ session.language }}</span>
           <span>Subtitles: {{ session.subtitles ?? 'Not specified' }}</span>
         </div>
@@ -206,6 +232,24 @@ watch(
 </template>
 
 <style scoped>
+.cinema-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.cinema-filter select {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #5d5068;
+  border-radius: 8px;
+  background: #211a29;
+  color: inherit;
+  font: inherit;
+}
 .movie-sessions {
   margin-top: 32px;
   padding: clamp(16px, 3vw, 28px);

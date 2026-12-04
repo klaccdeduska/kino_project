@@ -194,3 +194,19 @@ JOIN movies m ON m.id = 1013 + MOD(
   3 * MOD(DATEDIFF(slot.screening_date, '2025-01-01'), 5) + slot.slot_index,
   15
 );
+
+-- Schedule the third hall in Narva without moving any existing showtimes.
+INSERT INTO sessions (movie_id, starts_at, hall_id, language, subtitles, format)
+SELECT m.id, TIMESTAMP(days.screening_date, '17:30:00'), h.id,
+       'English', 'Estonian, Russian', '2D'
+FROM (
+  SELECT DATE_ADD(@demo_start, INTERVAL (tens.n * 10 + units.n) DAY) AS screening_date
+  FROM (SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2) tens
+  CROSS JOIN (
+    SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3
+    UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6
+    UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+  ) units
+) days
+JOIN halls h ON h.name = 'Hall 9'
+JOIN movies m ON m.id = 1 + MOD(DATEDIFF(days.screening_date, '2025-01-01'), 12);

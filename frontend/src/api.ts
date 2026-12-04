@@ -24,6 +24,9 @@ export interface Session {
   time: string
   hallId: number
   hallName: string
+  cinemaId?: number | null
+  cinemaName?: string | null
+  cinemaCity?: string | null
   language: string
   subtitles: string | null
   format: string
@@ -62,6 +65,8 @@ export interface CheckoutWindow {
 export interface TicketAdmission {
   movieTitle: string
   hallName: string
+  cinemaName?: string | null
+  cinemaCity?: string | null
   sessionTime: string
   seat: string
 }

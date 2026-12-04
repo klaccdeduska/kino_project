@@ -37,6 +37,9 @@ export interface SessionRow extends RowDataPacket {
   time: string;
   hallId: number;
   hallName: string;
+  cinemaId: number | null;
+  cinemaName: string | null;
+  cinemaCity: string | null;
   language: string;
   subtitles: string | null;
   format: string;
@@ -62,6 +65,8 @@ interface AdmissionRow extends RowDataPacket {
   seat: string;
   movieTitle: string;
   hallName: string;
+  cinemaName: string | null;
+  cinemaCity: string | null;
   sessionTime: string;
   admittedAt: Date | null;
   admissionOpen: number;
@@ -113,12 +118,16 @@ export const selectSessions = (includeLayout = false) => `
     DATE_FORMAT(s.starts_at, '%Y-%m-%d') AS date,
     DATE_FORMAT(s.starts_at, '%H:%i') AS time,
     h.id AS hallId,
-    h.name AS hallName,
+    COALESCE(h.display_name, h.name) AS hallName,
+    c.id AS cinemaId,
+    c.name AS cinemaName,
+    c.city AS cinemaCity,
     s.language,
     s.subtitles,
     s.format${includeLayout ? ', h.seat_layout AS seatLayout' : ''}
   FROM sessions AS s
   JOIN halls AS h ON h.id = s.hall_id
+  LEFT JOIN cinemas AS c ON c.id = h.cinema_id
 `;
 
 const upcomingSession = `${selectSessions(true)} WHERE s.movie_id = ? AND s.id = ? AND s.starts_at > NOW()`;
@@ -131,7 +140,7 @@ function parseLayout(layout: BookingSessionRow['seatLayout']): HallRow[] {
 
 @Injectable()
 export class MoviesService {
-  constructor(private readonly database: DatabaseService) { }
+  constructor(private readonly database: DatabaseService) {}
 
   async findAll() {
     const [rows] = await this.database.pool.query<MovieRow[]>(`
@@ -216,11 +225,9 @@ export class MoviesService {
       const order = await this.findBookingOrder(connection, sessionId, orderId);
       if (
         order &&
-        (
-          order.userId !== userId ||
+        (order.userId !== userId ||
           order.cancelledAt ||
-          order.cancellationTokenHash !== tokenHash
-        )
+          order.cancellationTokenHash !== tokenHash)
       ) {
         throw new ConflictException('This order cannot be reused');
       }
@@ -381,7 +388,9 @@ export class MoviesService {
         [location.sessionId],
       );
       const [[ticket]] = await connection.execute<AdmissionRow[]>(
-        `SELECT b.seat, m.title AS movieTitle, h.name AS hallName,
+        `SELECT b.seat, m.title AS movieTitle,
+                COALESCE(h.display_name, h.name) AS hallName,
+                c.name AS cinemaName, c.city AS cinemaCity,
                 DATE_FORMAT(s.starts_at, '%d.%m.%Y %H:%i') AS sessionTime,
                 b.admitted_at AS admittedAt,
                 NOW() >= s.starts_at - INTERVAL 30 MINUTE AS admissionOpen,
@@ -390,6 +399,7 @@ export class MoviesService {
          JOIN sessions s ON s.id = b.session_id
          JOIN movies m ON m.id = s.movie_id
          JOIN halls h ON h.id = s.hall_id
+         LEFT JOIN cinemas c ON c.id = h.cinema_id
          WHERE b.session_id = ? AND b.ticket_code = ?`,
         [location.sessionId, code],
       );
@@ -404,8 +414,22 @@ export class MoviesService {
         'UPDATE booked_seats SET admitted_at = NOW() WHERE ticket_code = ?',
         [code],
       );
-      const { movieTitle, hallName, sessionTime, seat } = ticket;
-      return { movieTitle, hallName, sessionTime, seat };
+      const {
+        movieTitle,
+        hallName,
+        cinemaName,
+        cinemaCity,
+        sessionTime,
+        seat,
+      } = ticket;
+      return {
+        movieTitle,
+        hallName,
+        cinemaName,
+        cinemaCity,
+        sessionTime,
+        seat,
+      };
     });
   }
 
