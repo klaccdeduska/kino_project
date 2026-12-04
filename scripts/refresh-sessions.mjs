@@ -25,7 +25,8 @@ export async function refreshSessions(connection) {
     `);
     await connection.query(seed.slice(seedStart).replaceAll('INSERT INTO sessions', 'INSERT INTO demo_session_candidates'));
     const [candidates] = await connection.query(`
-      SELECT c.movie_id, c.hall_id, CAST(c.starts_at AS CHAR) AS starts_at, c.language, c.subtitles, c.format
+      SELECT c.movie_id, c.hall_id, CAST(c.starts_at AS CHAR) AS starts_at, c.language, c.subtitles,
+             CASE WHEN h.supports_3d THEN '3D' ELSE c.format END AS format
       FROM demo_session_candidates c
       JOIN halls h ON h.id = c.hall_id
       WHERE h.id = (SELECT MIN(same.id) FROM halls same WHERE same.name = h.name)

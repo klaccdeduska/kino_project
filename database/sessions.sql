@@ -210,3 +210,38 @@ FROM (
 ) days
 JOIN halls h ON h.name = 'Hall 9'
 JOIN movies m ON m.id = 1 + MOD(DATEDIFF(days.screening_date, '2025-01-01'), 12);
+
+-- Three daily big-screen showings and two evening showings per cinema.
+-- Film rotations depend on the date and cinema, so reruns keep stable slots.
+INSERT INTO sessions (movie_id, starts_at, hall_id, language, subtitles, format)
+SELECT m.id, TIMESTAMP(days.screening_date, slot.starts_at), h.id,
+       CASE m.id WHEN 1013 THEN 'Korean' WHEN 1022 THEN 'Japanese' ELSE 'English' END,
+       'Estonian, Russian', '2D'
+FROM (
+  SELECT 'Panorama' AS hall_type, '13:15:00' AS starts_at, 0 AS rotation
+  UNION ALL SELECT 'Panorama', '17:15:00', 1
+  UNION ALL SELECT 'Panorama', '21:15:00', 2
+  UNION ALL SELECT 'Cosmos', '18:30:00', 0
+  UNION ALL SELECT 'Cosmos', '22:00:00', 2
+) slot
+CROSS JOIN (SELECT 1 AS id UNION ALL SELECT 2 UNION ALL SELECT 3) cinema
+JOIN halls h ON h.name = CONCAT('Cinema ', cinema.id, ' ', slot.hall_type)
+CROSS JOIN (
+  SELECT DATE_ADD(@demo_start, INTERVAL (tens.n * 10 + units.n) DAY) AS screening_date
+  FROM (SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2) tens
+  CROSS JOIN (
+    SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3
+    UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6
+    UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+  ) units
+) days
+JOIN movies m ON m.id = CASE slot.hall_type
+  WHEN 'Panorama' THEN ELT(
+    1 + MOD(DATEDIFF(days.screening_date, '2025-01-01') + cinema.id + slot.rotation, 8),
+    1, 2, 4, 7, 1015, 1016, 1024, 1027
+  )
+  ELSE ELT(
+    1 + MOD(DATEDIFF(days.screening_date, '2025-01-01') + cinema.id + slot.rotation, 8),
+    1013, 1014, 1017, 1018, 1021, 1022, 1023, 1026
+  )
+END;

@@ -80,7 +80,7 @@ async function database(prepare = false, refresh = false) {
         await connection.query(halls.slice(halls.indexOf('INSERT INTO halls')));
       } else {
         await prepareLegacyDatabase(connection);
-        for (const migration of ['9_add_movie_backdrop', '9_catalogue_editor', '9_session_removals', '9_user_roles', '9_user_session_version', '9z_add_cinemas']) {
+        for (const migration of ['9_add_movie_backdrop', '9_catalogue_editor', '9_session_removals', '9_user_roles', '9_user_session_version', '9z_add_cinemas', '9zz_rename_cinema_halls', '9zzz_add_specialty_halls', '9zzzz_enforce_3d_hall_format']) {
           const sql = readFileSync(path.join(root, 'backend/prisma/migrations', migration, 'migration.sql'), 'utf8');
           await connection.query(sql);
         }

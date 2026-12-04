@@ -49,6 +49,10 @@ const seatCategories = [
   },
 ]
 
+const availableSeatCategories = computed(() =>
+  seatCategories.filter((category) => props.rows.some((row) => row.category === category.id)),
+)
+
 function getGroupCount(row: HallRow) {
   if (row.category === 'double') {
     return Math.floor(row.seatCount / 2)
@@ -244,7 +248,7 @@ function clearSelection() {
 
     <section class="seat-categories" aria-label="Seat categories">
       <article
-        v-for="category in seatCategories"
+        v-for="category in availableSeatCategories"
         :key="category.id"
         class="category-card"
       >

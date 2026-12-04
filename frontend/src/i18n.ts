@@ -4,6 +4,16 @@ export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    screeningFormat: 'Screening format: {format}',
+    cinemaHalls: { first: 'Hall 1', second: 'Hall 2', threeD: '3D Hall', panorama: 'Panorama', cosmos: 'Cosmos' },
+    cinemaHallDescriptions: {
+      first: 'Main 2D hall with more seating.',
+      second: 'Standard 2D hall for family and repeat screenings.',
+      threeD: 'Equipped for 3D screenings. Check the format of your showtime.',
+      panorama: 'Large-format screen and surround sound.',
+      cosmos: 'Smaller hall with reclining seats and two-person sofas.',
+    },
+    cinemaName: '{name} Cinema',
     admin: {
       title: 'Admin panel',
       loading: 'Loading overview…',
@@ -103,6 +113,16 @@ const messages = {
     profile: { title: 'My profile', save: 'Save profile', language: 'Language' },
   },
   et: {
+    screeningFormat: 'Seansi formaat: {format}',
+    cinemaHalls: { first: 'Saal 1', second: 'Saal 2', threeD: '3D-saal', panorama: 'Panoraam', cosmos: 'Kosmos' },
+    cinemaHallDescriptions: {
+      first: 'Suurem 2D-saal rohkemate istekohtadega.',
+      second: 'Tavaline 2D-saal pere- ja kordusseanssideks.',
+      threeD: '3D-võimalusega saal. Vaata valitud seansi formaati.',
+      panorama: 'Suureformaadiline ekraan ja ruumiline heli.',
+      cosmos: 'Väiksem saal lamamistoolide ja kahekohaliste diivanitega.',
+    },
+    cinemaName: 'Kino {name}',
     admin: {
       title: 'Halduspaneel',
       loading: 'Ülevaate laadimine…',
@@ -202,6 +222,17 @@ const messages = {
     profile: { title: 'Minu profiil', save: 'Salvesta profiil', language: 'Keel' },
   },
   ru: {
+    screeningFormat: 'Формат показа: {format}',
+    cinemaHalls: { first: 'Зал 1', second: 'Зал 2', threeD: '3D-зал', panorama: 'Панорама', cosmos: 'Космос' },
+    cinemaHallDescriptions: {
+      first: 'Основной 2D-зал с увеличенным числом мест.',
+      second: 'Обычный 2D-зал для семейных и повторных показов.',
+      threeD: 'Зал с поддержкой 3D. Формат указан у каждого сеанса.',
+      panorama: 'Большой экран и объёмный звук.',
+      cosmos: 'Камерный зал с креслами-реклайнерами и парными диванами.',
+    },
+    cinemaName: 'Кинотеатр «{name}»',
+    cinemaNames: { bubliki: 'Бублики', ponchiki: 'Пончики', krendel: 'Крендель' },
     admin: {
       title: 'Админ-панель',
       loading: 'Загрузка сводки…',

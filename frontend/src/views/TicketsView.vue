@@ -8,6 +8,7 @@ import {
   cancelOrder,
   formatPrice,
   getSeatPriceCents,
+  getSeatType,
   ticketCategories,
 } from '../booking/state'
 
@@ -68,7 +69,7 @@ const tickets = computed(() => {
       qrImage: qr.createDataURL(4, 16),
       legacy: !ticket?.code,
       category: ticketCategories[ticket?.category ?? 'adult'].label,
-      priceCents: ticket?.priceCents ?? getSeatPriceCents(seat),
+      priceCents: ticket?.priceCents ?? getSeatPriceCents(seat, ticket?.category, currentOrder.seatLayout),
     }
   })
 })
@@ -182,11 +183,7 @@ function printTickets() {
               <div class="ticket-heading">
                 <span class="eyebrow">BUBLIKI CINEMA</span
                 ><span class="category-badge">{{
-                  seat.startsWith('E-')
-                    ? 'VIP'
-                    : seat.startsWith('D-')
-                      ? 'Double'
-                      : 'Standard'
+                  ({ vip: 'VIP', double: 'Double', standard: 'Standard' })[getSeatType(seat, order.seatLayout)]
                 }}</span>
               </div>
               <h2>{{ order.movieTitle }}</h2>

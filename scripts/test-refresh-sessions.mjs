@@ -25,7 +25,7 @@ try {
   await connection.query(`INSERT INTO sessions (id, movie_id, hall_id, starts_at)
     VALUES (5000, 1, 1, '2026-01-01 14:30:00')`);
   const first = await refreshSessions(connection);
-  assert.ok(first.added >= 1808 && first.added <= 1812);
+  assert.ok(first.added >= 2258 && first.added <= 2262);
   assert.equal(first.skipped, 0);
   const second = await refreshSessions(connection);
   assert.equal(second.added, 0);
@@ -46,13 +46,26 @@ try {
     FROM halls WHERE cinema_id IS NOT NULL GROUP BY cinema_id ORDER BY cinema_id
   `);
   assert.equal(cinemaHalls.length, 3);
-  assert.ok(cinemaHalls.every((cinema) => Number(cinema.halls) === 3 && Number(cinema.halls3d) === 1));
+  assert.ok(cinemaHalls.every((cinema) => Number(cinema.halls) === 5 && Number(cinema.halls3d) === 1));
+  const [[specialty]] = await connection.query(`
+    SELECT COUNT(*) AS screenings, COUNT(DISTINCT h.id) AS halls
+    FROM sessions s JOIN halls h ON h.id = s.hall_id
+    WHERE h.display_name IN ('Panorama', 'Cosmos')
+  `);
+  assert.equal(Number(specialty.screenings), 450);
+  assert.equal(Number(specialty.halls), 6);
+  const [[wrongFormat]] = await connection.query(`
+    SELECT COUNT(*) AS screenings
+    FROM sessions s JOIN halls h ON h.id = s.hall_id
+    WHERE h.supports_3d = TRUE AND s.format <> '3D'
+  `);
+  assert.equal(Number(wrongFormat.screenings), 0);
   const [coverage] = await connection.query(`SELECT movie_id, COUNT(DISTINCT DATE(starts_at)) AS days
     FROM sessions WHERE starts_at > NOW() GROUP BY movie_id ORDER BY movie_id`);
   assert.equal(coverage.length, 27);
   assert.ok(coverage.slice(0, 12).every((movie) => Number(movie.days) === 30));
   assert.ok(coverage.slice(12).every((movie) =>
-    movie.movie_id >= 1013 && Number(movie.days) >= 58 && Number(movie.days) <= 66,
+    movie.movie_id >= 1013 && Number(movie.days) >= 58 && Number(movie.days) <= 70,
   ));
   const [daily] = await connection.query(`SELECT movie_id, DATE(starts_at), COUNT(DISTINCT TIME(starts_at)) AS times
     FROM sessions WHERE movie_id BETWEEN 1 AND 12 AND starts_at > NOW()

@@ -102,7 +102,13 @@ export async function saveAdminMovie(id: number | null, form: FormData): Promise
 
 export const getSessions = (movieId: number) =>
   get<Session[]>('/movies/' + movieId + '/sessions')
-export const getAdminHalls = () => get<{ id: number; name: string }[]>('/admin/sessions/halls')
+export interface AdminHall {
+  id: number
+  name: string
+  supports3d: number | boolean
+}
+
+export const getAdminHalls = () => get<AdminHall[]>('/admin/sessions/halls')
 export const getAdminSessions = (movieId: number) =>
   get<AdminSession[]>('/admin/sessions?movieId=' + movieId)
 

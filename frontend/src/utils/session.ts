@@ -1,3 +1,5 @@
+import { i18n } from '../i18n'
+
 export function formatSessionDate(date: string) {
   const [year, month, day] = date.split('-')
 
@@ -45,4 +47,39 @@ export function endsNextDay(time: string, duration: number) {
   const [hours = 0, minutes = 0] = time.split(':').map(Number)
 
   return hours * 60 + minutes + duration >= 24 * 60
+}
+export function formatCinemaLocation(location: {
+  cinemaName?: string | null
+  cinemaCity?: string | null
+  hallName?: string
+}) {
+  const { cinemaName, cinemaCity, hallName } = location
+  const { locale, t, te } = i18n.global
+  const nameKey = cinemaName ? `cinemaNames.${cinemaName.toLowerCase()}` : ''
+  const name = nameKey && te(nameKey, locale.value) ? t(nameKey) : cinemaName
+  return [
+    cinemaName ? t('cinemaName', { name }) : null,
+    cinemaCity,
+    cinemaName && hallName ? formatCinemaHall(hallName) : hallName,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+const cinemaHallKeys: Record<string, string> = {
+  'Hall 1': 'first',
+  'Hall 2': 'second',
+  '3D Hall': 'threeD',
+  Panorama: 'panorama',
+  Cosmos: 'cosmos',
+}
+
+export function formatCinemaHall(name: string) {
+  const key = cinemaHallKeys[name]
+  return key ? i18n.global.t(`cinemaHalls.${key}`) : name
+}
+
+export function describeCinemaHall(name: string) {
+  const key = cinemaHallKeys[name]
+  return key ? i18n.global.t(`cinemaHallDescriptions.${key}`) : ''
 }

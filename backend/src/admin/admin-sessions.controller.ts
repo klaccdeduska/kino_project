@@ -79,7 +79,6 @@ export class AdminSessionsController {
     const language = text(input.language, 'language', 50);
     const subtitles = input.subtitles == null || input.subtitles === ''
       ? null : text(input.subtitles, 'subtitles', 100);
-    const format = text(input.format, 'format', 20);
     return withScheduleTransaction(this.database.pool, async connection => {
       const [[movie]] = await connection.execute<(RowDataPacket & { duration: number })[]>(
         "SELECT duration FROM movies WHERE id = ? AND title NOT LIKE '[LOAD]%'", [movieId],
@@ -89,6 +88,7 @@ export class AdminSessionsController {
         'SELECT name, supports_3d AS supports3d FROM halls WHERE id = ?', [hallId],
       );
       if (!hall) throw new NotFoundException('Hall not found');
+      const format = hall.supports3d ? '3D' : text(input.format, 'format', 20);
       if (/\b3D\b/i.test(format) && !hall.supports3d) {
         throw new BadRequestException('Select a 3D hall for a 3D screening');
       }

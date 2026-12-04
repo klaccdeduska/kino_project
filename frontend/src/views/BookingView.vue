@@ -15,6 +15,9 @@ import { bookingState, occupiedSeats, startCheckout } from '../booking/state'
 import { useCheckoutTimer } from '../utils/checkoutTimer'
 import {
   formatSessionDate,
+  formatCinemaLocation,
+  formatCinemaHall,
+  describeCinemaHall,
   getSessionEndTime,
   endsNextDay,
 } from '../utils/session'
@@ -36,11 +39,7 @@ function saveSelection(seats: string[], checkoutWindow?: CheckoutWindow) {
         movieTitle: movieTitle.value,
         sessionId: session.value.id,
         hallId: session.value.hallId,
-        hallName: [
-          session.value.cinemaName,
-          session.value.cinemaCity,
-          session.value.hallName,
-        ].filter(Boolean).join(' · '),
+        hallName: formatCinemaLocation(session.value),
         date: session.value.date,
         time: session.value.time,
         seats,
@@ -232,7 +231,10 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
             </div>
             <div>
               <dt>Hall</dt>
-              <dd>{{ [session.cinemaName, session.cinemaCity, session.hallName].filter(Boolean).join(' · ') }}</dd>
+              <dd>{{ formatCinemaLocation(session) }}</dd>
+              <dd v-if="session.cinemaName && describeCinemaHall(session.hallName)" class="hall-description">
+                {{ describeCinemaHall(session.hallName) }}
+              </dd>
             </div>
             <div>
               <dt>Language</dt>
@@ -255,7 +257,7 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
               ...session.occupiedSeats,
               ...occupiedSeats(session.id),
             ]"
-            :hall-name="session.hallName"
+            :hall-name="session.cinemaName ? formatCinemaHall(session.hallName) : session.hallName"
             :initial-seats="draft?.seats"
             @checkout="checkout"
           />
@@ -289,6 +291,11 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
 </template>
 
 <style scoped>
+.hall-description {
+  color: #b6b0bd;
+  line-height: 1.4;
+}
+
 .booking-page {
   min-height: 100vh;
   padding: 28px 24px 40px;

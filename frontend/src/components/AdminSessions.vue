@@ -3,15 +3,18 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   ApiError, createAdminSession, getAdminHalls, getAdminSessions, getMovies, removeAdminSession,
-  type AdminSession, type Movie,
+  type AdminHall, type AdminSession, type Movie,
 } from '../api'
-import { formatSessionDate } from '../utils/session'
+import { formatCinemaLocation, formatSessionDate } from '../utils/session'
 
 const props = defineProps<{ moviesVersion: number }>()
 const emit = defineEmits<{ changed: [delta: number] }>()
 const { t } = useI18n()
 const movies = ref<Movie[]>([])
-const halls = ref<{ id: number; name: string }[]>([])
+const halls = ref<AdminHall[]>([])
+const hallId = ref<number | ''>('')
+const requestedFormat = ref('2D')
+const hallRequires3d = computed(() => Boolean(halls.value.find((hall) => hall.id === hallId.value)?.supports3d))
 const filter = ref('')
 const movieId = ref<number | ''>('')
 const sessions = ref<AdminSession[]>([])
@@ -105,7 +108,7 @@ function create(event: Event) {
     time: String(data.get('time')),
     language: String(data.get('language')),
     subtitles: String(data.get('subtitles')).trim(),
-    format: String(data.get('format')),
+    format: hallRequires3d.value ? '3D' : requestedFormat.value,
   }), 1)
 }
 </script>
@@ -137,7 +140,7 @@ function create(event: Event) {
         <fieldset class="schedule-grid" :disabled="busy">
           <label>
             {{ t('admin.schedule.hall') }}
-            <select name="hallId" required>
+            <select v-model="hallId" name="hallId" required>
               <option value="">{{ t('admin.schedule.chooseHall') }}</option>
               <option v-for="hall in halls" :key="hall.id" :value="hall.id">{{ hall.name }}</option>
             </select>
@@ -160,7 +163,14 @@ function create(event: Event) {
           </label>
           <label>
             {{ t('admin.schedule.format') }}
-            <input name="format" value="2D" required maxlength="20" />
+            <input
+              name="format"
+              :value="hallRequires3d ? '3D' : requestedFormat"
+              :readonly="hallRequires3d"
+              required
+              maxlength="20"
+              @input="requestedFormat = ($event.target as HTMLInputElement).value"
+            />
           </label>
         </fieldset>
         <button type="submit" :disabled="busy || !halls.length">{{ t('admin.schedule.add') }}</button>
@@ -175,7 +185,7 @@ function create(event: Event) {
       <ul v-else class="screenings">
         <li v-for="session in sessions" :key="session.id">
           <div>
-            <strong>{{ [formatSessionDate(session.date), session.time, session.cinemaName, session.cinemaCity, session.hallName].filter(Boolean).join(' · ') }}</strong>
+            <strong>{{ formatSessionDate(session.date) }} · {{ session.time }} · {{ formatCinemaLocation(session) }}</strong>
             <span class="screening-meta">{{ session.language }} · {{ session.format }}<template v-if="session.subtitles">
               · {{ t('admin.schedule.subtitleDetails', { subtitles: session.subtitles }) }}
             </template></span>

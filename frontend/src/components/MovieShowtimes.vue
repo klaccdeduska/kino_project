@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { getSessions, type Session } from '../api'
 import {
   endsNextDay,
+  formatCinemaLocation,
   formatSessionDate,
   formatSessionWeek,
   getSessionEndTime,
@@ -11,6 +13,7 @@ import {
 } from '../utils/session'
 
 const props = defineProps<{ movieId: number; duration: number }>()
+const { t } = useI18n({ useScope: 'global' })
 const sessions = ref<Session[]>([])
 const sessionsLoading = ref(true)
 const sessionsError = ref(false)
@@ -22,7 +25,10 @@ const cinemaOptions = computed(() => {
   const options = new Map<number, string>()
   for (const session of sessions.value) {
     if (session.cinemaId && session.cinemaName) {
-      options.set(session.cinemaId, [session.cinemaName, session.cinemaCity].filter(Boolean).join(' · '))
+      options.set(session.cinemaId, formatCinemaLocation({
+        cinemaName: session.cinemaName,
+        cinemaCity: session.cinemaCity,
+      }))
     }
   }
   return [...options.entries()]
@@ -211,7 +217,8 @@ watch(
 
         <div class="session-info">
           <span>{{ formatSessionDate(session.date) }}</span>
-          <span>{{ [session.cinemaName, session.cinemaCity, session.hallName, session.format].filter(Boolean).join(' · ') }}</span>
+          <span>{{ formatCinemaLocation(session) }}</span>
+          <span>{{ t('screeningFormat', { format: session.format }) }}</span>
           <span>Language: {{ session.language }}</span>
           <span>Subtitles: {{ session.subtitles ?? 'Not specified' }}</span>
         </div>
