@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AdminAccounts from '../components/AdminAccounts.vue'
+import { currentUser } from '../stores/auth'
 
 interface AdminOverview {
   movies: number
@@ -55,6 +57,7 @@ onMounted(async () => {
         <dd>{{ overview.users }}</dd>
       </div>
     </dl>
+    <AdminAccounts v-if="status === 'ready' && currentUser?.role === 'owner'" />
   </main>
 </template>
 

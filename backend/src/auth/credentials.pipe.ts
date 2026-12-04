@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
+import { normalizeAccountEmail } from './account-email';
 
 export interface Credentials {
   email: string;
@@ -15,13 +16,7 @@ export class CredentialsPipe implements PipeTransform<unknown, Credentials> {
     if (typeof email !== 'string' || typeof password !== 'string') {
       throw new BadRequestException('Email and password must be strings');
     }
-    const normalizedEmail = email.trim().toLowerCase();
-    if (
-      normalizedEmail.length > 255 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
-    ) {
-      throw new BadRequestException('A valid email is required');
-    }
+    const normalizedEmail = normalizeAccountEmail(email);
     if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
       throw new BadRequestException(
         'Password must have at least 8 characters and at most 72 UTF-8 bytes',

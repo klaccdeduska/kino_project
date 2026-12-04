@@ -20,6 +20,7 @@ interface UserRow extends RowDataPacket {
   date_of_birth: Date | string | null;
   language: string;
   role: 'user' | 'admin' | 'owner';
+  session_version: number;
 }
 
 function demoPasswordResetEnabled() {
@@ -79,7 +80,7 @@ export class AuthService {
     }
 
     const [users] = await this.database.pool.execute<UserRow[]>(
-      'SELECT id, email, password_hash, name, date_of_birth, language, role FROM users WHERE email = ?',
+      'SELECT id, email, password_hash, name, date_of_birth, language, role, session_version FROM users WHERE email = ?',
       [normalizedEmail],
     );
 
@@ -91,6 +92,7 @@ export class AuthService {
     const token = await this.jwtService.signAsync({
       sub: user.id,
       email: user.email,
+      sessionVersion: user.session_version,
     });
 
     response.cookie('auth_token', token, {
@@ -113,6 +115,13 @@ export class AuthService {
     const user = await this.getAuthenticatedUser(request);
     if (user.role !== 'admin' && user.role !== 'owner') {
       throw new ForbiddenException('Administrator access required');
+    }
+  }
+
+  async requireOwner(request: Request) {
+    const user = await this.getAuthenticatedUser(request);
+    if (user.role !== 'owner') {
+      throw new ForbiddenException('Owner access required');
     }
   }
 
@@ -241,7 +250,7 @@ export class AuthService {
       throw new UnauthorizedException('Authentication required');
     }
 
-    let payload: { sub?: number };
+    let payload: { sub?: number; sessionVersion?: number };
     try {
       payload = await this.jwtService.verifyAsync(token);
     } catch {
@@ -252,12 +261,16 @@ export class AuthService {
       throw new UnauthorizedException('Authentication required');
 
     const [rows] = await this.database.pool.execute<UserRow[]>(
-      'SELECT id, email, name, date_of_birth, language, role FROM users WHERE id = ?',
+      'SELECT id, email, name, date_of_birth, language, role, session_version FROM users WHERE id = ?',
       [payload.sub],
     );
 
     const user = rows[0];
     if (!user) throw new UnauthorizedException('User not found');
+    // Tokens issued before the migration belong to version zero.
+    if ((payload.sessionVersion ?? 0) !== user.session_version) {
+      throw new UnauthorizedException('Session ended. Sign in again.');
+    }
     return user;
   }
 

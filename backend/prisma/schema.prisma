@@ -98,6 +98,7 @@ model User {
   dateOfBirth  DateTime? @map("date_of_birth") @db.Date
   language     String    @default("et") @db.VarChar(5)
   role         UserRole  @default(user)
+  sessionVersion Int    @default(0) @map("session_version") @db.UnsignedInt
   resetTokenHash String? @map("reset_token_hash") @db.VarChar(64)
   resetTokenExpires DateTime? @map("reset_token_expires") @db.DateTime(0)
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
