@@ -1,0 +1,23 @@
+-- Replace known demo artwork links while preserving customized URLs.
+UPDATE movies SET poster_url = '/images/posters/1.jpg' WHERE id = 1 AND poster_url IN ('https://s3.amazonaws.com/nightjarprod/content/uploads/sites/189/2024/05/29150236/czembW0Rk1Ke7lCJGahbOhdCuhV-scaled.jpg');
+UPDATE movies SET poster_url = '/images/posters/2.jpg' WHERE id = 2 AND poster_url IN ('https://m.media-amazon.com/images/M/MV5BYzdjMDAxZGItMjI2My00ODA1LTlkNzItOWFjMDU5ZDJlYWY3XkEyXkFqcGc@._V1_.jpg');
+UPDATE movies SET poster_url = '/images/posters/3.jpg' WHERE id = 3 AND poster_url IN ('https://thumb.wikimedia.org/wikipedia/en/thumb/4/4a/Oppenheimer_%28film%29.jpg/250px-Oppenheimer_%28film%29.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail', 'https://upload.wikimedia.org/wikipedia/en/4/4a/Oppenheimer_%28film%29.jpg');
+UPDATE movies SET poster_url = '/images/posters/4.jpg' WHERE id = 4 AND poster_url IN ('https://m.media-amazon.com/images/M/MV5BZjhkNjM0ZTMtNGM5MC00ZTQ3LTk3YmYtZTkzYzdiNWE0ZTA2XkEyXkFqcGc@._V1_.jpg');
+UPDATE movies SET poster_url = '/images/posters/5.jpg' WHERE id = 5 AND poster_url IN ('https://m.media-amazon.com/images/M/MV5BMTMxNTMwODM0NF5BMl5BanBnXkFtZTcwODAyMTk2Mw@@._V1_FMjpg_UX1000_.jpg');
+UPDATE movies SET poster_url = '/images/posters/6.jpg' WHERE id = 6 AND poster_url IN ('https://upload.wikimedia.org/wikipedia/en/d/db/The_Matrix.png?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original', 'https://upload.wikimedia.org/wikipedia/en/d/db/The_Matrix.png');
+UPDATE movies SET poster_url = '/images/posters/7.jpg' WHERE id = 7 AND poster_url IN ('https://lumiere-a.akamaihd.net/v1/images/p_disneyplusoriginals_avatar_thewayofwater_poster_rebra_fa08636d.jpeg');
+UPDATE movies SET poster_url = '/images/posters/8.jpg' WHERE id = 8 AND poster_url IN ('https://m.media-amazon.com/images/M/MV5BNThiZjA3MjItZGY5Ni00ZmJhLWEwN2EtOTBlYTA4Y2E0M2ZmXkEyXkFqcGc@._V1_.jpg');
+UPDATE movies SET poster_url = '/images/posters/9.jpg' WHERE id = 9 AND poster_url IN ('https://play-lh.googleusercontent.com/PhI5HgXUMHOIkvwvR7Ul2NvdbbTOHxSMprz9RTUxNOgYmNbm8t4JSLrM6bVBDNxP5Ijd4HFPo6pHZCSgwQo');
+UPDATE movies SET poster_url = '/images/posters/10.jpg' WHERE id = 10 AND poster_url IN ('https://upload.wikimedia.org/wikipedia/ru/archive/b/b2/20250325133255%21The_Batman_Poster.jpg');
+UPDATE movies SET poster_url = '/images/posters/11.jpg' WHERE id = 11 AND poster_url IN ('https://m.media-amazon.com/images/M/MV5BOWNmMzAzZmQtNDQ1NC00Nzk5LTkyMmUtNGI2N2NkOWM4MzEyXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg');
+UPDATE movies SET poster_url = '/images/posters/12.jpg' WHERE id = 12 AND poster_url IN ('https://resizing.flixster.com/-XZAfHZM39UwaGJIFWKAE8fS0ak=/v3/t/assets/p10488558_p_v12_ai.jpg');
+UPDATE movies SET poster_url = '/images/posters/1028.jpg' WHERE id = 1028 AND poster_url IN ('https://image.tmdb.org/t/p/w500/9cqNxx0GxF0bflZmeSMuL5tnGzr.jpg');
+UPDATE movies SET backdrop_url = '/images/backdrops/1028.jpg' WHERE id = 1028 AND backdrop_url IN ('https://image.tmdb.org/t/p/w1280/zfbjgQE1uSd9wiPTX4VzsLi0rGG.jpg');
+UPDATE movies SET poster_url = '/images/posters/1029.jpg' WHERE id = 1029 AND poster_url IN ('https://image.tmdb.org/t/p/w500/6oom5QYQ2yQTMJIbnvbkBL9cHo6.jpg');
+UPDATE movies SET backdrop_url = '/images/backdrops/1029.jpg' WHERE id = 1029 AND backdrop_url IN ('https://m.media-amazon.com/images/M/MV5BNDFjODkzNzItMzJmYi00M2U3LTgyOGItYzRkMDY2ODE3NTkxXkEyXkFqcGc%40._V1_.jpg');
+UPDATE movies SET poster_url = '/images/posters/1030.jpg' WHERE id = 1030 AND poster_url IN ('https://image.tmdb.org/t/p/w500/ty8TGRuvJLPUmAR1H1nRIsgwvim.jpg');
+UPDATE movies SET backdrop_url = '/images/backdrops/1030.jpg' WHERE id = 1030 AND backdrop_url IN ('https://kinorotterdam.nl/content/uploads/2024/08/Gladiator-8.jpg');
+UPDATE movies SET poster_url = '/images/posters/1031.jpg' WHERE id = 1031 AND poster_url IN ('https://filmartgallery.com/cdn/shop/files/Jurassic-Park-Vintage-Movie-Poster-Original_02e923da_5000x.jpg?v=1773198084');
+UPDATE movies SET backdrop_url = '/images/backdrops/1031.jpg' WHERE id = 1031 AND backdrop_url IN ('https://image.tmdb.org/t/p/original/9iRRfMZbnpgHDdKi2lczGGYZXDo.jpg');
+UPDATE movies SET poster_url = '/images/posters/1032.jpg' WHERE id = 1032 AND poster_url IN ('https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsRolD1fZdja1.jpg');
+UPDATE movies SET backdrop_url = '/images/backdrops/1032.jpg' WHERE id = 1032 AND backdrop_url IN ('https://image.tmdb.org/t/p/original/rSPw7tgCH9c6NqICZef4kZjFOQ5.jpg');

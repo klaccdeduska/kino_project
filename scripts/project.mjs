@@ -93,6 +93,8 @@ async function database(prepare = false, refresh = false) {
     if (prepare) {
       const expansion = readFileSync(path.join(root, 'database/catalog-expansion.sql'), 'utf8');
       await connection.query(expansion);
+      const localArtwork = readFileSync(path.join(root, 'database/localize-catalog-artwork.sql'), 'utf8');
+      await connection.query(localArtwork);
     }
     const [columns] = await connection.query('SHOW COLUMNS FROM sessions');
     const missing = ['hall_id', 'language', 'subtitles', 'format'].filter(name => !columns.some(column => column.Field === name));

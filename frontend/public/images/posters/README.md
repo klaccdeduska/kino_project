@@ -19,3 +19,25 @@ The catalogue uses these local posters. Images remain the property of their resp
 | `1025.webp` | Hidden Figures | [Poster](https://www.acmodasi.in/amdb/images/movie/w1280/38/12/hidden-figures-2016-19760.webp) |
 | `1026.webp` | La La Land | [Poster](https://www.acmodasi.in/amdb/images/movie/w1280/31/33/la-la-land-2016-47235.webp) |
 | `1027.webp` | Top Gun: Maverick | [Poster](https://www.acmodasi.in/amdb/images/movie/w1280/36/17/top-gun-maverick-2022-4885.webp) |
+
+## Additional local images
+
+| File | Film | Source |
+| --- | --- | --- |
+| 1.jpg | Dune: Part Two | [Image](https://s3.amazonaws.com/nightjarprod/content/uploads/sites/189/2024/05/29150236/czembW0Rk1Ke7lCJGahbOhdCuhV-scaled.jpg) |
+| 2.jpg | Interstellar | [Image](https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg) |
+| 3.jpg | Oppenheimer | [Image](https://thumb.wikimedia.org/wikipedia/en/thumb/4/4a/Oppenheimer_%28film%29.jpg/250px-Oppenheimer_%28film%29.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail) |
+| 4.jpg | Inception | [Image](https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg) |
+| 5.jpg | The Dark Knight | [Image](https://m.media-amazon.com/images/M/MV5BMTMxNTMwODM0NF5BMl5BanBnXkFtZTcwODAyMTk2Mw@@._V1_FMjpg_UX1000_.jpg) |
+| 6.jpg | The Matrix | [Image](https://upload.wikimedia.org/wikipedia/en/d/db/The_Matrix.png?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original) |
+| 7.jpg | Avatar: The Way of Water | [Image](https://lumiere-a.akamaihd.net/v1/images/p_disneyplusoriginals_avatar_thewayofwater_poster_rebra_fa08636d.jpeg) |
+| 8.jpg | Spider-Man: Across the Spider-Verse | [Image](https://m.media-amazon.com/images/M/MV5BNThiZjA3MjItZGY5Ni00ZmJhLWEwN2EtOTBlYTA4Y2E0M2ZmXkEyXkFqcGc@._V1_.jpg) |
+| 9.jpg | Barbie | [Image](https://play-lh.googleusercontent.com/PhI5HgXUMHOIkvwvR7Ul2NvdbbTOHxSMprz9RTUxNOgYmNbm8t4JSLrM6bVBDNxP5Ijd4HFPo6pHZCSgwQo) |
+| 10.jpg | The Batman | [Image](https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg) |
+| 11.jpg | Everything Everywhere All at Once | [Image](https://m.media-amazon.com/images/M/MV5BOWNmMzAzZmQtNDQ1NC00Nzk5LTkyMmUtNGI2N2NkOWM4MzEyXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg) |
+| 12.jpg | Whiplash | [Image](https://resizing.flixster.com/-XZAfHZM39UwaGJIFWKAE8fS0ak=/v3/t/assets/p10488558_p_v12_ai.jpg) |
+| 1028.jpg | The Shawshank Redemption | [Image](https://image.tmdb.org/t/p/w500/9cqNxx0GxF0bflZmeSMuL5tnGzr.jpg) |
+| 1029.jpg | The Lord of the Rings: The Fellowship of the Ring | [Image](https://image.tmdb.org/t/p/w500/6oom5QYQ2yQTMJIbnvbkBL9cHo6.jpg) |
+| 1030.jpg | Gladiator | [Image](https://image.tmdb.org/t/p/w500/ty8TGRuvJLPUmAR1H1nRIsgwvim.jpg) |
+| 1031.jpg | Jurassic Park | [Image](https://filmartgallery.com/cdn/shop/files/Jurassic-Park-Vintage-Movie-Poster-Original_02e923da_5000x.jpg?v=1773198084) |
+| 1032.jpg | The Godfather | [Image](https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsRolD1fZdja1.jpg) |

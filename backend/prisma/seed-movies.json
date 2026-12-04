@@ -8,7 +8,7 @@
     "releaseYear": 2024,
     "director": "Denis Villeneuve",
     "ageRating": "12+",
-    "poster": "https://s3.amazonaws.com/nightjarprod/content/uploads/sites/189/2024/05/29150236/czembW0Rk1Ke7lCJGahbOhdCuhV-scaled.jpg",
+    "poster": "/images/posters/1.jpg",
     "trailer": null
   },
   {
@@ -20,7 +20,7 @@
     "releaseYear": 2014,
     "director": "Christopher Nolan",
     "ageRating": "12+",
-    "poster": "https://m.media-amazon.com/images/M/MV5BYzdjMDAxZGItMjI2My00ODA1LTlkNzItOWFjMDU5ZDJlYWY3XkEyXkFqcGc@._V1_.jpg",
+    "poster": "/images/posters/2.jpg",
     "trailer": null
   },
   {
@@ -32,7 +32,7 @@
     "releaseYear": 2023,
     "director": "Christopher Nolan",
     "ageRating": "15+",
-    "poster": "https://upload.wikimedia.org/wikipedia/en/4/4a/Oppenheimer_%28film%29.jpg",
+    "poster": "/images/posters/3.jpg",
     "trailer": null
   }
 ]

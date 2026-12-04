@@ -33,3 +33,13 @@ These local assets are used for the featured slider, Top movies and film detail 
 | `1025.webp` | Hidden Figures | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/381284-hidden-figures-2016/images/type-backdrops) |
 | `1026.webp` | La La Land | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/313369-la-la-land-2016/images/type-backdrops) |
 | `1027.webp` | Top Gun: Maverick | 1920 x 1080 | [Gallery](https://www.acmodasi.in/amdb/movie/361743-top-gun-maverick-2022/images/type-backdrops) |
+
+## Additional local images
+
+| File | Film | Source |
+| --- | --- | --- |
+| 1028.jpg | The Shawshank Redemption | [Image](https://image.tmdb.org/t/p/w1280/zfbjgQE1uSd9wiPTX4VzsLi0rGG.jpg) |
+| 1029.jpg | The Lord of the Rings: The Fellowship of the Ring | [Image](https://m.media-amazon.com/images/M/MV5BNDFjODkzNzItMzJmYi00M2U3LTgyOGItYzRkMDY2ODE3NTkxXkEyXkFqcGc%40._V1_.jpg) |
+| 1030.jpg | Gladiator | [Image](https://kinorotterdam.nl/content/uploads/2024/08/Gladiator-8.jpg) |
+| 1031.jpg | Jurassic Park | [Image](https://image.tmdb.org/t/p/original/9iRRfMZbnpgHDdKi2lczGGYZXDo.jpg) |
+| 1032.jpg | The Godfather | [Image](https://image.tmdb.org/t/p/original/rSPw7tgCH9c6NqICZef4kZjFOQ5.jpg) |
