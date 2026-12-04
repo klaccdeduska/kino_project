@@ -5,7 +5,7 @@ import { ApiError, getMovies, saveAdminMovie, type Movie } from '../api'
 import { movieBackdrop, movieSynopsis, movieTeaser, movieTrailer } from '../data/moviePresentation'
 
 const { t } = useI18n()
-const emit = defineEmits<{ created: [] }>()
+const emit = defineEmits<{ saved: [created: boolean] }>()
 const movies = ref<Movie[]>([])
 const filter = ref('')
 const selected = ref<Movie | null>(null)
@@ -62,7 +62,7 @@ async function submit(event: Event) {
   try {
     const previousId = selected.value?.id ?? null
     const { id } = await saveAdminMovie(previousId, data)
-    if (previousId === null) emit('created')
+    emit('saved', previousId === null)
     await loadMovies()
     const updated = movies.value.find(movie => movie.id === id)
     if (updated && !catalogueError.value) openEditor(updated)

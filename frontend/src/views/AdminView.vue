@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminAccounts from '../components/AdminAccounts.vue'
 import AdminMovies from '../components/AdminMovies.vue'
+import AdminSessions from '../components/AdminSessions.vue'
 import { currentUser } from '../stores/auth'
 
 interface AdminOverview {
@@ -13,7 +14,13 @@ interface AdminOverview {
 
 const { t } = useI18n()
 const overview = ref<AdminOverview | null>(null)
+const moviesVersion = ref(0)
 const status = ref<'loading' | 'signIn' | 'forbidden' | 'error' | 'ready'>('loading')
+
+function onMovieSaved(created: boolean) {
+  moviesVersion.value++
+  if (created && overview.value) overview.value.movies++
+}
 
 onMounted(async () => {
   try {
@@ -58,7 +65,9 @@ onMounted(async () => {
         <dd>{{ overview.users }}</dd>
       </div>
     </dl>
-    <AdminMovies v-if="status === 'ready'" @created="overview && overview.movies++" />
+    <AdminMovies v-if="status === 'ready'" @saved="onMovieSaved" />
+    <AdminSessions v-if="status === 'ready'" :movies-version="moviesVersion"
+      @changed="delta => { if (overview) overview.upcomingSessions += delta }" />
     <AdminAccounts v-if="status === 'ready' && currentUser?.role === 'owner'" />
   </main>
 </template>

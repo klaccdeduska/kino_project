@@ -29,6 +29,20 @@ export interface Session {
   format: string
 }
 
+export interface AdminSession extends Session {
+  hasBookings: boolean
+}
+
+export interface AdminSessionDraft {
+  movieId: number
+  hallId: number
+  date: string
+  time: string
+  language: string
+  subtitles: string
+  format: string
+}
+
 export interface HallRow {
   id: string
   category: 'standard' | 'double' | 'vip'
@@ -83,6 +97,30 @@ export async function saveAdminMovie(id: number | null, form: FormData): Promise
 
 export const getSessions = (movieId: number) =>
   get<Session[]>('/movies/' + movieId + '/sessions')
+export const getAdminHalls = () => get<{ id: number; name: string }[]>('/admin/sessions/halls')
+export const getAdminSessions = (movieId: number) =>
+  get<AdminSession[]>('/admin/sessions?movieId=' + movieId)
+
+export async function createAdminSession(draft: AdminSessionDraft) {
+  const response = await fetch('/api/admin/sessions', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(draft),
+  })
+  if (!response.ok) throw new ApiError(response.status)
+  catalogueRevision++
+}
+
+export async function removeAdminSession(id: number) {
+  const response = await fetch('/api/admin/sessions/' + id, {
+    method: 'DELETE',
+    credentials: 'include',
+  })
+  if (!response.ok) throw new ApiError(response.status)
+  catalogueRevision++
+}
+
 export const getSession = (
   movieId: number | string,
   sessionId: number | string,
