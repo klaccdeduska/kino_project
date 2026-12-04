@@ -106,7 +106,7 @@ const SELECT_MOVIES = `
   FROM movies
 `;
 
-const selectSessions = (includeLayout = false) => `
+export const selectSessions = (includeLayout = false) => `
   SELECT
     s.id,
     s.movie_id AS movieId,

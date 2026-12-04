@@ -9,6 +9,7 @@ import { AdminGuard } from './admin.guard';
 import {
   artworkFields, maxArtworkSize, saveWithArtwork, type ArtworkFiles,
 } from './movie-artwork';
+import { withScheduleTransaction } from './schedule-transaction';
 
 const artworkUpload = {
   limits: { fileSize: maxArtworkSize, files: 2, fields: 9, fieldSize: 32_000 },
@@ -84,16 +85,8 @@ export class AdminMoviesController {
   update(@Param('id', ParseIntPipe) id: number, @Body() body: Record<string, unknown>,
     @UploadedFiles() uploads?: ArtworkFiles) {
     const values = movieValues(body);
-    return saveWithArtwork(uploads ?? {}, async artwork => {
-      const connection = await this.database.pool.getConnection();
-      let locked = false;
-      try {
-        const [[lock]] = await connection.query<RowDataPacket[]>(
-          "SELECT GET_LOCK(CONCAT(DATABASE(), ':demo-sessions'), 10) AS acquired",
-        );
-        locked = Number(lock.acquired) === 1;
-        if (!locked) throw new ConflictException('The schedule is being updated');
-        await connection.beginTransaction();
+    return saveWithArtwork(uploads ?? {}, artwork =>
+      withScheduleTransaction(this.database.pool, async connection => {
         const [[movie]] = await connection.execute<(RowDataPacket & { duration: number })[]>(
           "SELECT duration FROM movies WHERE id = ? AND title NOT LIKE '[LOAD]%' FOR UPDATE", [id],
         );
@@ -119,19 +112,8 @@ export class AdminMoviesController {
             poster_url = COALESCE(?, poster_url), backdrop_url = COALESCE(?, backdrop_url)
           WHERE id = ?
         `, [...values, artwork.poster ?? null, artwork.backdrop ?? null, id]);
-        await connection.commit();
         return { id };
-      } catch (error) {
-        await connection.rollback();
-        throw error;
-      } finally {
-        try {
-          if (locked) await connection.query("SELECT RELEASE_LOCK(CONCAT(DATABASE(), ':demo-sessions'))");
-          connection.release();
-        } catch {
-          connection.destroy();
-        }
-      }
-    });
+      }),
+    );
   }
 }

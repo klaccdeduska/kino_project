@@ -16,29 +16,42 @@ export async function refreshSessions(connection) {
     await connection.query('CREATE TEMPORARY TABLE demo_session_candidates LIKE sessions');
     await connection.beginTransaction();
     await connection.query(`
-      INSERT INTO halls (name) VALUES ('Hall 3'), ('Hall 4'), ('Hall 5'), ('Hall 6'), ('Hall 7'), ('Hall 8')
-      ON DUPLICATE KEY UPDATE name = VALUES(name)
+      INSERT INTO halls (name)
+      SELECT demo.name FROM (
+        SELECT 'Hall 3' AS name UNION ALL SELECT 'Hall 4' UNION ALL SELECT 'Hall 5'
+        UNION ALL SELECT 'Hall 6' UNION ALL SELECT 'Hall 7' UNION ALL SELECT 'Hall 8'
+      ) demo
+      WHERE NOT EXISTS (SELECT 1 FROM halls h WHERE h.name = demo.name)
     `);
     await connection.query(seed.slice(seedStart).replaceAll('INSERT INTO sessions', 'INSERT INTO demo_session_candidates'));
     const [candidates] = await connection.query(`
-      SELECT movie_id, hall_id, CAST(starts_at AS CHAR) AS starts_at, language, subtitles, format
-      FROM demo_session_candidates ORDER BY starts_at, hall_id, id`);
+      SELECT c.movie_id, c.hall_id, CAST(c.starts_at AS CHAR) AS starts_at, c.language, c.subtitles, c.format
+      FROM demo_session_candidates c
+      JOIN halls h ON h.id = c.hall_id
+      WHERE h.id = (SELECT MIN(same.id) FROM halls same WHERE same.name = h.name)
+      ORDER BY c.starts_at, c.hall_id, c.id`);
     for (const candidate of candidates) {
       // Preserve existing IDs, tickets and custom shows. Check the full duration,
       // including overlaps across midnight, before adding each new showing.
       const [result] = await connection.execute(`
         INSERT INTO sessions (movie_id, starts_at, hall_id, language, subtitles, format)
         SELECT m.id, ?, h.id, ?, ?, ? FROM movies m JOIN halls h ON h.id = ?
-        WHERE m.id = ? AND NOT EXISTS (
+        WHERE m.id = ?
+          AND NOT EXISTS (
+            SELECT 1 FROM removed_sessions r
+            WHERE r.movie_id = m.id AND r.hall_name = h.name AND r.starts_at = ?
+          )
+          AND NOT EXISTS (
           SELECT 1 FROM sessions s JOIN movies existing ON existing.id = s.movie_id
-          WHERE s.hall_id = h.id AND (
+          JOIN halls occupied ON occupied.id = s.hall_id
+          WHERE occupied.name = h.name AND (
             s.starts_at = ? OR (
               s.starts_at < DATE_ADD(?, INTERVAL m.duration MINUTE)
               AND DATE_ADD(s.starts_at, INTERVAL existing.duration MINUTE) > ?
             )
           )
         )`, [candidate.starts_at, candidate.language, candidate.subtitles, candidate.format,
-        candidate.hall_id, candidate.movie_id, candidate.starts_at, candidate.starts_at, candidate.starts_at]);
+        candidate.hall_id, candidate.movie_id, candidate.starts_at, candidate.starts_at, candidate.starts_at, candidate.starts_at]);
       added += result.affectedRows;
     }
     await connection.commit();

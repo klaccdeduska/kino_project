@@ -57,6 +57,15 @@ model Session {
   @@map("sessions")
 }
 
+model RemovedSession {
+  movieId  Int      @map("movie_id")
+  hallName String   @map("hall_name") @db.VarChar(100)
+  startsAt DateTime @map("starts_at") @db.DateTime(0)
+
+  @@id([movieId, hallName, startsAt])
+  @@map("removed_sessions")
+}
+
 model BookedSeat {
   sessionId Int     @map("session_id")
   seat      String  @db.VarChar(16)

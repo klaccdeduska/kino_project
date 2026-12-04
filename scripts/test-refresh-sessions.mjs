@@ -20,6 +20,8 @@ try {
   }
   await connection.query('CREATE TEMPORARY TABLE test_sessions LIKE sessions');
   await connection.query('CREATE TEMPORARY TABLE sessions LIKE test_sessions');
+  await connection.query('CREATE TEMPORARY TABLE test_removed_sessions LIKE removed_sessions');
+  await connection.query('CREATE TEMPORARY TABLE removed_sessions LIKE test_removed_sessions');
   await connection.query(`INSERT INTO sessions (id, movie_id, hall_id, starts_at)
     VALUES (5000, 1, 1, '2026-01-01 14:30:00')`);
   const first = await refreshSessions(connection);
@@ -80,7 +82,25 @@ try {
   assert.equal(custom.skipped, 1);
   const [[preserved]] = await connection.execute('SELECT CAST(starts_at AS CHAR) AS starts_at FROM sessions WHERE id = ?', [slot.id]);
   assert.deepEqual(preserved, before);
-  console.log('Refresh passed: upcoming shows, reruns, preserved history and custom-show conflict checks.');
+
+  const [[removed]] = await connection.execute(`
+    SELECT s.id, s.movie_id, h.name AS hall_name, CAST(s.starts_at AS CHAR) AS starts_at
+    FROM sessions s JOIN halls h ON h.id = s.hall_id
+    WHERE s.starts_at > NOW() AND s.id <> ?
+    ORDER BY s.id LIMIT 1
+  `, [slot.id]);
+  await connection.execute(
+    'INSERT INTO removed_sessions (movie_id, hall_name, starts_at) VALUES (?, ?, ?)',
+    [removed.movie_id, removed.hall_name, removed.starts_at],
+  );
+  await connection.execute('DELETE FROM sessions WHERE id = ?', [removed.id]);
+  assert.equal((await refreshSessions(connection)).added, 0);
+  const [[resurfaced]] = await connection.execute(`
+    SELECT COUNT(*) AS count FROM sessions s JOIN halls h ON h.id = s.hall_id
+    WHERE s.movie_id = ? AND h.name = ? AND s.starts_at = ?
+  `, [removed.movie_id, removed.hall_name, removed.starts_at]);
+  assert.equal(Number(resurfaced.count), 0);
+  console.log('Refresh passed: upcoming shows, reruns, preserved history, custom-show conflicts and removed-screening exclusions.');
 } finally {
   await connection.end();
 }

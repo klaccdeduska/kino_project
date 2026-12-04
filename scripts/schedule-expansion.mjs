@@ -34,6 +34,10 @@ const insertSession = `
   FROM movies m CROSS JOIN rooms room CROSS JOIN slots slot
   WHERE m.id = ?
     AND NOT EXISTS (
+      SELECT 1 FROM removed_sessions r
+      WHERE r.movie_id = m.id AND r.hall_name = room.name AND r.starts_at = slot.starts_at
+    )
+    AND NOT EXISTS (
       SELECT 1 FROM halls h
       JOIN sessions s ON s.hall_id = h.id
       JOIN movies existing ON existing.id = s.movie_id
