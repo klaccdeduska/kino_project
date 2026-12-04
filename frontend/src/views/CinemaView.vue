@@ -8,6 +8,7 @@ import {
   type CinemaLocation,
   type HallScreening,
 } from '../api'
+import { cinemaImages } from '../data/cinemaImages'
 import {
   describeCinemaHall,
   formatCinemaHall,
@@ -86,9 +87,20 @@ watch(
       >← {{ t('cinemaDirectory.back') }}</RouterLink
     >
     <template v-if="cinema">
-      <header class="cinema-heading">
-        <p>{{ cinema.city }}</p>
-        <h1>{{ formatCinemaLocation({ cinemaName: cinema.name }) }}</h1>
+      <header class="cinema-heading" :class="{ 'cinema-heading--with-image': cinemaImages[cinema.id] }">
+        <div class="cinema-heading-copy">
+          <p>{{ cinema.city }}</p>
+          <h1>{{ formatCinemaLocation({ cinemaName: cinema.name }) }}</h1>
+        </div>
+        <img
+          v-if="cinemaImages[cinema.id]"
+          class="cinema-heading-image"
+          :src="cinemaImages[cinema.id]"
+          alt=""
+          width="900"
+          height="507"
+          decoding="async"
+        />
       </header>
       <section aria-labelledby="hall-list-title">
         <h2 id="hall-list-title">{{ t('cinemaDirectory.halls') }}</h2>
@@ -199,12 +211,39 @@ watch(
 
 .cinema-heading {
   margin: 20px 0 28px;
-  padding: clamp(18px, 5vw, 36px);
+  overflow: hidden;
   border: 1px solid #4f3d63;
   border-radius: 16px;
   background: #21182b;
 }
 
+.cinema-heading--with-image {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
+  align-items: center;
+}
+
+.cinema-heading-copy {
+  padding: clamp(18px, 5vw, 36px);
+}
+
+.cinema-heading-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  align-self: stretch;
+  object-fit: cover;
+}
+
+@media (max-width: 640px) {
+  .cinema-heading--with-image {
+    grid-template-columns: 1fr;
+  }
+
+  .cinema-heading-image {
+    grid-row: 1;
+  }
+}
 .cinema-heading p {
   margin: 0 0 8px;
   color: #c8b5dc;

@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { getCinemas, type CinemaLocation } from '../api'
+import { cinemaImages } from '../data/cinemaImages'
 import { formatCinemaHall, formatCinemaLocation } from '../utils/session'
 
 const { t } = useI18n()
@@ -37,25 +38,39 @@ onMounted(loadCinemas)
     </div>
     <div v-else class="cinema-grid">
       <article v-for="cinema in cinemas" :key="cinema.id" class="cinema-card">
-        <p>{{ cinema.city }}</p>
-        <h3>
-          <RouterLink :to="{ name: 'cinema', params: { cinemaId: cinema.id } }">
-            {{ formatCinemaLocation({ cinemaName: cinema.name }) }}
-          </RouterLink>
-        </h3>
-        <ul :aria-label="t('cinemaDirectory.halls')">
-          <li v-for="hall in cinema.halls" :key="hall.id">
+        <img
+          v-if="cinemaImages[cinema.id]"
+          class="cinema-image"
+          :src="cinemaImages[cinema.id]"
+          alt=""
+          width="900"
+          height="507"
+          loading="lazy"
+          decoding="async"
+        />
+        <div class="cinema-card-content">
+          <p>{{ cinema.city }}</p>
+          <h3>
             <RouterLink
-              :to="{
-                name: 'cinema',
-                params: { cinemaId: cinema.id },
-                hash: `#hall-${hall.id}`,
-              }"
+              :to="{ name: 'cinema', params: { cinemaId: cinema.id } }"
             >
-              {{ formatCinemaHall(hall.name) }}
+              {{ formatCinemaLocation({ cinemaName: cinema.name }) }}
             </RouterLink>
-          </li>
-        </ul>
+          </h3>
+          <ul :aria-label="t('cinemaDirectory.halls')">
+            <li v-for="hall in cinema.halls" :key="hall.id">
+              <RouterLink
+                :to="{
+                  name: 'cinema',
+                  params: { cinemaId: cinema.id },
+                  hash: `#hall-${hall.id}`,
+                }"
+              >
+                {{ formatCinemaHall(hall.name) }}
+              </RouterLink>
+            </li>
+          </ul>
+        </div>
       </article>
     </div>
   </section>
@@ -80,12 +95,23 @@ h2 {
 }
 
 .cinema-card {
-  padding: 22px;
+  overflow: hidden;
   border: 1px solid #443751;
   border-radius: 14px;
   background: #1b1622;
 }
 
+.cinema-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.cinema-card-content {
+  padding: 22px;
+}
 .cinema-card p {
   margin: 0 0 8px;
   color: #c8b7d9;
