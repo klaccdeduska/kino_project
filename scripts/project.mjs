@@ -90,6 +90,10 @@ async function database(prepare = false, refresh = false) {
       const movies = readFileSync(path.join(root, 'database/movies.sql'), 'utf8');
       await connection.query(movies.slice(movies.indexOf('INSERT INTO movies')).replace(/ON DUPLICATE KEY UPDATE[\s\S]+$/, 'ON DUPLICATE KEY UPDATE id = id;'));
     }
+    if (prepare) {
+      const expansion = readFileSync(path.join(root, 'database/catalog-expansion.sql'), 'utf8');
+      await connection.query(expansion);
+    }
     const [columns] = await connection.query('SHOW COLUMNS FROM sessions');
     const missing = ['hall_id', 'language', 'subtitles', 'format'].filter(name => !columns.some(column => column.Field === name));
     if (missing.length) throw new Error(`Database needs a manual update: sessions.${missing.join(', ')}. Follow docs/upgrade-notes.md, then rerun this command.`);
