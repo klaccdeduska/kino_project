@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 import { getSessions, type Session } from '../api'
 import {
   endsNextDay,
+  formatCinemaHall,
   formatCinemaLocation,
   formatSessionDate,
   formatSessionWeek,
@@ -13,33 +14,69 @@ import {
 } from '../utils/session'
 
 const props = defineProps<{ movieId: number; duration: number }>()
-const { t } = useI18n({ useScope: 'global' })
+const { t, te, locale } = useI18n({ useScope: 'global' })
 const sessions = ref<Session[]>([])
 const sessionsLoading = ref(true)
 const sessionsError = ref(false)
 const selectedWeek = ref('')
 const selectedDate = ref('')
 const selectedCinema = ref('')
+const selectedHall = ref<number | ''>('')
 
 const cinemaOptions = computed(() => {
   const options = new Map<number, string>()
   for (const session of sessions.value) {
     if (session.cinemaId && session.cinemaName) {
-      options.set(session.cinemaId, formatCinemaLocation({
-        cinemaName: session.cinemaName,
-        cinemaCity: session.cinemaCity,
-      }))
+      options.set(
+        session.cinemaId,
+        formatCinemaLocation({
+          cinemaName: session.cinemaName,
+          cinemaCity: session.cinemaCity,
+        }),
+      )
     }
   }
   return [...options.entries()]
 })
 
-const cinemaSessions = computed(() => selectedCinema.value
-  ? sessions.value.filter((session) => String(session.cinemaId) === selectedCinema.value)
-  : sessions.value,
+const cinemaSessions = computed(() =>
+  selectedCinema.value
+    ? sessions.value.filter(
+        (session) => String(session.cinemaId) === selectedCinema.value,
+      )
+    : sessions.value,
 )
 
-watch(selectedCinema, () => selectWeek(availableWeeks.value[0] ?? ''))
+const hallOptions = computed(() => {
+  const options = new Map<number, string>()
+  for (const session of cinemaSessions.value) {
+    const name =
+      selectedCinema.value || cinemaOptions.value.length <= 1
+        ? session.cinemaName
+          ? formatCinemaHall(session.hallName)
+          : session.hallName
+        : formatCinemaLocation({
+            cinemaName: session.cinemaName,
+            hallName: session.hallName,
+          })
+    options.set(session.hallId, name)
+  }
+  return [...options.entries()]
+})
+
+const hallSessions = computed(() =>
+  selectedHall.value
+    ? cinemaSessions.value.filter(
+        (session) => session.hallId === selectedHall.value,
+      )
+    : cinemaSessions.value,
+)
+
+watch(selectedCinema, () => {
+  selectedHall.value = ''
+  selectWeek(availableWeeks.value[0] ?? '')
+})
+watch(selectedHall, () => selectWeek(availableWeeks.value[0] ?? ''))
 
 function selectWeek(week: string) {
   selectedWeek.value = week
@@ -54,13 +91,25 @@ function moveWeek(direction: -1 | 1) {
 }
 
 const availableWeeks = computed(() =>
-  [...new Set(cinemaSessions.value.map((session) => getSessionWeekStart(session.date)))].sort(),
+  [
+    ...new Set(
+      hallSessions.value.map((session) => getSessionWeekStart(session.date)),
+    ),
+  ].sort(),
 )
 
 const availableDates = computed(() =>
-  [...new Set(cinemaSessions.value
-    .filter((session) => !selectedWeek.value || getSessionWeekStart(session.date) === selectedWeek.value)
-    .map((session) => session.date))].sort(),
+  [
+    ...new Set(
+      hallSessions.value
+        .filter(
+          (session) =>
+            !selectedWeek.value ||
+            getSessionWeekStart(session.date) === selectedWeek.value,
+        )
+        .map((session) => session.date),
+    ),
+  ].sort(),
 )
 
 const weekDays = computed(() => {
@@ -82,18 +131,39 @@ const weekDays = computed(() => {
   })
 })
 
-const weekday = new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: 'UTC' })
+const weekday = computed(
+  () =>
+    new Intl.DateTimeFormat(locale.value, {
+      weekday: 'short',
+      timeZone: 'UTC',
+    }),
+)
 
 function formatDay(date: string) {
-  return weekday.format(new Date(date + 'T00:00:00Z'))
+  return weekday.value.format(new Date(date + 'T00:00:00Z'))
+}
+
+function formatLanguages(value: string) {
+  return value
+    .split(',')
+    .map((item) => {
+      const language = item.trim()
+      const key = `showtimes.languages.${language.toLowerCase()}`
+      return te(key, locale.value) ? t(key) : language
+    })
+    .join(', ')
 }
 
 const filteredSessions = computed(() => {
   if (selectedDate.value) {
-    return cinemaSessions.value.filter((session) => session.date === selectedDate.value)
+    return hallSessions.value.filter(
+      (session) => session.date === selectedDate.value,
+    )
   }
-  return cinemaSessions.value.filter(
-    (session) => !selectedWeek.value || getSessionWeekStart(session.date) === selectedWeek.value,
+  return hallSessions.value.filter(
+    (session) =>
+      !selectedWeek.value ||
+      getSessionWeekStart(session.date) === selectedWeek.value,
   )
 })
 
@@ -101,9 +171,12 @@ watch(
   () => props.movieId,
   async (id, _previous, onCleanup) => {
     let current = true
-    onCleanup(() => { current = false })
+    onCleanup(() => {
+      current = false
+    })
     sessions.value = []
     selectedCinema.value = ''
+    selectedHall.value = ''
     selectWeek('')
     sessionsLoading.value = true
     sessionsError.value = false
@@ -132,43 +205,78 @@ watch(
     aria-labelledby="movie-sessions-title"
     class="movie-sessions"
   >
-    <h2 id="movie-sessions-title">Showtimes</h2>
+    <h2 id="movie-sessions-title">{{ t('showtimes.title') }}</h2>
 
     <div v-if="selectedWeek" class="schedule-toolbar">
       <label v-if="cinemaOptions.length > 1" class="cinema-filter">
-        Cinema
-        <select v-model="selectedCinema">
-          <option value="">All cinemas</option>
-          <option v-for="[id, label] in cinemaOptions" :key="id" :value="String(id)">{{ label }}</option>
+        {{ t('showtimes.cinema') }}
+        <select v-model="selectedCinema" :aria-label="t('showtimes.cinema')">
+          <option value="">{{ t('showtimes.allCinemas') }}</option>
+          <option
+            v-for="[id, label] in cinemaOptions"
+            :key="id"
+            :value="String(id)"
+          >
+            {{ label }}
+          </option>
         </select>
       </label>
-      <div class="session-dates" role="group" aria-label="Session weeks">
+      <label v-if="hallOptions.length > 1" class="cinema-filter">
+        {{ t('showtimes.hall') }}
+        <select v-model="selectedHall" :aria-label="t('showtimes.hall')">
+          <option value="">{{ t('showtimes.allHalls') }}</option>
+          <option v-for="[id, label] in hallOptions" :key="id" :value="id">
+            {{ label }}
+          </option>
+        </select>
+      </label>
+      <div
+        class="session-dates"
+        role="group"
+        :aria-label="t('showtimes.weeks')"
+      >
         <button
           type="button"
-          aria-label="Previous week"
+          :aria-label="t('showtimes.previousWeek')"
           :disabled="selectedWeek === availableWeeks[0]"
           @click="moveWeek(-1)"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
             <path d="m15 6-6 6 6 6" />
           </svg>
         </button>
-        <strong aria-live="polite">{{ formatSessionWeek(selectedWeek) }}</strong>
+        <strong aria-live="polite">{{
+          formatSessionWeek(selectedWeek)
+        }}</strong>
         <button
           type="button"
-          aria-label="Next week"
+          :aria-label="t('showtimes.nextWeek')"
           :disabled="selectedWeek === availableWeeks[availableWeeks.length - 1]"
           @click="moveWeek(1)"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
             <path d="m9 6 6 6-6 6" />
           </svg>
         </button>
       </div>
 
-      <div class="session-days" role="group" aria-label="Screening dates">
+      <div class="session-days" role="group" :aria-label="t('showtimes.dates')">
         <button
           v-for="day in weekDays"
           :key="day.date"
@@ -183,17 +291,17 @@ watch(
       </div>
     </div>
 
-    <p v-if="sessionsLoading" role="status">Loading sessions...</p>
+    <p v-if="sessionsLoading" role="status">{{ t('showtimes.loading') }}</p>
 
     <p v-else-if="sessionsError" role="alert">
-      Could not load showtimes. Refresh to try again.
+      {{ t('showtimes.error') }}
     </p>
 
     <div v-else-if="!sessions.length" class="schedule-empty">
-      <h3>No upcoming showtimes</h3>
-      <p>There are no screenings scheduled for this film.</p>
+      <h3>{{ t('showtimes.empty') }}</h3>
+      <p>{{ t('showtimes.noFilmScreenings') }}</p>
       <RouterLink class="session-book" :to="{ name: 'movies' }">
-        Browse movies
+        {{ t('showtimes.browseMovies') }}
       </RouterLink>
     </div>
 
@@ -207,10 +315,13 @@ watch(
           <strong>{{ session.time }}</strong>
 
           <span>
-            Until
-            {{ getSessionEndTime(session.time, duration) }}
+            {{
+              t('showtimes.until', {
+                time: getSessionEndTime(session.time, duration),
+              })
+            }}
             <small v-if="endsNextDay(session.time, duration)">
-              (next day)
+              {{ t('showtimes.nextDay') }}
             </small>
           </span>
         </div>
@@ -219,8 +330,18 @@ watch(
           <span>{{ formatSessionDate(session.date) }}</span>
           <span>{{ formatCinemaLocation(session) }}</span>
           <span>{{ t('screeningFormat', { format: session.format }) }}</span>
-          <span>Language: {{ session.language }}</span>
-          <span>Subtitles: {{ session.subtitles ?? 'Not specified' }}</span>
+          <span>{{
+            t('showtimes.language', {
+              value: formatLanguages(session.language),
+            })
+          }}</span>
+          <span>{{
+            t('showtimes.subtitles', {
+              value: session.subtitles
+                ? formatLanguages(session.subtitles)
+                : t('showtimes.notSpecified'),
+            })
+          }}</span>
         </div>
 
         <RouterLink
@@ -231,7 +352,7 @@ watch(
             query: { sessionId: session.id },
           }"
         >
-          Choose seats
+          {{ t('showtimes.chooseSeats') }}
         </RouterLink>
       </div>
     </template>
@@ -342,11 +463,11 @@ watch(
   cursor: pointer;
 }
 
-.schedule-toolbar button:hover:not(:disabled):not([aria-pressed="true"]) {
+.schedule-toolbar button:hover:not(:disabled):not([aria-pressed='true']) {
   background: #30243c;
 }
 
-.schedule-toolbar button[aria-pressed="true"] {
+.schedule-toolbar button[aria-pressed='true'] {
   background: #c4b5fd;
   color: #171320;
 }
@@ -381,8 +502,13 @@ watch(
   border: 1px dashed #51425f;
   border-radius: 14px;
 }
-.schedule-empty h3 { margin: 0; }
-.schedule-empty p { color: #c8c0d4; margin: 8px 0 18px; }
+.schedule-empty h3 {
+  margin: 0;
+}
+.schedule-empty p {
+  color: #c8c0d4;
+  margin: 8px 0 18px;
+}
 
 .session-item {
   display: flex;
@@ -435,5 +561,4 @@ watch(
 .session-book:hover {
   background: #ded5ff;
 }
-
 </style>

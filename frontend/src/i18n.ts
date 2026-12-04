@@ -4,6 +4,15 @@ export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    showtimes: {
+      title: 'Showtimes', upcoming: 'Upcoming showtimes', cinema: 'Cinema', hall: 'Hall',
+      allCinemas: 'All cinemas', allHalls: 'All halls', weeks: 'Session weeks', dates: 'Screening dates',
+      previousWeek: 'Previous week', nextWeek: 'Next week', loading: 'Loading sessions...',
+      error: 'Could not load showtimes. Refresh to try again.', empty: 'No upcoming showtimes',
+      noFilmScreenings: 'There are no screenings scheduled for this film.', browseMovies: 'Browse movies',
+      until: 'Until {time}', nextDay: '(next day)', language: 'Language: {value}',
+      subtitles: 'Subtitles: {value}', notSpecified: 'Not specified', chooseSeats: 'Choose seats',
+    },
     cinemaDirectory: {
       title: 'Our cinemas', halls: 'Cinema halls', back: 'All cinemas',
       loading: 'Loading cinemas…', error: 'Could not load the cinemas.', retry: 'Try again',
@@ -118,6 +127,16 @@ const messages = {
     profile: { title: 'My profile', save: 'Save profile', language: 'Language' },
   },
   et: {
+    showtimes: {
+      title: 'Seansid', upcoming: 'Lähimad seansid', cinema: 'Kino', hall: 'Saal',
+      allCinemas: 'Kõik kinod', allHalls: 'Kõik saalid', weeks: 'Seansinädalad', dates: 'Seansikuupäevad',
+      previousWeek: 'Eelmine nädal', nextWeek: 'Järgmine nädal', loading: 'Seansside laadimine…',
+      error: 'Seansse ei õnnestunud laadida. Proovi lehte värskendada.', empty: 'Tulevasi seansse pole',
+      noFilmScreenings: 'Sellele filmile pole seansse kavandatud.', browseMovies: 'Sirvi filme',
+      until: 'Kuni {time}', nextDay: '(järgmisel päeval)', language: 'Keel: {value}',
+      subtitles: 'Subtiitrid: {value}', notSpecified: 'Täpsustamata', chooseSeats: 'Vali kohad',
+      languages: { english: 'inglise', estonian: 'eesti', russian: 'vene', japanese: 'jaapani', korean: 'korea' },
+    },
     cinemaDirectory: {
       title: 'Meie kinod', halls: 'Kinosaalid', back: 'Kõik kinod',
       loading: 'Kinode laadimine…', error: 'Kinosid ei õnnestunud laadida.', retry: 'Proovi uuesti',
@@ -233,6 +252,16 @@ const messages = {
     profile: { title: 'Minu profiil', save: 'Salvesta profiil', language: 'Keel' },
   },
   ru: {
+    showtimes: {
+      title: 'Сеансы', upcoming: 'Ближайшие сеансы', cinema: 'Кинотеатр', hall: 'Зал',
+      allCinemas: 'Все кинотеатры', allHalls: 'Все залы', weeks: 'Недели показа', dates: 'Даты сеансов',
+      previousWeek: 'Предыдущая неделя', nextWeek: 'Следующая неделя', loading: 'Загружаем сеансы…',
+      error: 'Не удалось загрузить сеансы. Попробуйте обновить страницу.', empty: 'Нет предстоящих сеансов',
+      noFilmScreenings: 'Для этого фильма пока нет сеансов.', browseMovies: 'К списку фильмов',
+      until: 'До {time}', nextDay: '(на следующий день)', language: 'Язык: {value}',
+      subtitles: 'Субтитры: {value}', notSpecified: 'Не указаны', chooseSeats: 'Выбрать места',
+      languages: { english: 'английский', estonian: 'эстонский', russian: 'русский', japanese: 'японский', korean: 'корейский' },
+    },
     cinemaDirectory: {
       title: 'Наши кинотеатры', halls: 'Кинозалы', back: 'Все кинотеатры',
       loading: 'Загружаем кинотеатры…', error: 'Не удалось загрузить кинотеатры.', retry: 'Повторить',

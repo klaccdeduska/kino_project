@@ -69,6 +69,15 @@ export interface CinemaLocation {
   }[]
 }
 
+export interface HallScreening {
+  id: number
+  movieId: number
+  title: string
+  date: string
+  time: string
+  format: string
+}
+
 export interface CheckoutWindow {
   expiresAt: number
   token: string
@@ -97,6 +106,8 @@ async function get<T>(path: string): Promise<T> {
 
 export const getMovies = () => get<CatalogMovie[]>('/movies')
 export const getCinemas = () => get<CinemaLocation[]>('/cinemas')
+export const getHallSessions = (cinemaId: number, hallId: number) =>
+  get<HallScreening[]>(`/cinemas/${cinemaId}/halls/${hallId}/sessions`)
 export const getMovie = (id: string) =>
   get<Movie>('/movies/' + encodeURIComponent(id))
 

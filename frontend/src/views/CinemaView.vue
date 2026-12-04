@@ -1,18 +1,51 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
-import { getCinemas, type CinemaLocation } from '../api'
+import {
+  getCinemas,
+  getHallSessions,
+  type CinemaLocation,
+  type HallScreening,
+} from '../api'
 import {
   describeCinemaHall,
   formatCinemaHall,
   formatCinemaLocation,
+  formatSessionDate,
 } from '../utils/session'
 
 const { t } = useI18n()
 const route = useRoute()
 const cinema = ref<CinemaLocation | null>(null)
 const state = ref<'loading' | 'ready' | 'missing' | 'error'>('loading')
+const hallScreenings = ref<HallScreening[]>([])
+const screeningsState = ref<'loading' | 'ready' | 'error'>('loading')
+const selectedHall = computed(() =>
+  cinema.value?.halls.find((hall) => route.hash === `#hall-${hall.id}`),
+)
+
+watch(
+  [() => cinema.value?.id, () => selectedHall.value?.id],
+  async ([cinemaId, hallId], _previous, onCleanup) => {
+    let active = true
+    onCleanup(() => {
+      active = false
+    })
+    hallScreenings.value = []
+    screeningsState.value = 'loading'
+    if (!cinemaId || !hallId) return
+    try {
+      const screenings = await getHallSessions(cinemaId, hallId)
+      if (!active) return
+      hallScreenings.value = screenings
+      screeningsState.value = 'ready'
+    } catch {
+      if (active) screeningsState.value = 'error'
+    }
+  },
+  { immediate: true },
+)
 
 watch(
   () => route.params.cinemaId,
@@ -84,6 +117,63 @@ watch(
                 <dd>{{ hall.supports3d ? '3D' : '2D' }}</dd>
               </div>
             </dl>
+            <RouterLink
+              v-if="selectedHall?.id !== hall.id"
+              class="hall-showtimes-link"
+              :to="{
+                name: 'cinema',
+                params: { cinemaId: cinema.id },
+                hash: `#hall-${hall.id}`,
+              }"
+            >
+              {{ t('showtimes.title') }}
+            </RouterLink>
+            <section
+              v-else
+              class="hall-screenings"
+              :aria-labelledby="`screenings-${hall.id}`"
+            >
+              <h4 :id="`screenings-${hall.id}`">
+                {{ t('showtimes.upcoming') }}
+              </h4>
+              <p v-if="screeningsState === 'loading'" role="status">
+                {{ t('showtimes.loading') }}
+              </p>
+              <p v-else-if="screeningsState === 'error'" role="alert">
+                {{ t('showtimes.error') }}
+              </p>
+              <p v-else-if="!hallScreenings.length">
+                {{ t('showtimes.empty') }}
+              </p>
+              <ul v-else>
+                <li v-for="screening in hallScreenings" :key="screening.id">
+                  <div>
+                    <RouterLink
+                      :to="{
+                        name: 'movie',
+                        params: { movieId: screening.movieId },
+                      }"
+                    >
+                      {{ screening.title }}
+                    </RouterLink>
+                    <p>
+                      {{ formatSessionDate(screening.date) }} ·
+                      {{ screening.time }} · {{ screening.format }}
+                    </p>
+                  </div>
+                  <RouterLink
+                    class="hall-book"
+                    :to="{
+                      name: 'booking',
+                      params: { movieId: screening.movieId },
+                      query: { sessionId: screening.id },
+                    }"
+                  >
+                    {{ t('showtimes.chooseSeats') }}
+                  </RouterLink>
+                </li>
+              </ul>
+            </section>
           </article>
         </div>
       </section>
@@ -140,6 +230,51 @@ h1 {
 
 .hall-card--selected {
   border-color: #bf9ee8;
+  grid-column: 1 / -1;
+}
+
+.hall-showtimes-link {
+  display: inline-block;
+  margin-top: 16px;
+}
+.hall-showtimes-link,
+.hall-screenings a {
+  color: #e4d4ff;
+}
+.hall-screenings {
+  margin-top: 20px;
+}
+.hall-screenings h4 {
+  margin: 0 0 12px;
+}
+.hall-screenings ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.hall-screenings li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #43374e;
+  border-radius: 8px;
+}
+.hall-screenings li p {
+  margin: 4px 0 0;
+}
+.hall-screenings .hall-book {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #c4b5fd;
+  color: #20152f;
+  text-decoration: none;
+  white-space: nowrap;
 }
 :is(.hall-card, a):focus-visible {
   outline: 2px solid #c4b5fd;

@@ -58,6 +58,15 @@ export interface CinemaLocation {
   halls: { id: number; name: string; supports3d: boolean; seats: number }[];
 }
 
+export interface HallScreening extends RowDataPacket {
+  id: number;
+  movieId: number;
+  title: string;
+  date: string;
+  time: string;
+  format: string;
+}
+
 interface CinemaHallRow extends RowDataPacket {
   cinemaId: number;
   cinemaName: string;
@@ -157,6 +166,22 @@ function parseLayout(layout: BookingSessionRow['seatLayout']): HallRow[] {
 
 @Injectable()
 export class MoviesService {
+  async findHallSessions(cinemaId: number, hallId: number) {
+    const [sessions] = await this.database.pool.execute<HallScreening[]>(
+      `SELECT s.id, s.movie_id AS movieId, m.title,
+              DATE_FORMAT(s.starts_at, '%Y-%m-%d') AS date,
+              DATE_FORMAT(s.starts_at, '%H:%i') AS time, s.format
+       FROM sessions s
+       JOIN halls h ON h.id = s.hall_id
+       JOIN movies m ON m.id = s.movie_id
+       WHERE h.cinema_id = ? AND h.id = ? AND s.starts_at > NOW()
+         AND m.title NOT LIKE '[LOAD]%'
+       ORDER BY s.starts_at, s.id LIMIT 8`,
+      [cinemaId, hallId],
+    );
+    return sessions;
+  }
+
   async findCinemas(): Promise<CinemaLocation[]> {
     const [rows] = await this.database.pool.query<CinemaHallRow[]>(`
       SELECT c.id AS cinemaId, c.name AS cinemaName, c.city,
