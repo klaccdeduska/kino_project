@@ -8,6 +8,7 @@ export interface Movie {
   director: string
   ageRating: string
   poster: string | null
+  backdrop?: string | null
   trailer: string | null
 }
 

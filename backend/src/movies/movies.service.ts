@@ -24,6 +24,7 @@ export interface MovieRow extends RowDataPacket {
   director: string;
   ageRating: string;
   poster: string | null;
+  backdrop: string | null;
   trailer: string | null;
   hasUpcomingSessions?: number;
 }
@@ -98,6 +99,7 @@ const SELECT_MOVIES = `
     director,
     age_rating AS ageRating,
     poster_url AS poster,
+    backdrop_url AS backdrop,
     trailer_url AS trailer
   FROM movies
 `;

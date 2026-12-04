@@ -11,11 +11,11 @@ const backdrops: Record<string, { src: string; position: string }> =
   movieBackdrops
 
 function getMovieBackdrop(movie: Movie) {
-  return backdrops[movie.title]?.src ?? movie.poster
+  return movie.backdrop ?? backdrops[movie.title]?.src ?? movie.poster
 }
 
 function getMovieBackdropPosition(movie: Movie) {
-  return backdrops[movie.title]?.position ?? 'center center'
+  return (movie.backdrop ? undefined : backdrops[movie.title]?.position) ?? 'center center'
 }
 
 const movies = ref<Movie[]>([])

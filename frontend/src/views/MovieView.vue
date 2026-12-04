@@ -19,10 +19,15 @@ const synopsis = computed(() =>
 )
 const status = ref<'loading' | 'missing' | 'error' | 'ready'>('loading')
 const backdrops: Record<string, { src: string; position: string }> = movieBackdrops
-const backdrop = computed(() => (movie.value ? backdrops[movie.value.title] : undefined))
+const backdrop = computed(() => {
+  if (!movie.value) return undefined
+  return movie.value.backdrop ? { src: movie.value.backdrop } : backdrops[movie.value.title]
+})
 const banners: Record<string, { src: string; width?: number; height?: number }> = movieBanners
 const banner = computed(() =>
-  movie.value ? banners[movie.value.title] ?? (backdrop.value && { src: backdrop.value.src }) : undefined,
+  movie.value?.backdrop
+    ? { src: movie.value.backdrop }
+    : movie.value && (banners[movie.value.title] ?? (backdrop.value && { src: backdrop.value.src })),
 )
 const media = computed(() => (movie.value ? mediaByTitle[movie.value.title] : undefined))
 const mediaDialog = ref<HTMLDialogElement | null>(null)
