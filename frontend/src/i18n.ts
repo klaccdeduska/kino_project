@@ -4,6 +4,16 @@ export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    admin: {
+      title: 'Admin panel',
+      loading: 'Loading overview…',
+      signIn: 'Sign in to open the admin panel.',
+      forbidden: 'Your account does not have access to the admin panel.',
+      error: 'Could not load the admin panel.',
+      movies: 'Films',
+      upcomingSessions: 'Upcoming screenings',
+      users: 'Accounts',
+    },
     footer: {
       navigation: 'Footer navigation',
       explore: 'Explore',
@@ -27,6 +37,16 @@ const messages = {
     profile: { title: 'My profile', save: 'Save profile', language: 'Language' },
   },
   et: {
+    admin: {
+      title: 'Halduspaneel',
+      loading: 'Ülevaate laadimine…',
+      signIn: 'Halduspaneeli avamiseks logi sisse.',
+      forbidden: 'Sinu kontol puudub juurdepääs halduspaneelile.',
+      error: 'Halduspaneeli laadimine ebaõnnestus.',
+      movies: 'Filmid',
+      upcomingSessions: 'Eelseisvad seansid',
+      users: 'Kontod',
+    },
     footer: {
       navigation: 'Jaluse menüü',
       explore: 'Avasta',
@@ -50,6 +70,16 @@ const messages = {
     profile: { title: 'Minu profiil', save: 'Salvesta profiil', language: 'Keel' },
   },
   ru: {
+    admin: {
+      title: 'Админ-панель',
+      loading: 'Загрузка сводки…',
+      signIn: 'Войди в аккаунт, чтобы открыть админ-панель.',
+      forbidden: 'У твоего аккаунта нет доступа к админ-панели.',
+      error: 'Не удалось загрузить админ-панель.',
+      movies: 'Фильмы',
+      upcomingSessions: 'Предстоящие сеансы',
+      users: 'Аккаунты',
+    },
     footer: {
       navigation: 'Навигация в подвале сайта',
       explore: 'Афиша',

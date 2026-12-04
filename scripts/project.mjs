@@ -80,10 +80,10 @@ async function database(prepare = false, refresh = false) {
         await connection.query(halls.slice(halls.indexOf('INSERT INTO halls')));
       } else {
         await prepareLegacyDatabase(connection);
-        const backdropMigration = readFileSync(
-          path.join(root, 'backend/prisma/migrations/9_add_movie_backdrop/migration.sql'), 'utf8',
-        );
-        await connection.query(backdropMigration);
+        for (const migration of ['9_add_movie_backdrop', '9_user_roles']) {
+          const sql = readFileSync(path.join(root, 'backend/prisma/migrations', migration, 'migration.sql'), 'utf8');
+          await connection.query(sql);
+        }
       }
     }
     if (prepare || refresh) {

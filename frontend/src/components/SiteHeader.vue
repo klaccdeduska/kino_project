@@ -46,7 +46,8 @@ async function changeLocale(event: Event) {
 
 async function signOut() {
   await logout()
-  if (router.currentRoute.value.name === 'account') await router.replace('/')
+  const page = router.currentRoute.value.name
+  if (page === 'account' || page === 'admin') await router.replace('/')
 }
 </script>
 
@@ -82,6 +83,8 @@ async function signOut() {
         <template v-if="currentUser">
         <RouterLink class="sign-in" to="/my-tickets">{{ t('nav.tickets') }}</RouterLink>
         <RouterLink class="sign-in" to="/account">{{ t('nav.profile') }}</RouterLink>
+        <RouterLink v-if="currentUser.role === 'admin' || currentUser.role === 'owner'"
+          class="sign-in" to="/admin">{{ t('admin.title') }}</RouterLink>
         <button type="button" class="sign-in" @click="signOut">{{ t('nav.logout') }}</button>
         </template>
         <template v-else>

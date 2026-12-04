@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+interface AdminOverview {
+  movies: number
+  upcomingSessions: number
+  users: number
+}
+
+const { t } = useI18n()
+const overview = ref<AdminOverview | null>(null)
+const status = ref<'loading' | 'signIn' | 'forbidden' | 'error' | 'ready'>('loading')
+
+onMounted(async () => {
+  try {
+    const response = await fetch('/api/admin/overview', { credentials: 'include' })
+    if (response.status === 401) {
+      status.value = 'signIn'
+    } else if (response.status === 403) {
+      status.value = 'forbidden'
+    } else if (response.ok) {
+      overview.value = await response.json()
+      status.value = 'ready'
+    } else {
+      status.value = 'error'
+    }
+  } catch {
+    status.value = 'error'
+  }
+})
+</script>
+
+<template>
+  <main class="admin-page">
+    <h1>{{ t('admin.title') }}</h1>
+    <p v-if="status === 'loading'" role="status">{{ t('admin.loading') }}</p>
+    <p v-else-if="status === 'signIn'">
+      {{ t('admin.signIn') }}
+      <RouterLink to="/login">{{ t('nav.login') }}</RouterLink>
+    </p>
+    <p v-else-if="status === 'forbidden'" role="alert">{{ t('admin.forbidden') }}</p>
+    <p v-else-if="status === 'error'" role="alert">{{ t('admin.error') }}</p>
+    <dl v-else-if="overview" class="overview">
+      <div>
+        <dt>{{ t('admin.movies') }}</dt>
+        <dd>{{ overview.movies }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('admin.upcomingSessions') }}</dt>
+        <dd>{{ overview.upcomingSessions }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('admin.users') }}</dt>
+        <dd>{{ overview.users }}</dd>
+      </div>
+    </dl>
+  </main>
+</template>
+
+<style scoped>
+.admin-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+h1 {
+  margin: 0 0 24px;
+}
+
+a {
+  color: #c4b5fd;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.overview > div {
+  padding: 24px;
+  border: 1px solid #44364f;
+  border-radius: 16px;
+  background: #19141f;
+}
+
+dt {
+  color: #d4cddd;
+}
+
+dd {
+  margin: 10px 0 0;
+  font-size: 2rem;
+  font-weight: 700;
+}
+</style>

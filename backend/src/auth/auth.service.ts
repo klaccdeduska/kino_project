@@ -1,13 +1,14 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { compare, hash } from 'bcryptjs';
 import type { Request, Response } from 'express';
-import type { RowDataPacket } from 'mysql2';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { DatabaseService } from '../database/database.service';
 import { createHash, randomBytes } from 'node:crypto';
 
@@ -18,6 +19,11 @@ interface UserRow extends RowDataPacket {
   name: string | null;
   date_of_birth: Date | string | null;
   language: string;
+  role: 'user' | 'admin' | 'owner';
+}
+
+function demoPasswordResetEnabled() {
+  return process.env.NODE_ENV !== 'production' && process.env.DEMO_PASSWORD_RESET === 'true';
 }
 
 @Injectable()
@@ -73,7 +79,7 @@ export class AuthService {
     }
 
     const [users] = await this.database.pool.execute<UserRow[]>(
-      'SELECT id, email, password_hash, name, date_of_birth, language FROM users WHERE email = ?',
+      'SELECT id, email, password_hash, name, date_of_birth, language, role FROM users WHERE email = ?',
       [normalizedEmail],
     );
 
@@ -101,6 +107,13 @@ export class AuthService {
   async me(request: Request) {
     const user = await this.getAuthenticatedUser(request);
     return this.publicUser(user);
+  }
+
+  async requireAdministrator(request: Request) {
+    const user = await this.getAuthenticatedUser(request);
+    if (user.role !== 'admin' && user.role !== 'owner') {
+      throw new ForbiddenException('Administrator access required');
+    }
   }
 
   async updateProfile(
@@ -139,7 +152,7 @@ export class AuthService {
     );
 
     const [rows] = await this.database.pool.execute<UserRow[]>(
-      'SELECT id, email, name, date_of_birth, language FROM users WHERE id = ?',
+      'SELECT id, email, name, date_of_birth, language, role FROM users WHERE id = ?',
       [current.id],
     );
 
@@ -153,32 +166,39 @@ export class AuthService {
       throw new BadRequestException('Email is required');
     }
 
+    const message = 'If the email exists, a reset link was sent';
+    if (!demoPasswordResetEnabled()) return { message };
+
     const [users] = await this.database.pool.execute<UserRow[]>(
-      'SELECT id FROM users WHERE email = ?',
+      "SELECT id FROM users WHERE email = ? AND role = 'user'",
       [normalizedEmail],
     );
 
     const user = users[0];
     if (!user) {
-      return { message: 'If the email exists, a reset link was sent' };
+      return { message };
     }
 
     const token = randomBytes(32).toString('hex');
     const tokenHash = createHash('sha256').update(token).digest('hex');
     const expires = new Date(Date.now() + 60 * 60 * 1000);
 
-    await this.database.pool.execute(
-      'UPDATE users SET reset_token_hash = ?, reset_token_expires = ? WHERE id = ?',
+    const [result] = await this.database.pool.execute<ResultSetHeader>(
+      "UPDATE users SET reset_token_hash = ?, reset_token_expires = ? WHERE id = ? AND role = 'user'",
       [tokenHash, expires, user.id],
     );
 
     return {
-      message: 'If the email exists, a reset link was sent',
-      resetToken: token,
+      message,
+      ...(result.affectedRows === 1 ? { resetToken: token } : {}),
     };
   }
 
   async resetPassword(token: string, password: string) {
+    if (!demoPasswordResetEnabled()) {
+      throw new BadRequestException('Password reset is unavailable');
+    }
+
     if (!token) {
       throw new BadRequestException('Reset token is required');
     }
@@ -192,7 +212,7 @@ export class AuthService {
     const tokenHash = createHash('sha256').update(token).digest('hex');
     const [users] = await this.database.pool.execute<UserRow[]>(
       `SELECT id FROM users
-       WHERE reset_token_hash = ? AND reset_token_expires > NOW()`,
+       WHERE reset_token_hash = ? AND reset_token_expires > NOW() AND role = 'user'`,
       [tokenHash],
     );
 
@@ -202,12 +222,15 @@ export class AuthService {
     }
 
     const passwordHash = await hash(password, 10);
-    await this.database.pool.execute(
+    const [result] = await this.database.pool.execute<ResultSetHeader>(
       `UPDATE users
        SET password_hash = ?, reset_token_hash = NULL, reset_token_expires = NULL
-       WHERE id = ?`,
-      [passwordHash, user.id],
+       WHERE id = ? AND role = 'user' AND reset_token_hash = ? AND reset_token_expires > NOW()`,
+      [passwordHash, user.id, tokenHash],
     );
+    if (result.affectedRows !== 1) {
+      throw new BadRequestException('Reset token is invalid or expired');
+    }
 
     return { message: 'Password has been reset' };
   }
@@ -229,7 +252,7 @@ export class AuthService {
       throw new UnauthorizedException('Authentication required');
 
     const [rows] = await this.database.pool.execute<UserRow[]>(
-      'SELECT id, email, name, date_of_birth, language, password_hash FROM users WHERE id = ?',
+      'SELECT id, email, name, date_of_birth, language, role FROM users WHERE id = ?',
       [payload.sub],
     );
 
@@ -247,6 +270,7 @@ export class AuthService {
         ? new Date(user.date_of_birth).toISOString().slice(0, 10)
         : null,
       language: user.language,
+      role: user.role,
     };
   }
 }

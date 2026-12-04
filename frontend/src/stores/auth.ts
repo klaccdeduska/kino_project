@@ -6,6 +6,7 @@ export interface UserProfile {
   name: string | null
   dateOfBirth: string | null
   language: 'et' | 'ru' | 'en'
+  role: 'user' | 'admin' | 'owner'
 }
 
 export const currentUser = ref<UserProfile | null>(null)

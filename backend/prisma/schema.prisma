@@ -84,6 +84,12 @@ model BookingOrder {
   @@map("booking_orders")
 }
 
+enum UserRole {
+  user
+  admin
+  owner
+}
+
 model User {
   id           Int       @id @default(autoincrement())
   email        String    @unique(map: "email") @db.VarChar(255)
@@ -91,6 +97,9 @@ model User {
   name         String?   @db.VarChar(100)
   dateOfBirth  DateTime? @map("date_of_birth") @db.Date
   language     String    @default("et") @db.VarChar(5)
+  role         UserRole  @default(user)
+  resetTokenHash String? @map("reset_token_hash") @db.VarChar(64)
+  resetTokenExpires DateTime? @map("reset_token_expires") @db.DateTime(0)
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
   bookingOrders BookingOrder[]
   @@map("users")

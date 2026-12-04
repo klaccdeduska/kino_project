@@ -20,6 +20,7 @@ const router = createRouter({
   routes: [
     { path: '/login', name: 'login', component: AuthView },
     { path: '/register', name: 'register', component: AuthView },
+    { path: '/admin', name: 'admin', component: () => import('../views/AdminView.vue') },
     { path: '/payment', name: 'payment', component: PaymentView },
     { path: '/tickets/:orderId', name: 'tickets', component: TicketsView },
     {
