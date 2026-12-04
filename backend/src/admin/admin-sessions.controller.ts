@@ -50,6 +50,9 @@ export class AdminSessionsController {
     const [halls] = await this.database.pool.query<RowDataPacket[]>(
       `SELECT h.id,
               CONCAT_WS(' · ', c.name, c.city, COALESCE(h.display_name, h.name)) AS name,
+              c.name AS cinemaName,
+              c.city AS cinemaCity,
+              COALESCE(h.display_name, h.name) AS hallName,
               h.supports_3d AS supports3d
        FROM halls h LEFT JOIN cinemas c ON c.id = h.cinema_id
        WHERE h.id = (SELECT MIN(other.id) FROM halls other WHERE other.name = h.name)

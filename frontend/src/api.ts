@@ -106,6 +106,9 @@ export interface AdminHall {
   id: number
   name: string
   supports3d: number | boolean
+  cinemaName?: string | null
+  cinemaCity?: string | null
+  hallName?: string
 }
 
 export const getAdminHalls = () => get<AdminHall[]>('/admin/sessions/halls')

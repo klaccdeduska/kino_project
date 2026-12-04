@@ -123,6 +123,7 @@ const messages = {
       cosmos: 'Väiksem saal lamamistoolide ja kahekohaliste diivanitega.',
     },
     cinemaName: 'Kino {name}',
+    cinemaNames: { 'poppy-bagel': 'Moonibagel', 'sesame-bagel': 'Seesamibagel', 'golden-bagel': 'Kuldne bagel' },
     admin: {
       title: 'Halduspaneel',
       loading: 'Ülevaate laadimine…',
@@ -232,7 +233,7 @@ const messages = {
       cosmos: 'Камерный зал с креслами-реклайнерами и парными диванами.',
     },
     cinemaName: 'Кинотеатр «{name}»',
-    cinemaNames: { bubliki: 'Бублики', ponchiki: 'Пончики', krendel: 'Крендель' },
+    cinemaNames: { 'poppy-bagel': 'Маковый бублик', 'sesame-bagel': 'Кунжутный бублик', 'golden-bagel': 'Румяный бублик' },
     admin: {
       title: 'Админ-панель',
       loading: 'Загрузка сводки…',

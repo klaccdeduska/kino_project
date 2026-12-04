@@ -142,7 +142,9 @@ function create(event: Event) {
             {{ t('admin.schedule.hall') }}
             <select v-model="hallId" name="hallId" required>
               <option value="">{{ t('admin.schedule.chooseHall') }}</option>
-              <option v-for="hall in halls" :key="hall.id" :value="hall.id">{{ hall.name }}</option>
+              <option v-for="hall in halls" :key="hall.id" :value="hall.id">
+                {{ formatCinemaLocation(hall) || hall.name }}
+              </option>
             </select>
           </label>
           <label>

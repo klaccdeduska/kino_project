@@ -55,7 +55,7 @@ export function formatCinemaLocation(location: {
 }) {
   const { cinemaName, cinemaCity, hallName } = location
   const { locale, t, te } = i18n.global
-  const nameKey = cinemaName ? `cinemaNames.${cinemaName.toLowerCase()}` : ''
+  const nameKey = cinemaName ? `cinemaNames.${cinemaName.toLowerCase().replace(/ /g, '-')}` : ''
   const name = nameKey && te(nameKey, locale.value) ? t(nameKey) : cinemaName
   return [
     cinemaName ? t('cinemaName', { name }) : null,
