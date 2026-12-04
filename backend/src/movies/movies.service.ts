@@ -51,6 +51,23 @@ export interface HallRow {
   seatCount: number;
 }
 
+export interface CinemaLocation {
+  id: number;
+  name: string;
+  city: string;
+  halls: { id: number; name: string; supports3d: boolean; seats: number }[];
+}
+
+interface CinemaHallRow extends RowDataPacket {
+  cinemaId: number;
+  cinemaName: string;
+  city: string;
+  hallId: number | null;
+  hallName: string | null;
+  supports3d: number | null;
+  seatLayout: string | HallRow[] | null;
+}
+
 interface BookingSessionRow extends SessionRow {
   seatLayout: string | HallRow[];
 }
@@ -140,6 +157,41 @@ function parseLayout(layout: BookingSessionRow['seatLayout']): HallRow[] {
 
 @Injectable()
 export class MoviesService {
+  async findCinemas(): Promise<CinemaLocation[]> {
+    const [rows] = await this.database.pool.query<CinemaHallRow[]>(`
+      SELECT c.id AS cinemaId, c.name AS cinemaName, c.city,
+             h.id AS hallId, COALESCE(h.display_name, h.name) AS hallName,
+             h.supports_3d AS supports3d, h.seat_layout AS seatLayout
+      FROM cinemas c LEFT JOIN halls h ON h.cinema_id = c.id
+      ORDER BY c.id, h.id
+    `);
+    const cinemas = new Map<number, CinemaLocation>();
+    for (const row of rows) {
+      let cinema = cinemas.get(row.cinemaId);
+      if (!cinema) {
+        cinema = {
+          id: row.cinemaId,
+          name: row.cinemaName,
+          city: row.city,
+          halls: [],
+        };
+        cinemas.set(cinema.id, cinema);
+      }
+      if (row.hallId !== null && row.hallName && row.seatLayout) {
+        cinema.halls.push({
+          id: row.hallId,
+          name: row.hallName,
+          supports3d: Boolean(row.supports3d),
+          seats: parseLayout(row.seatLayout).reduce(
+            (total, section) => total + section.seatCount,
+            0,
+          ),
+        });
+      }
+    }
+    return [...cinemas.values()];
+  }
+
   constructor(private readonly database: DatabaseService) {}
 
   async findAll() {

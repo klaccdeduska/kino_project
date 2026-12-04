@@ -57,6 +57,18 @@ export interface BookingSession extends Session {
   occupiedSeats: string[]
 }
 
+export interface CinemaLocation {
+  id: number
+  name: string
+  city: string
+  halls: {
+    id: number
+    name: string
+    supports3d: boolean
+    seats: number
+  }[]
+}
+
 export interface CheckoutWindow {
   expiresAt: number
   token: string
@@ -84,6 +96,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export const getMovies = () => get<CatalogMovie[]>('/movies')
+export const getCinemas = () => get<CinemaLocation[]>('/cinemas')
 export const getMovie = (id: string) =>
   get<Movie>('/movies/' + encodeURIComponent(id))
 

@@ -4,6 +4,11 @@ export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    cinemaDirectory: {
+      title: 'Our cinemas', halls: 'Cinema halls', back: 'All cinemas',
+      loading: 'Loading cinemas…', error: 'Could not load the cinemas.', retry: 'Try again',
+      missing: 'Cinema not found', capacity: 'Seats', format: 'Screening format',
+    },
     screeningFormat: 'Screening format: {format}',
     cinemaHalls: { first: 'Hall 1', second: 'Hall 2', threeD: '3D Hall', panorama: 'Panorama', cosmos: 'Cosmos' },
     cinemaHallDescriptions: {
@@ -113,6 +118,11 @@ const messages = {
     profile: { title: 'My profile', save: 'Save profile', language: 'Language' },
   },
   et: {
+    cinemaDirectory: {
+      title: 'Meie kinod', halls: 'Kinosaalid', back: 'Kõik kinod',
+      loading: 'Kinode laadimine…', error: 'Kinosid ei õnnestunud laadida.', retry: 'Proovi uuesti',
+      missing: 'Kino ei leitud', capacity: 'Istekohad', format: 'Seansi formaat',
+    },
     screeningFormat: 'Seansi formaat: {format}',
     cinemaHalls: { first: 'Saal 1', second: 'Saal 2', threeD: '3D-saal', panorama: 'Panoraam', cosmos: 'Kosmos' },
     cinemaHallDescriptions: {
@@ -223,6 +233,11 @@ const messages = {
     profile: { title: 'Minu profiil', save: 'Salvesta profiil', language: 'Keel' },
   },
   ru: {
+    cinemaDirectory: {
+      title: 'Наши кинотеатры', halls: 'Кинозалы', back: 'Все кинотеатры',
+      loading: 'Загружаем кинотеатры…', error: 'Не удалось загрузить кинотеатры.', retry: 'Повторить',
+      missing: 'Кинотеатр не найден', capacity: 'Места', format: 'Формат показа',
+    },
     screeningFormat: 'Формат показа: {format}',
     cinemaHalls: { first: 'Зал 1', second: 'Зал 2', threeD: '3D-зал', panorama: 'Панорама', cosmos: 'Космос' },
     cinemaHallDescriptions: {

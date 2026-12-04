@@ -17,10 +17,9 @@ const year = new Date().getFullYear()
         <nav :aria-label="t('footer.navigation')">
           <div>
             <h2>{{ t('footer.explore') }}</h2>
-            <RouterLink to="/">{{ t('nav.movies') }}</RouterLink>
-            <RouterLink to="/#movie-search">{{
-              t('nav.searchMovies')
-            }}</RouterLink>
+            <RouterLink to="/#featured">{{ t('nav.showtimes') }}</RouterLink>
+            <RouterLink to="/#movies">{{ t('nav.movies') }}</RouterLink>
+            <RouterLink to="/#cinemas">{{ t('cinemaDirectory.title') }}</RouterLink>
           </div>
           <div>
             <h2>{{ t('footer.account') }}</h2>

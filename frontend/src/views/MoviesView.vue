@@ -3,6 +3,7 @@ import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, RouterLink, useRoute } from 'vue-router'
 import { catalogueRevision, getMovies, type CatalogMovie as Movie } from '../api'
 import { movieBackdrop, movieTeaser } from '../data/moviePresentation'
+import CinemaDirectory from '../components/CinemaDirectory.vue'
 let loadedRevision = catalogueRevision
 onMounted(() => {
   void loadMovies()
@@ -563,6 +564,7 @@ async function loadMovies() {
         </svg>
       </button>
     </div>
+    <CinemaDirectory />
   </main>
 </template>
 
