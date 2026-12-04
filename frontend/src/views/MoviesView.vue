@@ -2,6 +2,7 @@
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, RouterLink, useRoute } from 'vue-router'
 import { getMovies, type CatalogMovie as Movie } from '../api'
+import featuredDescriptions from '../data/featuredDescriptions.json'
 import movieBackdrops from '../data/movieBackdrops.json'
 onMounted(() => {
   void loadMovies()
@@ -84,6 +85,7 @@ const featuredIndex = ref(0)
 const featuredDirection = ref(1)
 const featuredMoving = ref(false)
 const featuredMovie = computed(() => featuredMovies.value[featuredIndex.value])
+const shortDescriptions: Record<string, string> = featuredDescriptions
 
 function selectFeaturedMovies() {
   // Pick once after loading; searching and clicking arrows do not reshuffle.
@@ -235,7 +237,9 @@ async function loadMovies() {
               <span>{{ featuredMovie.ageRating }}</span>
               <span>{{ featuredMovie.releaseYear }}</span>
             </div>
-            <p class="featured-description">{{ featuredMovie.description }}</p>
+            <p class="featured-description">
+              {{ shortDescriptions[featuredMovie.title] ?? featuredMovie.description }}
+            </p>
           </div>
           <RouterLink
             class="featured-action"
@@ -600,7 +604,8 @@ async function loadMovies() {
 .featured-movie {
   position: relative;
   display: grid;
-  min-height: 560px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: 560px;
   margin: 24px 0 40px;
   overflow: hidden;
   border: 1px solid #44364f;
@@ -666,6 +671,10 @@ async function loadMovies() {
   letter-spacing: -1px;
   overflow-wrap: anywhere;
   text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 
 .featured-meta {
@@ -695,6 +704,10 @@ async function loadMovies() {
   margin: 0 0 24px;
   color: #e0d8ea;
   line-height: 1.6;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .featured-action {
@@ -719,7 +732,7 @@ async function loadMovies() {
 
 @media (max-width: 600px) {
   .featured-movie {
-    min-height: 480px;
+    height: 480px;
     border-radius: 16px;
   }
 
@@ -727,7 +740,11 @@ async function loadMovies() {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 1fr auto;
     gap: 16px;
-    padding: 44px 48px 76px;
+    padding: 32px 48px 76px;
+  }
+
+  .featured-description {
+    margin-bottom: 0;
   }
 
   .featured-slide::before {
