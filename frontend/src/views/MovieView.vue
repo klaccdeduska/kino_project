@@ -3,47 +3,25 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ApiError, getMovie, type Movie } from '../api'
 import MovieShowtimes from '../components/MovieShowtimes.vue'
-import movieBackdrops from '../data/movieBackdrops.json'
 import movieBanners from '../data/movieBanners.json'
-import movieSynopses from '../data/movieSynopses.json'
-import movieMedia from '../data/movieMedia.json'
-
-type MovieMedia = { trailerId: string; sourcePage: string; frames: { src: string }[] }
-const mediaByTitle: Record<string, MovieMedia> = movieMedia
+import { legacyMovieTitle, movieBackdrop, movieStills, movieSynopsis, movieTrailer } from '../data/moviePresentation'
 
 const props = defineProps<{ movieId: string }>()
 const movie = ref<Movie | null>(null)
-const synopses: Record<string, string> = movieSynopses
-const synopsis = computed(() =>
-  movie.value ? synopses[movie.value.title] ?? movie.value.description : '',
-)
+const synopsis = computed(() => movie.value ? movieSynopsis(movie.value) : '')
 const status = ref<'loading' | 'missing' | 'error' | 'ready'>('loading')
-const backdrops: Record<string, { src: string; position: string }> = movieBackdrops
-const backdrop = computed(() => {
-  if (!movie.value) return undefined
-  return movie.value.backdrop ? { src: movie.value.backdrop } : backdrops[movie.value.title]
-})
+const backdrop = computed(() => movie.value ? movieBackdrop(movie.value) : undefined)
 const banners: Record<string, { src: string; width?: number; height?: number }> = movieBanners
 const banner = computed(() =>
   movie.value?.backdrop
     ? { src: movie.value.backdrop }
-    : movie.value && (banners[movie.value.title] ?? (backdrop.value && { src: backdrop.value.src })),
+    : movie.value && (banners[legacyMovieTitle(movie.value)] ?? (backdrop.value && { src: backdrop.value.src })),
 )
-const media = computed(() => (movie.value ? mediaByTitle[movie.value.title] : undefined))
+const media = computed(() => (movie.value ? movieStills(movie.value) : undefined))
 const mediaDialog = ref<HTMLDialogElement | null>(null)
 const openMedia = ref<'trailer' | number | null>(null)
 const trailerLoading = ref(false)
-const trailerUrl = computed(() => {
-  const source = movie.value?.trailer
-  const fallback = media.value ? `https://www.youtube.com/watch?v=${media.value.trailerId}` : null
-  if (!source) return fallback
-  try {
-    const url = new URL(source)
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : fallback
-  } catch {
-    return fallback
-  }
-})
+const trailerUrl = computed(() => movie.value ? movieTrailer(movie.value) : null)
 
 const trailerEmbed = computed(() => {
   if (!trailerUrl.value) return null

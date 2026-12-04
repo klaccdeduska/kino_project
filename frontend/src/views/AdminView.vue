@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminAccounts from '../components/AdminAccounts.vue'
+import AdminMovies from '../components/AdminMovies.vue'
 import { currentUser } from '../stores/auth'
 
 interface AdminOverview {
@@ -57,6 +58,7 @@ onMounted(async () => {
         <dd>{{ overview.users }}</dd>
       </div>
     </dl>
+    <AdminMovies v-if="status === 'ready'" @created="overview && overview.movies++" />
     <AdminAccounts v-if="status === 'ready' && currentUser?.role === 'owner'" />
   </main>
 </template>

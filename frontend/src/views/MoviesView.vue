@@ -1,22 +1,19 @@
 <script setup lang="ts">
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, RouterLink, useRoute } from 'vue-router'
-import { getMovies, type CatalogMovie as Movie } from '../api'
-import featuredDescriptions from '../data/featuredDescriptions.json'
-import movieBackdrops from '../data/movieBackdrops.json'
+import { catalogueRevision, getMovies, type CatalogMovie as Movie } from '../api'
+import { movieBackdrop, movieTeaser } from '../data/moviePresentation'
+let loadedRevision = catalogueRevision
 onMounted(() => {
   void loadMovies()
 })
 
-const backdrops: Record<string, { src: string; position: string }> =
-  movieBackdrops
-
 function getMovieBackdrop(movie: Movie) {
-  return movie.backdrop ?? backdrops[movie.title]?.src ?? movie.poster
+  return movieBackdrop(movie)?.src ?? movie.poster
 }
 
 function getMovieBackdropPosition(movie: Movie) {
-  return (movie.backdrop ? undefined : backdrops[movie.title]?.position) ?? 'center center'
+  return movieBackdrop(movie)?.position ?? 'center center'
 }
 
 const movies = ref<Movie[]>([])
@@ -64,6 +61,7 @@ onBeforeRouteLeave(() => {
 })
 
 onActivated(() => {
+  if (loadedRevision !== catalogueRevision) void loadMovies()
   moviesTrack.value?.scrollTo({ left: catalogScrollLeft, behavior: 'instant' })
   topMoviesTrack.value?.scrollTo({ left: topMoviesScrollLeft, behavior: 'instant' })
 })
@@ -85,7 +83,6 @@ const featuredIndex = ref(0)
 const featuredDirection = ref(1)
 const featuredMoving = ref(false)
 const featuredMovie = computed(() => featuredMovies.value[featuredIndex.value])
-const shortDescriptions: Record<string, string> = featuredDescriptions
 
 function selectFeaturedMovies() {
   // Pick once after loading; searching and clicking arrows do not reshuffle.
@@ -181,11 +178,13 @@ function scrollMovies(direction: number) {
 }
 
 async function loadMovies() {
+  const revision = catalogueRevision
   loading.value = true
   error.value = ''
 
   try {
     movies.value = await getMovies()
+    loadedRevision = revision
     selectFeaturedMovies()
   } catch (err) {
     error.value = 'Could not load movies from the server.'
@@ -238,7 +237,7 @@ async function loadMovies() {
               <span>{{ featuredMovie.releaseYear }}</span>
             </div>
             <p class="featured-description">
-              {{ shortDescriptions[featuredMovie.title] ?? featuredMovie.description }}
+              {{ movieTeaser(featuredMovie) }}
             </p>
           </div>
           <RouterLink

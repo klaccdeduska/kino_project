@@ -4,6 +4,7 @@ export interface Movie {
   genre: string
   duration: number
   description: string
+  shortDescription?: string | null
   releaseYear: number
   director: string
   ageRating: string
@@ -66,6 +67,20 @@ async function get<T>(path: string): Promise<T> {
 export const getMovies = () => get<CatalogMovie[]>('/movies')
 export const getMovie = (id: string) =>
   get<Movie>('/movies/' + encodeURIComponent(id))
+
+export let catalogueRevision = 0
+
+export async function saveAdminMovie(id: number | null, form: FormData): Promise<{ id: number }> {
+  const response = await fetch('/api/admin/movies' + (id === null ? '' : '/' + id), {
+    method: id === null ? 'POST' : 'PUT',
+    credentials: 'include',
+    body: form,
+  })
+  if (!response.ok) throw new ApiError(response.status)
+  catalogueRevision++
+  return response.json()
+}
+
 export const getSessions = (movieId: number) =>
   get<Session[]>('/movies/' + movieId + '/sessions')
 export const getSession = (
