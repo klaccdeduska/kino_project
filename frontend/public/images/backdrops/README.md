@@ -55,3 +55,11 @@ These local assets are used for the featured slider, Top movies and film detail 
 | 1042.jpg | Back to the Future | [Image](https://image.tmdb.org/t/p/w1280/fq3wyOs1RHyz2yfzsb4sck7aWRG.jpg) |
 | 1043.jpg | The Truman Show | [Image](https://image.tmdb.org/t/p/w1280/aCHn2TXYJfzPXQKA6r9mKPbMlUB.jpg) |
 | 1044.jpg | Alien | [Image](https://a.storyblok.com/f/255799/1920x1080/2ab59a518f/alien_03.jpg/m/1280x0/filters%3Aquality%2880%29) |
+| 1045.webp | Your Name. | [Image](https://www.acmodasi.in/amdb/images/movie/w1920/37/20/your-name-2016-18906.webp) |
+| 1046.webp | Dune | [Image](https://www.acmodasi.in/amdb/images/movie/w1920/43/86/dune-2021-17366.webp) |
+| 1047.webp | Memento | [Image](https://www.acmodasi.in/amdb/images/movie/w1920/0/0/memento-2000-32836.webp) |
+| 1048.webp | The Prestige | [Image](https://www.acmodasi.in/amdb/images/movie/w1920/0/11/the-prestige-2006-24364.webp) |
+| 1049.webp | Jojo Rabbit | [Image](https://www.acmodasi.in/amdb/images/movie/w1920/51/50/jojo-rabbit-2019-179494.webp) |
+| 1050.webp | Soul | [Image](https://www.acmodasi.in/amdb/images/movie/w1920/50/84/soul-2020-21152.webp) |
+| 1051.webp | WALL-E | [Image](https://www.acmodasi.in/amdb/images/movie/w1920/1/6/walle-2008-22083.webp) |
+| 1052.webp | The Notebook | [Image](https://www.acmodasi.in/amdb/images/movie/w1920/1/10/the-notebook-2004-31020.webp) |

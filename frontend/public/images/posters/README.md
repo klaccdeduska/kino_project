@@ -53,3 +53,11 @@ The catalogue uses these local posters. Images remain the property of their resp
 | 1042.jpg | Back to the Future | [Image](https://image.tmdb.org/t/p/w500/fNOH9f1aA7XRTzl1sAOx9iF553Q.jpg) |
 | 1043.jpg | The Truman Show | [Image](https://image.tmdb.org/t/p/w500/vuza0WqY239yBXOadKlGwJsZJFE.jpg) |
 | 1044.jpg | Alien | [Image](https://image.tmdb.org/t/p/w500/vfrQk5IPloGg1v9Rzbh2Eg3VGyM.jpg) |
+| 1045.webp | Your Name. | [Image](https://www.acmodasi.in/amdb/images/movie/w360/37/20/your-name-2016-18912.webp) |
+| 1046.webp | Dune | [Image](https://www.acmodasi.in/amdb/images/movie/w360/43/86/dune-2021-17386.webp) |
+| 1047.webp | Memento | [Image](https://www.acmodasi.in/amdb/images/movie/w360/0/0/memento-2000-32843.webp) |
+| 1048.webp | The Prestige | [Image](https://www.acmodasi.in/amdb/images/movie/w360/0/11/the-prestige-2006-24372.webp) |
+| 1049.webp | Jojo Rabbit | [Image](https://www.acmodasi.in/amdb/images/movie/w360/51/50/jojo-rabbit-2019-179521.webp) |
+| 1050.webp | Soul | [Image](https://www.acmodasi.in/amdb/images/movie/w360/50/84/soul-2020-21166.webp) |
+| 1051.webp | WALL-E | [Image](https://www.acmodasi.in/amdb/images/movie/w360/1/6/walle-2008-22089.webp) |
+| 1052.webp | The Notebook | [Image](https://www.acmodasi.in/amdb/images/movie/w360/1/10/the-notebook-2004-31025.webp) |
