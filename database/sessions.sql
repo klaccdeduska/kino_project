@@ -245,3 +245,32 @@ JOIN movies m ON m.id = CASE slot.hall_type
     1013, 1014, 1017, 1018, 1021, 1022, 1023, 1026
   )
 END;
+
+-- Cycle the 99 expansion films twice per cinema over 66 days.
+-- Stagger the cities by eleven days so the same film has different dates.
+INSERT INTO sessions (movie_id, starts_at, hall_id, language, subtitles, format)
+SELECT m.id, TIMESTAMP(days.screening_date, slot.starts_at), h.id,
+       CASE WHEN m.id IN (1045, 1075, 1076, 1126) THEN 'Japanese' ELSE 'English' END,
+       'Estonian, Russian', '2D'
+FROM (
+  SELECT 'Panorama' AS hall_type, '09:30:00' AS starts_at, 0 AS rotation
+  UNION ALL SELECT 'Cosmos', '10:30:00', 1
+  UNION ALL SELECT 'Cosmos', '14:30:00', 2
+) slot
+CROSS JOIN (SELECT 1 AS id UNION ALL SELECT 2 UNION ALL SELECT 3) cinema
+JOIN halls h ON h.name = CONCAT('Cinema ', cinema.id, ' ', slot.hall_type)
+CROSS JOIN (
+  SELECT DATE_ADD(@demo_start, INTERVAL (tens.n * 10 + units.n) DAY) AS screening_date
+  FROM (SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3
+        UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6) tens
+  CROSS JOIN (
+    SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3
+    UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6
+    UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+  ) units
+  WHERE tens.n * 10 + units.n < 66
+) days
+JOIN movies m ON m.id = 1028 + MOD(
+  3 * DATEDIFF(days.screening_date, '2025-01-01') + slot.rotation + 33 * (cinema.id - 1),
+  99
+);

@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
+import { fillSessionGaps } from './fill-session-gaps.mjs';
 
 // Reuse the fresh-install schedule rather than maintaining a second movie list.
 const seed = readFileSync(new URL('../database/sessions.sql', import.meta.url), 'utf8');
 const seedStart = seed.indexOf('SET @demo_start');
 if (seedStart < 0) throw new Error('Demo schedule is missing its relative start date.');
 
-export async function refreshSessions(connection) {
+export async function refreshSessions(connection, { fillGaps = true } = {}) {
   const [[lock]] = await connection.query(
     "SELECT GET_LOCK(CONCAT(DATABASE(), ':demo-sessions'), 10) AS acquired",
   );
@@ -55,8 +56,9 @@ export async function refreshSessions(connection) {
         candidate.hall_id, candidate.movie_id, candidate.starts_at, candidate.starts_at, candidate.starts_at, candidate.starts_at]);
       added += result.affectedRows;
     }
+    const filled = fillGaps ? await fillSessionGaps(connection) : 0;
     await connection.commit();
-    return { added, skipped: candidates.length - added };
+    return { added: added + filled, skipped: candidates.length - added, filled };
   } catch (error) {
     await connection.rollback();
     throw error;

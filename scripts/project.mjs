@@ -101,7 +101,7 @@ async function database(prepare = false, refresh = false) {
     if (missing.length) throw new Error(`Database needs a manual update: sessions.${missing.join(', ')}. Follow docs/upgrade-notes.md, then rerun this command.`);
     if (refresh) {
       const result = await refreshSessions(connection);
-      console.log(`Demo schedule: added ${result.added} upcoming sessions; skipped ${result.skipped} existing/conflicting or unavailable slots.`);
+      console.log(`Demo schedule: added ${result.added} upcoming sessions, including ${result.filled} in free slots. Skipped ${result.skipped} existing, conflicting or unavailable planned slots.`);
     }
     console.log('Database is ready.');
   } finally {

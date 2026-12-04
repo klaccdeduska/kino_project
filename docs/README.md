@@ -58,7 +58,7 @@ Sign in as an owner or administrator to edit film metadata, upload a poster and 
 | `npm run setup` | Install dependencies, apply local schema changes and load demo data. Run again after pulling schema changes, before restarting dev. |
 | `npm run dev` | Run the API and frontend. Press Ctrl+C to stop both. |
 | `npm run db:status` | Show Compose service status and database health. |
-| `npm run db:refresh-sessions` | Refresh the standard 30-day and 70-day demo schedules beginning tomorrow in Tallinn time. Keep existing screenings and skip conflicts and removed slots. |
+| `npm run db:refresh-sessions` | Refresh the planned demo schedule and fill free slots over the next 30 days. Additional screenings run from 08:00 to midnight with a 15-minute gap, giving priority to films with fewer upcoming screenings. The 3D halls use films already scheduled in 3D. Existing screenings, conflict checks and removed-slot exclusions are preserved. |
 | `npm run db:schedule-expansion` | Give each of 50 selected expansion films one upcoming screening if it currently has none. Uses the local database and checks room availability. |
 | `npm run update` | Fast-forward the checkout and rerun setup. Stop dev and commit or stash local changes first. |
 | `npm run stop` | Stop MariaDB and Redis while keeping the volume. |
