@@ -367,6 +367,7 @@ export class MoviesService {
     cancellationToken: unknown,
     checkoutToken: unknown,
     userId: number,
+    categories: unknown = {},
   ) {
     if (
       !isUuid(orderId) ||
@@ -382,6 +383,35 @@ export class MoviesService {
     ) {
       throw new BadRequestException('Invalid booking');
     }
+
+    if (
+  categories === null ||
+  typeof categories !== 'object' ||
+  Array.isArray(categories)
+) {
+  throw new BadRequestException('Invalid ticket categories');
+}
+
+const categoryBySeat: Record<
+  string,
+  'adult' | 'child' | 'student' | 'senior'
+> = {};
+
+for (const [seat, category] of Object.entries(categories)) {
+  if (
+    !seats.includes(seat) ||
+    (
+      category !== 'adult' &&
+      category !== 'child' &&
+      category !== 'student' &&
+      category !== 'senior'
+    )
+  ) {
+    throw new BadRequestException('Invalid ticket categories');
+  }
+
+  categoryBySeat[seat] = category;
+}
 
     const expiresAt = verifyCheckoutWindow(movieId, sessionId, checkoutToken);
 
@@ -480,8 +510,12 @@ export class MoviesService {
     sessionId: number,
     orderId: string,
     cancellationToken: unknown,
+    userId?: number,
   ) {
-    if (!isUuid(orderId) || !isUuid(cancellationToken)) {
+    if (
+      !isUuid(orderId) ||
+      (userId === undefined && !isUuid(cancellationToken))
+    ) {
       throw new BadRequestException('Invalid booking cancellation');
     }
 
@@ -493,10 +527,17 @@ export class MoviesService {
       if (!session) throw new NotFoundException('Booking not found');
 
       const order = await this.findBookingOrder(connection, sessionId, orderId);
-      if (
-        !order ||
-        order.cancellationTokenHash !== hashToken(cancellationToken)
-      ) {
+      if (!order) {
+        throw new NotFoundException('Booking not found');
+      }
+
+      const allowed =
+        userId !== undefined
+          ? order.userId === userId
+          : typeof cancellationToken === 'string' &&
+          order.cancellationTokenHash === hashToken(cancellationToken);
+
+      if (!allowed) {
         throw new NotFoundException('Booking not found');
       }
       if (order.cancelledAt) return;

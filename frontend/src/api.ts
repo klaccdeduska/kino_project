@@ -165,9 +165,9 @@ export const getSession = (
 ) =>
   get<BookingSession>(
     '/movies/' +
-      encodeURIComponent(movieId) +
-      '/sessions/' +
-      encodeURIComponent(sessionId),
+    encodeURIComponent(movieId) +
+    '/sessions/' +
+    encodeURIComponent(sessionId),
   )
 
 function bookingPath(movieId: number, sessionId: number) {
@@ -208,8 +208,10 @@ export async function bookSeats(
   seats: string[],
   cancellationToken: string,
   checkoutToken: string,
+  categories: Partial<Record<string, string>> = {},
 ): Promise<{ ticketCodes: Record<string, string> }> {
   const response = await postBooking(bookingPath(movieId, sessionId), {
+    categories,
     orderId,
     seats,
     cancellationToken,
@@ -291,4 +293,21 @@ export async function getMyTicketOrder(
   }
 
   return response.json()
+}
+
+export async function cancelMyTicketOrder(
+  sessionId: number,
+  orderId: string,
+): Promise<void> {
+  const response = await fetch(
+    `/api/tickets/my/${sessionId}/${encodeURIComponent(orderId)}/cancel`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  )
+
+  if (!response.ok) {
+    throw new ApiError(response.status)
+  }
 }

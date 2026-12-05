@@ -49,6 +49,33 @@ export class TicketsController {
     return order;
   }
 
+  @Post('my/:sessionId/:orderId/cancel')
+  @HttpCode(204)
+  async cancelMyOrder(
+    @Req() request: Request,
+    @Param('sessionId', ParseIntPipe) sessionId: number,
+    @Param('orderId') orderId: string,
+  ) {
+    const user = await this.auth.me(request);
+    const orders = await this.movies.findUserOrders(user.id);
+
+    const order = orders.find(
+      (item) => item.sessionId === sessionId && item.id === orderId,
+    );
+
+    if (!order) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    await this.movies.cancelBooking(
+      order.movieId,
+      sessionId,
+      orderId,
+      undefined,
+      user.id,
+    );
+  }
+
   @Post('admit')
   @HttpCode(200)
   admit(

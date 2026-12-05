@@ -219,6 +219,7 @@ export async function purchase(): Promise<Order> {
       draft.seats,
       token,
       checkoutToken,
+      categories,
     )
     ticketCodes = result.ticketCodes
   } catch (error) {

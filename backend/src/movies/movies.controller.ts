@@ -50,6 +50,7 @@ export class MoviesController {
     @Body('cancellationToken') cancellationToken: unknown,
     @Body('checkoutToken') checkoutToken: unknown,
     @Req() request: Request,
+    @Body('categories') categories: unknown,
   ) {
     const user = await this.auth.me(request);
 
@@ -61,6 +62,7 @@ export class MoviesController {
       cancellationToken,
       checkoutToken,
       user.id,
+      categories,
     );
   }
 

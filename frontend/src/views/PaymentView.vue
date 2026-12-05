@@ -67,6 +67,7 @@ async function pay() {
     await router.replace({
       name: 'tickets',
       params: { orderId: order.id },
+      query: { sessionId: order.sessionId },
     })
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
@@ -85,22 +86,14 @@ async function pay() {
   <main class="payment-page">
     <div class="payment-shell">
       <nav v-if="draft" class="topbar" aria-label="Checkout navigation">
-        <RouterLink
-          class="back-button"
-          :to="{
-            name: 'booking',
-            params: { movieId: draft.movieId },
-            query: { sessionId: draft.sessionId },
-          }"
-          >← Back to seats</RouterLink
-        >
+        <RouterLink class="back-button" :to="{
+          name: 'booking',
+          params: { movieId: draft.movieId },
+          query: { sessionId: draft.sessionId },
+        }">← Back to seats</RouterLink>
       </nav>
 
-      <CheckoutCountdown
-        v-if="draft && remainingSeconds"
-        :time="remainingTime"
-        :urgent="remainingSeconds <= 60"
-      />
+      <CheckoutCountdown v-if="draft && remainingSeconds" :time="remainingTime" :urgent="remainingSeconds <= 60" />
 
       <nav class="steps" aria-label="Booking progress">
         <span class="step complete"><b>✓</b> Choose seats</span>
@@ -123,8 +116,7 @@ async function pay() {
       <div v-if="draft" class="payment-layout">
         <section class="booking-card" aria-labelledby="booking-title">
           <div class="card-heading">
-            <span class="eyebrow">YOUR BOOKING</span
-            ><span class="badge">{{ draft.hallName }}</span>
+            <span class="eyebrow">YOUR BOOKING</span><span class="badge">{{ draft.hallName }}</span>
           </div>
           <h2 id="booking-title">{{ draft.movieTitle }}</h2>
           <p class="session-line">
@@ -134,36 +126,24 @@ async function pay() {
 
           <div class="seats-heading">
             <h3>Your seats</h3>
-            <span
-              >{{ draft.seats.length }}
-              {{ draft.seats.length === 1 ? 'ticket' : 'tickets' }}</span
-            >
+            <span>{{ draft.seats.length }}
+              {{ draft.seats.length === 1 ? 'ticket' : 'tickets' }}</span>
           </div>
           <ul class="seat-list">
             <li v-for="seat in draft.seats" :key="seat">
               <span class="seat-marker" aria-hidden="true">{{
                 seat.split('-')[0]
-              }}</span>
+                }}</span>
               <div class="seat-info">
-                <strong
-                  >Row {{ seat.split('-')[0] }} · Seat
-                  {{ seat.split('-')[1] }}</strong
-                >
+                <strong>Row {{ seat.split('-')[0] }} · Seat
+                  {{ seat.split('-')[1] }}</strong>
                 <span>{{
                   seatTypeLabels[getSeatType(seat, draft.seatLayout)]
-                }}</span>
-                <select
-                  class="ticket-category"
-                  :aria-label="`Ticket category for seat ${seat}`"
-                  :value="draft.categories?.[seat] ?? 'adult'"
-                  :disabled="submitting || !remainingSeconds"
-                  @change="changeCategory(seat, $event)"
-                >
-                  <option
-                    v-for="(category, key) in ticketCategories"
-                    :key="key"
-                    :value="key"
-                  >
+                  }}</span>
+                <select class="ticket-category" :aria-label="`Ticket category for seat ${seat}`"
+                  :value="draft.categories?.[seat] ?? 'adult'" :disabled="submitting || !remainingSeconds"
+                  @change="changeCategory(seat, $event)">
+                  <option v-for="(category, key) in ticketCategories" :key="key" :value="key">
                     {{ category.label }} ·
                     {{
                       formatPrice(
@@ -186,14 +166,11 @@ async function pay() {
           </ul>
           <p class="edit-note">
             Want a different view?
-            <RouterLink
-              :to="{
-                name: 'booking',
-                params: { movieId: draft.movieId },
-                query: { sessionId: draft.sessionId },
-              }"
-              >Change your seats →</RouterLink
-            >
+            <RouterLink :to="{
+              name: 'booking',
+              params: { movieId: draft.movieId },
+              query: { sessionId: draft.sessionId },
+            }">Change your seats →</RouterLink>
           </p>
         </section>
 
@@ -201,8 +178,7 @@ async function pay() {
           <p class="eyebrow">THE FINAL DETAILS</p>
           <h2 id="summary-title">Order summary</h2>
           <div class="summary-line">
-            <span>Tickets: {{ draft.seats.length }}</span
-            ><span>{{ formatPrice(totalCents) }}</span>
+            <span>Tickets: {{ draft.seats.length }}</span><span>{{ formatPrice(totalCents) }}</span>
           </div>
           <div class="total">
             <span>Total</span><strong>{{ formatPrice(totalCents) }}</strong>
@@ -216,24 +192,14 @@ async function pay() {
           </div>
           <p v-if="!remainingSeconds" class="error-message" role="alert">
             Checkout time expired.
-            <RouterLink
-              :to="{
-                name: 'booking',
-                params: { movieId: draft.movieId },
-                query: { sessionId: draft.sessionId },
-              }"
-              >Choose your seats again</RouterLink
-            >
+            <RouterLink :to="{
+              name: 'booking',
+              params: { movieId: draft.movieId },
+              query: { sessionId: draft.sessionId },
+            }">Choose your seats again</RouterLink>
           </p>
-          <button
-            class="pay-button"
-            type="button"
-            :disabled="
-              submitting || draft.seats.length === 0 || !remainingSeconds
-            "
-            :aria-busy="submitting"
-            @click="pay"
-          >
+          <button class="pay-button" type="button" :disabled="submitting || draft.seats.length === 0 || !remainingSeconds
+            " :aria-busy="submitting" @click="pay">
             {{ submitting ? 'Processing…' : 'Confirm demo payment' }}
           </button>
           <p class="confirmation-note">
@@ -263,10 +229,12 @@ async function pay() {
     radial-gradient(ellipse at 80% 0%, #39275540, transparent 55%), #0d0d0f;
   color: #f2f2f3;
 }
+
 .payment-shell {
   max-width: 1100px;
   margin: auto;
 }
+
 .topbar {
   display: flex;
   align-items: center;
@@ -275,6 +243,7 @@ async function pay() {
   padding-bottom: 28px;
   border-bottom: 1px solid #ffffff12;
 }
+
 .back-button {
   display: inline-flex;
   align-items: center;
@@ -288,16 +257,19 @@ async function pay() {
   text-decoration: none;
   transition: background 150ms;
 }
+
 .back-button:hover {
   background: #b6a0ff18;
   border-color: #b6a0ff;
 }
+
 .steps {
   display: flex;
   justify-content: center;
   gap: 44px;
   padding: 30px 0;
 }
+
 .step {
   display: inline-flex;
   align-items: center;
@@ -305,6 +277,7 @@ async function pay() {
   color: #93909f;
   font-size: 12px;
 }
+
 .step b {
   display: grid;
   place-items: center;
@@ -314,25 +287,31 @@ async function pay() {
   border-radius: 50%;
   font-size: 10px;
 }
+
 .step.active {
   color: #e5dcff;
 }
+
 .step.active b {
   color: #171320;
   background: #c4b5fd;
   border-color: #c4b5fd;
   box-shadow: 0 0 20px #b6a0ff25;
 }
+
 .step.complete {
   color: #c4b5fd;
 }
+
 .step.complete b {
   border-color: #786393;
   background: #b6a0ff12;
 }
+
 .page-heading {
   margin: 16px 0 30px;
 }
+
 .eyebrow {
   margin: 0 0 10px;
   color: #b6a0ff;
@@ -340,24 +319,28 @@ async function pay() {
   font-weight: 700;
   letter-spacing: 2px;
 }
+
 h1 {
   margin: 0;
   font-size: clamp(30px, 5vw, 48px);
   line-height: 1.15;
   letter-spacing: -1.5px;
 }
-.page-heading > p:last-child {
+
+.page-heading>p:last-child {
   margin: 14px 0 0;
   color: #aaa6b4;
   font-size: 14px;
   line-height: 1.7;
 }
+
 .payment-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   align-items: start;
   gap: 24px;
 }
+
 .booking-card,
 .summary-card {
   min-width: 0;
@@ -367,18 +350,22 @@ h1 {
   background: #17161c;
   box-shadow: 0 20px 70px #0002;
 }
+
 .booking-card {
   background: linear-gradient(135deg, #211b2c, #17161c 65%);
 }
+
 .card-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
 }
+
 .card-heading .eyebrow {
   margin: 0;
 }
+
 .badge {
   padding: 7px 12px;
   border: 1px solid #645078;
@@ -386,17 +373,20 @@ h1 {
   color: #d6c7f0;
   font-size: 11px;
 }
+
 h2 {
   margin: 22px 0 12px;
   font-size: 25px;
   overflow-wrap: anywhere;
 }
+
 .session-line {
   margin: 0;
   color: #bbb2c9;
   font-size: 13px;
   line-height: 1.8;
 }
+
 .seats-heading {
   display: flex;
   justify-content: space-between;
@@ -405,19 +395,23 @@ h2 {
   padding-top: 24px;
   border-top: 1px solid #ffffff12;
 }
+
 .seats-heading h3 {
   margin: 0;
   font-size: 15px;
 }
-.seats-heading > span {
+
+.seats-heading>span {
   color: #a69bb8;
   font-size: 12px;
 }
+
 .seat-list {
   padding: 0;
   margin: 18px 0 0;
   list-style: none;
 }
+
 .seat-list li {
   display: flex;
   align-items: center;
@@ -425,6 +419,7 @@ h2 {
   padding: 16px 0;
   border-bottom: 1px solid #ffffff0d;
 }
+
 .seat-marker {
   display: grid;
   place-items: center;
@@ -436,6 +431,7 @@ h2 {
   border-radius: 10px;
   font-weight: 700;
 }
+
 .seat-info {
   display: flex;
   flex: 1;
@@ -443,14 +439,17 @@ h2 {
   gap: 7px;
   font-size: 13px;
 }
-.seat-info > span {
+
+.seat-info>span {
   color: #a99dbb;
   font-size: 11px;
 }
+
 .seat-price {
   white-space: nowrap;
   font-size: 14px;
 }
+
 .ticket-category {
   max-width: 100%;
   margin-top: 6px;
@@ -461,22 +460,26 @@ h2 {
   color: #f2f2f3;
   font: inherit;
 }
+
 .edit-note {
   margin: 24px 0 0;
   color: #a99dbb;
   font-size: 12px;
   line-height: 1.8;
 }
+
 .edit-note a {
   display: inline-block;
   color: #d1bfff;
   margin-left: 4px;
   text-underline-offset: 4px;
 }
+
 .summary-card h2 {
   margin-top: 12px;
   font-size: 22px;
 }
+
 .summary-line {
   display: flex;
   justify-content: space-between;
@@ -485,6 +488,7 @@ h2 {
   color: #bcb3c8;
   font-size: 14px;
 }
+
 .total {
   display: flex;
   justify-content: space-between;
@@ -495,12 +499,14 @@ h2 {
   border-top: 1px solid #3a3348;
   font-size: 16px;
 }
+
 .total strong {
   color: #e0d2ff;
   font-size: 32px;
   letter-spacing: -1px;
   white-space: nowrap;
 }
+
 .demo-notice {
   display: flex;
   gap: 12px;
@@ -510,20 +516,24 @@ h2 {
   border: 1px solid #4a3c5f;
   border-radius: 12px;
 }
+
 .demo-icon {
   color: #c4b5fd;
 }
+
 .demo-notice strong {
   font-size: 12px;
   line-height: 1.6;
   color: #dcd0ee;
 }
+
 .demo-notice p {
   margin: 7px 0 0;
   color: #aaa0b8;
   font-size: 12px;
   line-height: 1.7;
 }
+
 .pay-button {
   width: 100%;
   min-height: 52px;
@@ -541,19 +551,23 @@ h2 {
     background 150ms,
     transform 150ms;
 }
+
 .pay-button:hover:not(:disabled) {
   background: #d8cdff;
   transform: translateY(-1px);
 }
+
 .pay-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
 a:focus-visible,
 button:focus-visible {
   outline: 3px solid #dfd4ff;
   outline-offset: 4px;
 }
+
 .confirmation-note {
   margin: 14px 0 0;
   text-align: center;
@@ -561,6 +575,7 @@ button:focus-visible {
   font-size: 11px;
   line-height: 1.7;
 }
+
 footer {
   margin-top: 30px;
   color: #9994a5;
@@ -568,6 +583,7 @@ footer {
   text-align: center;
   line-height: 1.8;
 }
+
 .error-message {
   margin-bottom: 24px;
   padding: 16px;
@@ -577,6 +593,7 @@ footer {
   border-radius: 12px;
   line-height: 1.6;
 }
+
 .empty-state {
   padding: 56px 24px;
   text-align: center;
@@ -584,52 +601,65 @@ footer {
   border: 1px solid #393340;
   border-radius: 20px;
 }
-.empty-state > span {
+
+.empty-state>span {
   color: #c4b5fd;
   font-size: 32px;
 }
+
 .empty-state p {
   color: #b9b3c4;
   margin-bottom: 24px;
   line-height: 1.7;
 }
+
 @media (max-width: 760px) {
   .payment-layout {
     grid-template-columns: 1fr;
   }
 }
+
 @media (max-width: 600px) {
   .payment-page {
     padding: 18px 14px 30px;
   }
+
   .steps {
     gap: 16px;
   }
+
   .step {
     gap: 6px;
     font-size: 10px;
   }
+
   .step b {
     width: 24px;
     height: 24px;
   }
+
   .back-button {
     padding: 10px 12px;
     font-size: 12px;
   }
+
   .booking-card,
   .summary-card {
     padding: 22px 18px;
   }
+
   .seat-list li {
     gap: 10px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
+
   .back-button,
   .pay-button {
     transition: none;
   }
+
   .pay-button:hover:not(:disabled) {
     transform: none;
   }

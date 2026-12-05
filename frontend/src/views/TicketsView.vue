@@ -1,29 +1,23 @@
 <script setup lang="ts">
 import qrcode from 'qrcode-generator'
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink } from 'vue-router'
+import { ApiError, cancelMyTicketOrder } from '../api'
+import { useTicketOrder } from '../composables/useTicketOrder'
 import { formatSessionDate, isUpcomingSession } from '../utils/session'
-import {
-  bookingState,
-  cancelOrder,
-  formatPrice,
-  getSeatPriceCents,
-  getSeatType,
-  ticketCategories,
-} from '../booking/state'
 
-const route = useRoute()
+const { order, loading, error, needsLogin, reload } = useTicketOrder()
 
-const order = computed(() =>
-  bookingState.value.orders.find((item) => item.id === route.params.orderId),
-)
 const confirmingCancellation = ref(false)
 const cancelling = ref(false)
 const cancellationError = ref('')
+
 const canCancel = computed(() => {
   const current = order.value
   return Boolean(
-    current?.cancellationToken && isUpcomingSession(current.date, current.time),
+    current &&
+    !current.cancelledAt &&
+    isUpcomingSession(current.date, current.time),
   )
 })
 
@@ -32,20 +26,43 @@ function dismissCancellation() {
   cancellationError.value = ''
 }
 
-watch(() => route.params.orderId, dismissCancellation)
+watch(order, dismissCancellation)
 
 async function confirmCancellation() {
   const current = order.value
-  if (!current || cancelling.value) return
+  if (!current || cancelling.value || !canCancel.value) return
 
   cancelling.value = true
   cancellationError.value = ''
+
   try {
-    await cancelOrder(current)
-  } catch (error) {
-    if (order.value?.id === current.id) {
-      cancellationError.value =
-        error instanceof Error ? error.message : 'Could not cancel the booking.'
+    await cancelMyTicketOrder(current.sessionId, current.id)
+
+    if (order.value === current) {
+      reload()
+    }
+  } catch (requestError) {
+    if (order.value !== current) return
+
+    if (requestError instanceof ApiError) {
+      switch (requestError.status) {
+        case 401:
+          cancellationError.value = 'Please sign in again.'
+          break
+        case 404:
+          cancellationError.value = 'Booking not found.'
+          break
+        case 409:
+          cancellationError.value = 'This session has already started.'
+          break
+        case 422:
+          cancellationError.value = 'A ticket has already been used.'
+          break
+        default:
+          cancellationError.value = 'Could not cancel the booking.'
+      }
+    } else {
+      cancellationError.value = 'Could not cancel the booking.'
     }
   } finally {
     cancelling.value = false
@@ -53,23 +70,25 @@ async function confirmCancellation() {
 }
 
 const tickets = computed(() => {
-  const currentOrder = order.value
-  if (!currentOrder) return []
+  const current = order.value
+  if (!current || current.cancelledAt) return []
 
-  return currentOrder.seats.map((seat, index) => {
-    const ticket = currentOrder.tickets?.[seat]
-    const reference = ticket?.code ?? `${currentOrder.id}-${index + 1}`
-    const qr = qrcode(0, 'M')
-    qr.addData(reference)
-    qr.make()
+  return current.seats.map((seat) => {
+    const code = current.tickets[seat]?.code
+    let qrImage = ''
+
+    if (code) {
+      const qr = qrcode(0, 'M')
+      qr.addData(code)
+      qr.make()
+      qrImage = qr.createDataURL(4, 16)
+    }
 
     return {
       seat,
-      reference,
-      qrImage: qr.createDataURL(4, 16),
-      legacy: !ticket?.code,
-      category: ticketCategories[ticket?.category ?? 'adult'].label,
-      priceCents: ticket?.priceCents ?? getSeatPriceCents(seat, ticket?.category, currentOrder.seatLayout),
+      reference: code ?? `${current.id}-${seat}`,
+      qrImage,
+      legacy: !code,
     }
   })
 })
@@ -82,7 +101,28 @@ function printTickets() {
 <template>
   <main class="tickets-page">
     <div class="tickets-shell">
-      <section v-if="order?.cancelledAt" class="save-panel" role="status">
+      <section v-if="loading" class="empty-state" role="status">
+        <p>Loading your tickets...</p>
+      </section>
+
+      <section v-else-if="needsLogin" class="empty-state">
+        <h1>Sign in to view your tickets</h1>
+        <RouterLink class="primary-button" to="/login">
+          Sign in
+        </RouterLink>
+      </section>
+
+      <section v-else-if="error" class="empty-state" role="alert">
+        <p>{{ error }}</p>
+        <button type="button" class="primary-button" @click="reload">
+          Try again
+        </button>
+        <RouterLink class="back-button" to="/my-tickets">
+          My tickets
+        </RouterLink>
+      </section>
+
+      <section v-else-if="order?.cancelledAt" class="save-panel" role="status">
         <div>
           <h1>Booking cancelled</h1>
           <p>
@@ -90,17 +130,13 @@ function printTickets() {
             {{ order.time }}
           </p>
         </div>
-        <RouterLink class="primary-button print-action" to="/my-tickets"
-          >My tickets</RouterLink
-        >
+        <RouterLink class="primary-button print-action" to="/my-tickets">My tickets</RouterLink>
       </section>
       <template v-else-if="order">
         <nav class="steps print-action" aria-label="Booking progress">
           <span class="step complete"><b>✓</b> Choose seats</span>
           <span class="step complete"><b>✓</b> Payment</span>
-          <span class="step active" aria-current="step"
-            ><b>03</b> Your tickets</span
-          >
+          <span class="step active" aria-current="step"><b>03</b> Your tickets</span>
         </nav>
 
         <section class="success-heading" aria-labelledby="confirmation-title">
@@ -121,16 +157,8 @@ function printTickets() {
             <span class="detail-label">Tickets</span>
             <p>{{ order.seats.length }}</p>
           </div>
-          <div>
-            <span class="detail-label">Total paid (demo)</span>
-            <p class="order-total">{{ formatPrice(order.totalCents) }}</p>
-          </div>
         </section>
-        <section
-          v-if="canCancel"
-          class="save-panel print-action"
-          aria-labelledby="cancel-title"
-        >
+        <section v-if="canCancel" class="save-panel print-action" aria-labelledby="cancel-title">
           <div>
             <h2 id="cancel-title">Cancel booking</h2>
             <p v-if="confirmingCancellation">
@@ -139,29 +167,14 @@ function printTickets() {
             <p v-if="cancellationError" role="alert">{{ cancellationError }}</p>
           </div>
           <div v-if="confirmingCancellation" class="cancellation-actions">
-            <button
-              type="button"
-              class="secondary-button"
-              :disabled="cancelling"
-              @click="dismissCancellation"
-            >
+            <button type="button" class="secondary-button" :disabled="cancelling" @click="dismissCancellation">
               Keep tickets
             </button>
-            <button
-              type="button"
-              class="secondary-button"
-              :disabled="cancelling"
-              @click="confirmCancellation"
-            >
+            <button type="button" class="secondary-button" :disabled="cancelling" @click="confirmCancellation">
               {{ cancelling ? 'Cancelling…' : 'Confirm cancellation' }}
             </button>
           </div>
-          <button
-            v-else
-            type="button"
-            class="secondary-button"
-            @click="confirmingCancellation = true"
-          >
+          <button v-else type="button" class="secondary-button" @click="confirmingCancellation = true">
             Cancel booking
           </button>
         </section>
@@ -171,20 +184,11 @@ function printTickets() {
           <span>One ticket. One great seat.</span>
         </div>
         <div class="ticket-list">
-          <article
-            v-for="(
-              { seat, reference, qrImage, category, priceCents, legacy }, index
-            ) in tickets"
-            :key="reference"
-            class="ticket"
-            :aria-label="`Ticket ${index + 1}, row ${seat.split('-')[0]}, seat ${seat.split('-')[1]}`"
-          >
+          <article v-for="({ seat, reference, qrImage, legacy }, index) in tickets" :key="reference" class="ticket"
+            :aria-label="`Ticket ${index + 1}, row ${seat.split('-')[0]}, seat ${seat.split('-')[1]}`">
             <div class="ticket-main">
               <div class="ticket-heading">
-                <span class="eyebrow">BUBLIKI CINEMA</span
-                ><span class="category-badge">{{
-                  ({ vip: 'VIP', double: 'Double', standard: 'Standard' })[getSeatType(seat, order.seatLayout)]
-                }}</span>
+                <span class="eyebrow">BUBLIKI CINEMA</span>
               </div>
               <h2>{{ order.movieTitle }}</h2>
               <p class="session-line">
@@ -195,31 +199,17 @@ function printTickets() {
                 {{ seat.split('-')[1] }}
               </p>
               <p class="ticket-reference">Ticket: {{ reference }}</p>
-              <small v-if="legacy"
-                >Legacy demo ticket · Online admission unavailable</small
-              >
+              <small v-if="legacy">Legacy demo ticket · Online admission unavailable</small>
             </div>
             <div class="ticket-stub">
               <span class="stub-label">YOUR SEAT</span>
-              <strong class="seat-number"
-                >{{ seat.split('-')[0]
-                }}<span>{{ seat.split('-')[1] }}</span></strong
-              >
+              <strong class="seat-number">{{ seat.split('-')[0]
+              }}<span>{{ seat.split('-')[1] }}</span></strong>
               <span class="stub-hall">{{ order.hallName }}</span>
-              <strong class="ticket-price"
-                >{{ category }} · {{ formatPrice(priceCents) }}</strong
-              >
-              <img
-                class="ticket-qr"
-                :src="qrImage"
-                :alt="`QR code for ticket ${index + 1}`"
-                width="120"
-                height="120"
-              />
-              <span class="ticket-count"
-                >{{ String(index + 1).padStart(2, '0') }} /
-                {{ String(order.seats.length).padStart(2, '0') }}</span
-              >
+              <img v-if="qrImage" class="ticket-qr" :src="qrImage" :alt="`QR code for ticket ${index + 1}`" width="120"
+                height="120" />
+              <span class="ticket-count">{{ String(index + 1).padStart(2, '0') }} /
+                {{ String(order.seats.length).padStart(2, '0') }}</span>
             </div>
           </article>
         </div>
@@ -234,8 +224,7 @@ function printTickets() {
           </button>
         </section>
         <p class="browser-note print-action">
-          Demo tickets are saved in this browser. Save a PDF if you want to keep
-          a copy.
+          Your tickets are linked to your account. You can also save a PDF copy.
         </p>
       </template>
 
@@ -243,14 +232,11 @@ function printTickets() {
         <span class="empty-icon" aria-hidden="true">✦</span>
         <p class="eyebrow">LET'S FIND YOUR MOVIE NIGHT</p>
         <h1>Order not found</h1>
-        <p>
-          Demo tickets are available only in the browser where you purchased
-          them.
-        </p>
+        <p>Open your booking from My tickets.</p>
         <RouterLink class="back-button" to="/">Browse movies →</RouterLink>
       </section>
       <footer class="print-action">
-        Demo booking · No real payment · Tickets saved in this browser
+        Demo booking · No real payment
       </footer>
     </div>
   </main>
@@ -264,10 +250,12 @@ function printTickets() {
     radial-gradient(ellipse at 80% 0%, #39275540, transparent 55%), #0d0d0f;
   color: #f2f2f3;
 }
+
 .tickets-shell {
   max-width: 1100px;
   margin: auto;
 }
+
 .back-button {
   display: inline-flex;
   align-items: center;
@@ -280,16 +268,19 @@ function printTickets() {
   text-decoration: none;
   transition: background 150ms;
 }
+
 .back-button:hover {
   background: #b6a0ff18;
   border-color: #b6a0ff;
 }
+
 .steps {
   display: flex;
   justify-content: center;
   gap: 44px;
   padding: 30px 0;
 }
+
 .step {
   display: inline-flex;
   align-items: center;
@@ -297,6 +288,7 @@ function printTickets() {
   color: #93909f;
   font-size: 12px;
 }
+
 .step b {
   display: grid;
   place-items: center;
@@ -306,28 +298,34 @@ function printTickets() {
   border-radius: 50%;
   font-size: 10px;
 }
+
 .step.active {
   color: #e5dcff;
 }
+
 .step.active b {
   color: #171320;
   background: #c4b5fd;
   border-color: #c4b5fd;
   box-shadow: 0 0 20px #b6a0ff25;
 }
+
 .step.complete {
   color: #c4b5fd;
 }
+
 .step.complete b {
   border-color: #786393;
   background: #b6a0ff12;
 }
+
 .success-heading {
   display: flex;
   align-items: center;
   gap: 24px;
   margin: 20px 0 32px;
 }
+
 .success-icon {
   display: grid;
   place-items: center;
@@ -340,6 +338,7 @@ function printTickets() {
   font-size: 32px;
   box-shadow: 0 0 40px #b6a0ff10;
 }
+
 .eyebrow {
   margin: 0 0 10px;
   color: #b6a0ff;
@@ -347,18 +346,21 @@ function printTickets() {
   font-weight: 700;
   letter-spacing: 2px;
 }
+
 h1 {
   margin: 0;
   font-size: clamp(30px, 5vw, 46px);
   line-height: 1.15;
   letter-spacing: -1.5px;
 }
-.success-heading div > p:last-child {
+
+.success-heading div>p:last-child {
   margin: 14px 0 0;
   color: #aaa6b4;
   font-size: 14px;
   line-height: 1.7;
 }
+
 .order-summary {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(70px, 0.6fr) minmax(130px, 1fr);
@@ -368,24 +370,29 @@ h1 {
   border: 1px solid #3a3348;
   border-radius: 16px;
 }
+
 .detail-label {
   color: #a99db8;
   font-size: 11px;
 }
+
 .order-summary p {
   margin: 10px 0 0;
   font-size: 15px;
   font-weight: 600;
 }
+
 .order-reference {
   overflow-wrap: anywhere;
   font-family: monospace;
   font-weight: 400 !important;
 }
+
 .order-summary .order-total {
   color: #e0d2ff;
   font-size: 22px;
 }
+
 .section-heading {
   display: flex;
   align-items: center;
@@ -393,18 +400,22 @@ h1 {
   gap: 16px;
   margin: 34px 0 18px;
 }
+
 .section-heading h2 {
   margin: 0;
   font-size: 20px;
 }
+
 .section-heading span {
   color: #a99db8;
   font-size: 12px;
 }
+
 .ticket-list {
   display: grid;
   gap: 20px;
 }
+
 .ticket {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 200px;
@@ -414,19 +425,23 @@ h1 {
   background: linear-gradient(110deg, #241c30, #17161c 65%);
   break-inside: avoid;
 }
+
 .ticket-main {
   min-width: 0;
   padding: 28px;
 }
+
 .ticket-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
+
 .ticket-heading .eyebrow {
   margin: 0;
 }
+
 .category-badge {
   padding: 6px 12px;
   border: 1px solid #645078;
@@ -434,32 +449,38 @@ h1 {
   color: #dac7f9;
   font-size: 11px;
 }
+
 .ticket h2 {
   margin: 22px 0 14px;
   font-size: clamp(22px, 3vw, 29px);
   overflow-wrap: anywhere;
 }
+
 .session-line {
   margin: 0 0 12px;
   color: #ddd3eb;
   font-size: 15px;
 }
+
 .seat-line {
   color: #c1b5ce;
   font-size: 14px;
   line-height: 1.7;
 }
+
 .ticket-reference {
   margin: 24px 0 10px;
   color: #a99db8;
   font: 11px/1.7 monospace;
   overflow-wrap: anywhere;
 }
+
 .ticket small {
   color: #ac9dbc;
   font-size: 10px;
   line-height: 1.7;
 }
+
 .ticket-stub {
   display: flex;
   align-items: center;
@@ -470,38 +491,46 @@ h1 {
   border-left: 2px dashed #5b486e;
   background: #b6a0ff08;
 }
+
 .stub-label {
   color: #b6a0ff;
   font-size: 9px;
   letter-spacing: 3px;
 }
+
 .seat-number {
   color: #d7c6ff;
   font-size: 48px;
   line-height: 1;
   letter-spacing: -3px;
 }
+
 .seat-number span {
   margin-left: 7px;
   color: #f3edf9;
 }
+
 .stub-hall {
   color: #c0b2d1;
   font-size: 12px;
 }
+
 .ticket-price {
   font-size: 13px;
 }
+
 .ticket-qr {
   display: block;
   justify-self: center;
   image-rendering: pixelated;
 }
+
 .ticket-count {
   color: #a99db8;
   font: 11px monospace;
   letter-spacing: 3px;
 }
+
 .save-panel {
   display: flex;
   align-items: center;
@@ -513,6 +542,7 @@ h1 {
   border-radius: 16px;
   background: #17151c;
 }
+
 .save-panel h2 {
   margin: 0 0 10px;
   font-size: 18px;
@@ -538,12 +568,14 @@ h1 {
   opacity: 0.6;
   cursor: wait;
 }
+
 .save-panel p {
   margin: 0;
   color: #aaa0b8;
   font-size: 13px;
   line-height: 1.7;
 }
+
 .primary-button {
   flex-shrink: 0;
   min-height: 50px;
@@ -560,15 +592,18 @@ h1 {
     background 150ms,
     transform 150ms;
 }
+
 .primary-button:hover {
   background: #d8cdff;
   transform: translateY(-1px);
 }
+
 a:focus-visible,
 button:focus-visible {
   outline: 3px solid #dfd4ff;
   outline-offset: 4px;
 }
+
 .browser-note,
 footer {
   color: #9990a6;
@@ -576,12 +611,15 @@ footer {
   text-align: center;
   line-height: 1.8;
 }
+
 .browser-note {
   margin: 20px 0 0;
 }
+
 footer {
   margin-top: 30px;
 }
+
 .empty-state {
   margin-top: 40px;
   padding: 56px 24px;
@@ -590,70 +628,87 @@ footer {
   border: 1px solid #393340;
   border-radius: 20px;
 }
+
 .empty-icon {
   display: block;
   margin-bottom: 20px;
   color: #c4b5fd;
   font-size: 32px;
 }
-.empty-state > p:not(.eyebrow) {
+
+.empty-state>p:not(.eyebrow) {
   color: #b9b3c4;
   margin: 20px 0 24px;
   line-height: 1.7;
 }
+
 @media (max-width: 600px) {
   .tickets-page {
     padding: 18px 14px 30px;
   }
+
   .steps {
     gap: 16px;
   }
+
   .step {
     gap: 6px;
     font-size: 10px;
   }
+
   .step b {
     width: 24px;
     height: 24px;
   }
+
   .back-button {
     padding: 10px 12px;
     font-size: 12px;
   }
+
   .success-heading {
     align-items: flex-start;
     gap: 14px;
   }
+
   .success-icon {
     flex-basis: 40px;
     height: 40px;
     border-radius: 13px;
     font-size: 22px;
   }
+
   .success-heading h1 {
     font-size: 29px;
   }
+
   .success-heading .eyebrow {
     font-size: 8px;
     letter-spacing: 1.5px;
   }
+
   .order-summary {
     grid-template-columns: 1fr 1fr;
     gap: 20px;
     padding: 22px;
   }
-  .order-summary > div:first-child {
+
+  .order-summary>div:first-child {
     grid-column: 1 / -1;
   }
+
   .section-heading span {
     font-size: 10px;
   }
+
   .ticket {
     grid-template-columns: minmax(0, 1fr);
   }
+
   .ticket-main {
     padding: 22px;
   }
+
   .ticket-stub {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -662,64 +717,80 @@ footer {
     border-left: 0;
     border-top: 2px dashed #5b486e;
   }
+
   .seat-number {
     grid-column: 1;
     grid-row: 2 / 4;
     font-size: 38px;
   }
+
   .stub-hall,
   .ticket-price,
   .ticket-count {
     grid-column: 2;
     text-align: right;
   }
+
   .stub-hall {
     grid-row: 1;
   }
+
   .ticket-qr {
     grid-column: 1 / -1;
   }
+
   .save-panel {
     flex-direction: column;
     align-items: stretch;
     padding: 22px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
+
   .back-button,
   .primary-button {
     transition: none;
   }
+
   .primary-button:hover {
     transform: none;
   }
 }
+
 @media print {
   .print-action {
     display: none !important;
   }
+
   .tickets-page {
     padding: 0;
     min-height: auto;
     background: white;
     color: #111;
   }
+
   .success-heading {
     margin: 0 0 20px;
   }
-  .success-heading div > p:last-child {
+
+  .success-heading div>p:last-child {
     color: #333;
   }
+
   .success-icon {
     display: none;
   }
+
   h1 {
     font-size: 26px;
   }
+
   .order-summary {
     margin-bottom: 24px;
     padding: 16px;
   }
+
   .ticket,
   .order-summary,
   .ticket-stub {
@@ -727,24 +798,30 @@ footer {
     border-color: #777;
     box-shadow: none;
   }
+
   .ticket {
     grid-template-columns: minmax(0, 1fr) 150px;
     border-radius: 8px;
   }
+
   .ticket-main {
     padding: 20px;
   }
+
   .ticket-stub {
     display: flex;
     border-top: 0;
     border-left: 2px dashed #777;
   }
+
   .tickets-page :is(p, span, strong, small, .eyebrow, .category-badge) {
     color: #222;
   }
+
   .ticket h2 {
     font-size: 23px;
   }
+
   .seat-number {
     font-size: 38px;
   }
@@ -753,6 +830,7 @@ footer {
 
 <style>
 @media print {
+
   html,
   body {
     background: white !important;
