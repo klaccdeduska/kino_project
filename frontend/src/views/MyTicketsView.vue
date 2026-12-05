@@ -1,13 +1,45 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { bookingState, formatPrice } from '../booking/state'
+import { ApiError, getMyTickets, type UserTicketOrder } from '../api'
+import { currentUser } from '../stores/auth'
 import { formatSessionDate, isUpcomingSession } from '../utils/session'
 
-const orders = computed(() =>
-  [...bookingState.value.orders].sort((left, right) =>
-    `${right.date}T${right.time}`.localeCompare(`${left.date}T${left.time}`),
-  ),
+const orders = ref<UserTicketOrder[]>([])
+const loading = ref(true)
+const error = ref('')
+const needsLogin = ref(false)
+const reloadKey = ref(0)
+
+watch(
+  [() => currentUser.value?.id, reloadKey],
+  async (_value, _previous, onCleanup) => {
+    let stale = false
+    onCleanup(() => {
+      stale = true
+    })
+
+    orders.value = []
+    loading.value = true
+    error.value = ''
+    needsLogin.value = false
+
+    try {
+      const result = await getMyTickets()
+      if (!stale) orders.value = result
+    } catch (requestError) {
+      if (stale) return
+
+      if (requestError instanceof ApiError && requestError.status === 401) {
+        needsLogin.value = true
+      } else {
+        error.value = 'Could not load your tickets. Please try again.'
+      }
+    } finally {
+      if (!stale) loading.value = false
+    }
+  },
+  { immediate: true },
 )
 
 const upcoming = computed(() =>
@@ -28,7 +60,25 @@ const past = computed(() =>
         <p>All of your purchased tickets in one place.</p>
       </div>
 
-      <section v-if="orders.length === 0" class="empty-state">
+      <section v-if="loading" class="empty-state" role="status">
+        <p>Loading your tickets...</p>
+      </section>
+
+      <section v-else-if="needsLogin" class="empty-state">
+        <h2>Sign in to view your tickets</h2>
+        <RouterLink to="/login" class="primary-button">
+          Sign in
+        </RouterLink>
+      </section>
+
+      <section v-else-if="error" class="empty-state" role="alert">
+        <p>{{ error }}</p>
+        <button type="button" class="primary-button" @click="reloadKey++">
+          Try again
+        </button>
+      </section>
+
+      <section v-else-if="orders.length === 0" class="empty-state">
         <span aria-hidden="true">🎟</span>
         <h2>No tickets yet</h2>
         <p>Choose a movie and session to get your first ticket.</p>
@@ -45,30 +95,23 @@ const past = computed(() =>
           <p v-if="upcoming.length === 0" class="none">No upcoming tickets.</p>
 
           <div v-else class="orders-grid">
-            <article
-              v-for="order in upcoming"
-              :key="order.id"
-              class="order-card"
-            >
+            <article v-for="order in upcoming" :key="`${order.sessionId}:${order.id}`" class="order-card">
               <div class="order-top">
                 <span class="status">{{
                   order.cancelledAt ? 'Cancelled' : 'Upcoming'
-                }}</span>
-                <strong v-if="!order.cancelledAt">{{
-                  formatPrice(order.totalCents)
-                }}</strong>
+                  }}</span>
               </div>
 
               <h3>{{ order.movieTitle }}</h3>
               <p>{{ formatSessionDate(order.date) }} · {{ order.time }}</p>
               <p>{{ order.hallName }} · {{ order.seats.join(', ') }}</p>
 
-              <RouterLink
-                class="ticket-link"
-                :to="{ name: 'tickets', params: { orderId: order.id } }"
-              >
-                {{ order.cancelledAt ? 'View booking' : 'View tickets' }} →
-              </RouterLink>
+              <RouterLink class="ticket-link" :to="{
+                name: 'tickets',
+                params: { orderId: order.id },
+                query: { sessionId: order.sessionId },
+              }">
+                {{ order.cancelledAt ? 'View booking' : 'View tickets' }} → </RouterLink>
             </article>
           </div>
         </section>
@@ -82,30 +125,23 @@ const past = computed(() =>
           <p v-if="past.length === 0" class="none">No past tickets.</p>
 
           <div v-else class="orders-grid">
-            <article
-              v-for="order in past"
-              :key="order.id"
-              class="order-card past"
-            >
+            <article v-for="order in past" :key="`${order.sessionId}:${order.id}`" class="order-card past">
               <div class="order-top">
                 <span class="status">{{
                   order.cancelledAt ? 'Cancelled' : 'Visited'
-                }}</span>
-                <strong v-if="!order.cancelledAt">{{
-                  formatPrice(order.totalCents)
-                }}</strong>
+                  }}</span>
               </div>
 
               <h3>{{ order.movieTitle }}</h3>
               <p>{{ formatSessionDate(order.date) }} · {{ order.time }}</p>
               <p>{{ order.hallName }} · {{ order.seats.join(', ') }}</p>
 
-              <RouterLink
-                class="ticket-link"
-                :to="{ name: 'tickets', params: { orderId: order.id } }"
-              >
-                {{ order.cancelledAt ? 'View booking' : 'View tickets' }} →
-              </RouterLink>
+              <RouterLink class="ticket-link" :to="{
+                name: 'tickets',
+                params: { orderId: order.id },
+                query: { sessionId: order.sessionId },
+              }">
+                {{ order.cancelledAt ? 'View booking' : 'View tickets' }} → </RouterLink>
             </article>
           </div>
         </section>
@@ -145,7 +181,7 @@ h1 {
   font-size: clamp(32px, 5vw, 48px);
 }
 
-.page-heading > p:last-child {
+.page-heading>p:last-child {
   color: #aaa6b4;
 }
 
@@ -161,7 +197,7 @@ h1 {
   text-align: center;
 }
 
-.empty-state > span {
+.empty-state>span {
   font-size: 38px;
 }
 

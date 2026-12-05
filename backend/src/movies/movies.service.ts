@@ -99,6 +99,21 @@ interface AdmissionRow extends RowDataPacket {
   admissionClosed: number;
 }
 
+interface UserTicketRow extends RowDataPacket {
+  orderId: string;
+  sessionId: number;
+  movieId: number;
+  movieTitle: string;
+  hallId: number;
+  hallName: string;
+  date: string;
+  time: string;
+  purchasedAt: Date;
+  cancelledAt: Date | null;
+  seat: string | null;
+  ticketCode: string | null;
+}
+
 interface BookingOrderRow extends RowDataPacket {
   userId: number | null;
   cancellationTokenHash: string;
@@ -217,7 +232,86 @@ export class MoviesService {
     return [...cinemas.values()];
   }
 
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService) { }
+
+  async findUserOrders(userId: number) {
+    const [rows] = await this.database.pool.execute<UserTicketRow[]>(
+      `
+      SELECT
+        o.order_id AS orderId,
+        o.session_id AS sessionId,
+        s.movie_id AS movieId,
+        m.title AS movieTitle,
+        s.hall_id AS hallId,
+        h.name AS hallName,
+        DATE_FORMAT(s.starts_at, '%Y-%m-%d') AS date,
+        DATE_FORMAT(s.starts_at, '%H:%i') AS time,
+        o.created_at AS purchasedAt,
+        o.cancelled_at AS cancelledAt,
+        b.seat,
+        b.ticket_code AS ticketCode
+      FROM booking_orders AS o
+      JOIN sessions AS s ON s.id = o.session_id
+      JOIN movies AS m ON m.id = s.movie_id
+      JOIN halls AS h ON h.id = s.hall_id
+      LEFT JOIN booked_seats AS b
+        ON b.session_id = o.session_id
+        AND b.order_id = o.order_id
+      WHERE o.user_id = ?
+      ORDER BY s.starts_at DESC, o.order_id, b.seat
+    `,
+      [userId],
+    );
+
+    const orders = new Map<
+      string,
+      {
+        id: string;
+        sessionId: number;
+        movieId: number;
+        movieTitle: string;
+        hallId: number;
+        hallName: string;
+        date: string;
+        time: string;
+        purchasedAt: Date;
+        cancelledAt: Date | null;
+        seats: string[];
+        tickets: Record<string, { code: string | null }>;
+      }
+    >();
+
+    for (const row of rows) {
+      const key = `${row.sessionId}:${row.orderId}`;
+      let order = orders.get(key);
+
+      if (!order) {
+        order = {
+          id: row.orderId,
+          sessionId: row.sessionId,
+          movieId: row.movieId,
+          movieTitle: row.movieTitle,
+          hallId: row.hallId,
+          hallName: row.hallName,
+          date: row.date,
+          time: row.time,
+          purchasedAt: row.purchasedAt,
+          cancelledAt: row.cancelledAt,
+          seats: [],
+          tickets: {},
+        };
+
+        orders.set(key, order);
+      }
+
+      if (row.seat !== null) {
+        order.seats.push(row.seat);
+        order.tickets[row.seat] = { code: row.ticketCode };
+      }
+    }
+
+    return Array.from(orders.values());
+  }
 
   async findAll() {
     const [rows] = await this.database.pool.query<MovieRow[]>(`

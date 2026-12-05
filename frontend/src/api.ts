@@ -245,3 +245,50 @@ export async function cancelBookedSeats(
     { cancellationToken },
   )
 }
+
+export interface UserTicketOrder {
+  id: string
+  sessionId: number
+  movieId: number
+  movieTitle: string
+  hallId: number
+  hallName: string
+  date: string
+  time: string
+  purchasedAt: string
+  cancelledAt: string | null
+  seats: string[]
+  tickets: Record<string, { code: string | null }>
+}
+
+export async function getMyTickets(): Promise<UserTicketOrder[]> {
+  const response = await fetch('/api/tickets/my', {
+    credentials: 'include',
+    cache: 'no-store',
+  })
+
+  if (!response.ok) {
+    throw new ApiError(response.status)
+  }
+
+  return response.json()
+}
+
+export async function getMyTicketOrder(
+  sessionId: string,
+  orderId: string,
+): Promise<UserTicketOrder> {
+  const response = await fetch(
+    `/api/tickets/my/${encodeURIComponent(sessionId)}/${encodeURIComponent(orderId)}`,
+    {
+      credentials: 'include',
+      cache: 'no-store',
+    },
+  )
+
+  if (!response.ok) {
+    throw new ApiError(response.status)
+  }
+
+  return response.json()
+}

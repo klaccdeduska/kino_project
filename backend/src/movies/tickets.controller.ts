@@ -1,9 +1,53 @@
-import { Body, Controller, Headers, HttpCode, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Post,
+  Req,
+  NotFoundException,
+  Param,
+  ParseIntPipe,
+} from '@nestjs/common';
+import type { Request } from 'express';
 import { MoviesService } from './movies.service';
+import { AuthService } from '../auth/auth.service';
+
+
 
 @Controller('api/tickets')
 export class TicketsController {
-  constructor(private readonly movies: MoviesService) {}
+  constructor(
+    private readonly movies: MoviesService,
+    private readonly auth: AuthService,
+  ) { }
+
+  @Get('my')
+  async findMyTickets(@Req() request: Request) {
+    const user = await this.auth.me(request);
+    return this.movies.findUserOrders(user.id);
+  }
+
+  @Get('my/:sessionId/:orderId')
+  async findMyOrder(
+    @Req() request: Request,
+    @Param('sessionId', ParseIntPipe) sessionId: number,
+    @Param('orderId') orderId: string,
+  ) {
+    const user = await this.auth.me(request);
+    const orders = await this.movies.findUserOrders(user.id);
+
+    const order = orders.find(
+      (item) => item.sessionId === sessionId && item.id === orderId,
+    );
+
+    if (!order) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    return order;
+  }
 
   @Post('admit')
   @HttpCode(200)
