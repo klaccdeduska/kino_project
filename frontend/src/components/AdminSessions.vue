@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   ApiError, createAdminSession, getAdminHalls, getAdminSessions, getMovies, removeAdminSession,
@@ -13,6 +13,11 @@ const { t } = useI18n()
 const movies = ref<Movie[]>([])
 const halls = ref<AdminHall[]>([])
 const hallId = ref<number | ''>('')
+const dateInput = ref<HTMLInputElement | null>(null)
+const draftDate = ref('')
+const draftTime = ref('')
+const draftLanguage = ref('English')
+const draftSubtitles = ref('')
 const requestedFormat = ref('2D')
 const hallRequires3d = computed(() => Boolean(halls.value.find((hall) => hall.id === hallId.value)?.supports3d))
 const filter = ref('')
@@ -133,6 +138,20 @@ function create(event: Event) {
     format: hallRequires3d.value ? '3D' : requestedFormat.value,
   }), 1)
 }
+
+async function copyScreening(session: AdminSession) {
+  hallId.value = halls.value.some(hall => hall.id === session.hallId) ? session.hallId : ''
+  draftDate.value = ''
+  draftTime.value = session.time
+  draftLanguage.value = session.language
+  draftSubtitles.value = session.subtitles ?? ''
+  requestedFormat.value = session.format
+  confirming.value = null
+  notice.value = 'admin.schedule.copied'
+  error.value = ''
+  await nextTick()
+  dateInput.value?.focus()
+}
 </script>
 
 <template>
@@ -171,19 +190,19 @@ function create(event: Event) {
           </label>
           <label>
             {{ t('admin.schedule.date') }}
-            <input name="date" type="date" required />
+            <input ref="dateInput" v-model="draftDate" name="date" type="date" required />
           </label>
           <label>
             {{ t('admin.schedule.time') }}
-            <input name="time" type="time" required />
+            <input v-model="draftTime" name="time" type="time" required />
           </label>
           <label>
             {{ t('admin.schedule.language') }}
-            <input name="language" value="English" required maxlength="50" />
+            <input v-model="draftLanguage" name="language" required maxlength="50" />
           </label>
           <label>
             {{ t('admin.schedule.subtitles') }}
-            <input name="subtitles" maxlength="100" />
+            <input v-model="draftSubtitles" name="subtitles" maxlength="100" />
           </label>
           <label>
             {{ t('admin.schedule.format') }}
@@ -234,8 +253,12 @@ function create(event: Event) {
               · {{ t('admin.schedule.subtitleDetails', { subtitles: session.subtitles }) }}
             </template></span>
           </div>
+          <div class="screening-actions">
+          <button type="button" class="secondary" :disabled="busy" @click="copyScreening(session)">
+            {{ t('admin.schedule.copy') }}
+          </button>
           <span v-if="session.hasBookings">{{ t('admin.schedule.hasBookings') }}</span>
-          <div v-else-if="confirming === session.id" class="screening-actions">
+          <template v-else-if="confirming === session.id">
             <button type="button" class="danger" :disabled="busy"
               @click="changeSchedule(() => removeAdminSession(session.id), -1)">
               {{ t('admin.schedule.confirmDelete') }}
@@ -243,9 +266,10 @@ function create(event: Event) {
             <button type="button" class="secondary" :disabled="busy" @click="confirming = null">
               {{ t('admin.schedule.cancel') }}
             </button>
-          </div>
+          </template>
           <button v-else type="button" class="secondary" :disabled="busy"
             @click="confirming = session.id">{{ t('admin.schedule.remove') }}</button>
+          </div>
         </li>
         </ul>
       </template>
