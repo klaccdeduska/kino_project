@@ -140,7 +140,10 @@ const filteredMovies = computed(() => {
     const matchesSearch =
       movie.title.toLowerCase().includes(query) ||
       movie.genre.toLowerCase().includes(query) ||
-      movie.description.toLowerCase().includes(query)
+      translateGenres(movie.genre).toLowerCase().includes(query) ||
+      movie.description.toLowerCase().includes(query) ||
+      movie.director.toLowerCase().includes(query) ||
+      movie.duration.toString().includes(query)
 
     const matchesCategory =
       selectedGenres.value.length === 0 ||
@@ -206,15 +209,14 @@ async function loadMovies() {
   <main id="featured">
     <h1 class="visually-hidden">BUBLIKI Cinema</h1>
     <section v-if="featuredMovie" class="featured-movie" :aria-label="t('featured.title')"
-:aria-roledescription="t('featured.carousel')"
-      :style="{ '--slide-direction': featuredDirection }">
+      :aria-roledescription="t('featured.carousel')" :style="{ '--slide-direction': featuredDirection }">
       <Transition name="featured-motion" @after-enter="featuredMoving = false"
         @enter-cancelled="featuredMoving = false">
         <div :key="featuredMovie.id" class="featured-slide" role="group" :aria-roledescription="t('featured.slide')"
-:aria-label="t('featured.position', {
-  current: featuredIndex + 1,
-  total: featuredMovies.length,
-})">
+          :aria-label="t('featured.position', {
+            current: featuredIndex + 1,
+            total: featuredMovies.length,
+          })">
           <img v-if="getMovieBackdrop(featuredMovie)" class="featured-background"
             :src="getMovieBackdrop(featuredMovie) ?? undefined"
             :style="{ objectPosition: getMovieBackdropPosition(featuredMovie) }" alt="" fetchpriority="high" />
@@ -223,7 +225,7 @@ async function loadMovies() {
             <h2 id="featured-title">{{ featuredMovie.title }}</h2>
             <p class="featured-meta">
               {{ translateGenres(featuredMovie.genre) }} ·
-{{ t('featured.duration', { count: featuredMovie.duration }) }}
+              {{ t('featured.duration', { count: featuredMovie.duration }) }}
             </p>
             <div class="featured-badges">
               <span>{{ featuredMovie.ageRating }}</span>
@@ -255,7 +257,8 @@ async function loadMovies() {
         </button>
         <div class="featured-dots" role="group" :aria-label="t('featured.choose')">
           <button v-for="(movie, index) in featuredMovies" :key="movie.id" type="button" class="featured-dot"
-            :aria-label="t('featured.show', { title: movie.title })" :aria-pressed="featuredIndex === index" @click="goToFeatured(index)">
+            :aria-label="t('featured.show', { title: movie.title })" :aria-pressed="featuredIndex === index"
+            @click="goToFeatured(index)">
             <span></span>
           </button>
         </div>
@@ -267,8 +270,8 @@ async function loadMovies() {
     </section>
     <section v-if="topMovies.length > 0" class="top-movies" aria-labelledby="top-movies-title">
       <div class="top-movies-heading">
-        <h2 id="top-movies-title">Top movies</h2>
-        <span>Our picks</span>
+        <h2 id="top-movies-title">{{ t('catalog.topMovies') }}</h2>
+        <span>{{ t('catalog.ourPicks') }}</span>
         <div class="top-movies-controls" role="group" aria-label="Browse top movies">
           <button type="button" aria-label="Previous top movie" aria-controls="top-movies-track"
             @click="scrollTopMovies(-1)">
@@ -308,35 +311,38 @@ async function loadMovies() {
 
             <p class="top-movie-director">{{ movie.director }}</p>
             <p>{{ translateGenres(movie.genre) }} ·
-{{ t('featured.duration', { count: movie.duration }) }}</p>
+              {{ t('featured.duration', { count: movie.duration }) }}</p>
           </div>
         </article>
       </div>
     </section>
     <section class="catalog-heading" aria-labelledby="movies">
       <div>
-        <p class="catalog-eyebrow">FIND YOUR NEXT FILM</p>
-        <h2 id="movies" tabindex="-1">Explore the cinema</h2>
+        <p class="catalog-eyebrow">{{ t('catalog.eyebrow') }}</p>
+        <h2 id="movies" tabindex="-1">{{ t('catalog.title') }}</h2>
       </div>
-      <div class="catalog-switch" role="group" aria-label="Movie availability">
+      <div class="catalog-switch" role="group" :aria-label="t('catalog.availability')">
         <button type="button" :aria-pressed="catalogMode === 'all'" @click="catalogMode = 'all'">
-          All movies <span>{{ movies.length }}</span>
+          {{ t('catalog.allMovies') }}
+          <span>{{ movies.length }}</span>
         </button>
+
         <button type="button" :aria-pressed="catalogMode === 'now'" @click="catalogMode = 'now'">
           <i class="now-dot" aria-hidden="true"></i>
-          Now showing <span>{{ nowShowingCount }}</span>
+          {{ t('catalog.nowShowing') }}
+          <span>{{ nowShowingCount }}</span>
         </button>
       </div>
     </section>
 
     <div class="movie-search">
-      <label for="movie-search">Search movies:</label>
-      <input id="movie-search" v-model="search" type="search" placeholder="Movie title or genre" />
+      <label for="movie-search">{{ t('catalog.search') }}</label>
+      <input id="movie-search" v-model="search" type="search" :placeholder="t('catalog.searchPlaceholder')" />
     </div>
-    <div v-if="!loading && !error" class="genre-filters" role="group" aria-label="Filter by genres">
+    <div v-if="!loading && !error" class="genre-filters" role="group" :aria-label="t('catalog.filterGenres')">
       <button type="button" class="genre-button" :aria-pressed="selectedGenres.length === 0"
         @click="selectedGenres = []">
-        All genres
+        {{ t('catalog.allGenres') }}
       </button>
 
       <button v-for="genre in genres" :key="genre" type="button" class="genre-button"

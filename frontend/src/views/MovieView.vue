@@ -6,6 +6,7 @@ import MovieShowtimes from '../components/MovieShowtimes.vue'
 import movieBanners from '../data/movieBanners.json'
 import { legacyMovieTitle, movieBackdrop, movieStills, movieSynopsis, movieTrailer } from '../data/moviePresentation'
 import { useI18n } from 'vue-i18n'
+import { translateGenres } from '../data/genreTranslations'
 
 const { t } = useI18n()
 const props = defineProps<{ movieId: string }>()
@@ -167,16 +168,18 @@ watch(
             <h1 id="movie-title">{{ movie.title }}</h1>
             <dl class="movie-meta">
               <div>
-                <dt>Genre</dt>
-                <dd>{{ movie.genre }}</dd>
+                <dt>{{ t('moviePage.genre') }}</dt>
+                <dd>{{ translateGenres(movie.genre) }}</dd>
               </div>
+
               <div>
-                <dt>Director</dt>
+                <dt>{{ t('moviePage.director') }}</dt>
                 <dd>{{ movie.director }}</dd>
               </div>
+
               <div>
-                <dt>Runtime</dt>
-                <dd>{{ movie.duration }} min</dd>
+                <dt>{{ t('moviePage.runtime') }}</dt>
+                <dd>{{ t('featured.duration', { count: movie.duration }) }}</dd>
               </div>
             </dl>
             <p class="movie-description">{{ synopsis }}</p>

@@ -4,6 +4,19 @@ export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    catalog: {
+      availability: 'Movie availability',
+      allMovies: 'All movies',
+      nowShowing: 'Now showing',
+      topMovies: 'Top movies',
+      ourPicks: 'Our picks',
+      eyebrow: 'Find your next film',
+      title: 'Explore the cinema',
+      search: 'Search movies:',
+      searchPlaceholder: 'Movie title or genre',
+      allGenres: 'All genres',
+      filterGenres: 'Filter by genres',
+    },
     featured: {
       label: 'Featured movie',
       viewMovie: 'View movie',
@@ -52,6 +65,9 @@ const messages = {
       navigation: 'Movie page',
       allMovies: 'All movies',
       showtimes: 'Showtimes',
+      genre: 'Genre',
+      director: 'Director',
+      runtime: 'Runtime',
     },
     cinemaDirectory: {
       title: 'Our cinemas', halls: 'Cinema halls', back: 'All cinemas',
@@ -178,6 +194,19 @@ const messages = {
     },
   },
   et: {
+    catalog: {
+      availability: 'Filmide saadavus',
+      allMovies: 'Kõik filmid',
+      nowShowing: 'Praegu kinos',
+      topMovies: 'Parimad filmid',
+      ourPicks: 'Meie valik',
+      eyebrow: 'Leia oma järgmine film',
+      title: 'Avasta kinomaailma',
+      search: 'Otsi filme:',
+      searchPlaceholder: 'Filmi pealkiri või žanr',
+      allGenres: 'Kõik žanrid',
+      filterGenres: 'Filtreeri žanri järgi',
+    },
     featured: {
       label: 'Esiletõstetud film',
       viewMovie: 'Vaata filmi',
@@ -227,6 +256,9 @@ const messages = {
       navigation: 'Filmi lehekülg',
       allMovies: 'Kõik filmid',
       showtimes: 'Seansid',
+      genre: 'Žanr',
+      director: 'Režissöör',
+      runtime: 'Kestus',
     },
     cinemaDirectory: {
       title: 'Meie kinod', halls: 'Kinosaalid', back: 'Kõik kinod',
@@ -354,6 +386,19 @@ const messages = {
     },
   },
   ru: {
+    catalog: {
+      availability: 'Наличие сеансов',
+      allMovies: 'Все фильмы',
+      nowShowing: 'Сейчас в кино',
+      topMovies: 'Лучшие фильмы',
+      ourPicks: 'Наш выбор',
+      eyebrow: 'Найдите свой следующий фильм',
+      title: 'Откройте мир кино',
+      search: 'Поиск фильмов:',
+      searchPlaceholder: 'Название фильма или жанр',
+      allGenres: 'Все жанры',
+      filterGenres: 'Фильтр по жанрам',
+    },
     featured: {
       label: 'В центре внимания',
       viewMovie: 'О фильме',
@@ -403,6 +448,9 @@ const messages = {
       navigation: 'Страница фильма',
       allMovies: 'Все фильмы',
       showtimes: 'Сеансы',
+      genre: 'Жанр',
+      director: 'Режиссёр',
+      runtime: 'Продолжительность',
     },
     cinemaDirectory: {
       title: 'Наши кинотеатры', halls: 'Кинозалы', back: 'Все кинотеатры',
