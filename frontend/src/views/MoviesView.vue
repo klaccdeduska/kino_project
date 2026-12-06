@@ -4,6 +4,11 @@ import { onBeforeRouteLeave, RouterLink, useRoute } from 'vue-router'
 import { catalogueRevision, getMovies, type CatalogMovie as Movie } from '../api'
 import { movieBackdrop, movieTeaser } from '../data/moviePresentation'
 import CinemaDirectory from '../components/CinemaDirectory.vue'
+import { useI18n } from 'vue-i18n'
+import { translateGenre, translateGenres } from '../data/genreTranslations'
+
+const { t } = useI18n()
+
 let loadedRevision = catalogueRevision
 onMounted(() => {
   void loadMovies()
@@ -200,38 +205,25 @@ async function loadMovies() {
 <template>
   <main id="featured">
     <h1 class="visually-hidden">BUBLIKI Cinema</h1>
-    <section
-      v-if="featuredMovie"
-      class="featured-movie"
-      aria-label="Featured movies"
-      aria-roledescription="carousel"
-      :style="{ '--slide-direction': featuredDirection }"
-    >
-      <Transition
-        name="featured-motion"
-        @after-enter="featuredMoving = false"
-        @enter-cancelled="featuredMoving = false"
-      >
-        <div
-          :key="featuredMovie.id"
-          class="featured-slide"
-          role="group"
-          aria-roledescription="slide"
-          :aria-label="`${featuredIndex + 1} of ${featuredMovies.length}`"
-        >
-          <img
-            v-if="getMovieBackdrop(featuredMovie)"
-            class="featured-background"
+    <section v-if="featuredMovie" class="featured-movie" :aria-label="t('featured.title')"
+:aria-roledescription="t('featured.carousel')"
+      :style="{ '--slide-direction': featuredDirection }">
+      <Transition name="featured-motion" @after-enter="featuredMoving = false"
+        @enter-cancelled="featuredMoving = false">
+        <div :key="featuredMovie.id" class="featured-slide" role="group" :aria-roledescription="t('featured.slide')"
+:aria-label="t('featured.position', {
+  current: featuredIndex + 1,
+  total: featuredMovies.length,
+})">
+          <img v-if="getMovieBackdrop(featuredMovie)" class="featured-background"
             :src="getMovieBackdrop(featuredMovie) ?? undefined"
-            :style="{ objectPosition: getMovieBackdropPosition(featuredMovie) }"
-            alt=""
-            fetchpriority="high"
-          />
+            :style="{ objectPosition: getMovieBackdropPosition(featuredMovie) }" alt="" fetchpriority="high" />
           <div class="featured-copy">
-            <span class="featured-label">Featured movie</span>
+            <span class="featured-label">{{ t('featured.label') }}</span>
             <h2 id="featured-title">{{ featuredMovie.title }}</h2>
             <p class="featured-meta">
-              {{ featuredMovie.genre }} · {{ featuredMovie.duration }} min
+              {{ translateGenres(featuredMovie.genre) }} ·
+{{ t('featured.duration', { count: featuredMovie.duration }) }}
             </p>
             <div class="featured-badges">
               <span>{{ featuredMovie.ageRating }}</span>
@@ -241,63 +233,29 @@ async function loadMovies() {
               {{ movieTeaser(featuredMovie) }}
             </p>
           </div>
-          <RouterLink
-            class="featured-action"
-            :to="{ name: 'movie', params: { movieId: featuredMovie.id } }"
-          >
-            View movie
+          <RouterLink class="featured-action" :to="{ name: 'movie', params: { movieId: featuredMovie.id } }">
+            {{ t('featured.viewMovie') }}
             <span aria-hidden="true">→</span>
           </RouterLink>
         </div>
       </Transition>
 
       <template v-if="featuredMovies.length > 1">
-        <button
-          type="button"
-          class="featured-arrow featured-arrow--previous"
-          aria-label="Previous featured movie"
-          @click="changeFeatured(-1)"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            aria-hidden="true"
-          >
+        <button type="button" class="featured-arrow featured-arrow--previous" :aria-label="t('featured.previous')"
+          @click="changeFeatured(-1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path d="m15 6-6 6 6 6" />
           </svg>
         </button>
-        <button
-          type="button"
-          class="featured-arrow featured-arrow--next"
-          aria-label="Next featured movie"
-          @click="changeFeatured(1)"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            aria-hidden="true"
-          >
+        <button type="button" class="featured-arrow featured-arrow--next" :aria-label="t('featured.next')"
+          @click="changeFeatured(1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path d="m9 6 6 6-6 6" />
           </svg>
         </button>
-        <div
-          class="featured-dots"
-          role="group"
-          aria-label="Choose featured movie"
-        >
-          <button
-            v-for="(movie, index) in featuredMovies"
-            :key="movie.id"
-            type="button"
-            class="featured-dot"
-            :aria-label="`Show ${movie.title}`"
-            :aria-pressed="featuredIndex === index"
-            @click="goToFeatured(index)"
-          >
+        <div class="featured-dots" role="group" :aria-label="t('featured.choose')">
+          <button v-for="(movie, index) in featuredMovies" :key="movie.id" type="button" class="featured-dot"
+            :aria-label="t('featured.show', { title: movie.title })" :aria-pressed="featuredIndex === index" @click="goToFeatured(index)">
             <span></span>
           </button>
         </div>
@@ -307,75 +265,33 @@ async function loadMovies() {
         {{ featuredMovie.title }}
       </p>
     </section>
-    <section
-      v-if="topMovies.length > 0"
-      class="top-movies"
-      aria-labelledby="top-movies-title"
-    >
+    <section v-if="topMovies.length > 0" class="top-movies" aria-labelledby="top-movies-title">
       <div class="top-movies-heading">
         <h2 id="top-movies-title">Top movies</h2>
         <span>Our picks</span>
-        <div
-          class="top-movies-controls"
-          role="group"
-          aria-label="Browse top movies"
-        >
-          <button
-            type="button"
-            aria-label="Previous top movie"
-            aria-controls="top-movies-track"
-            @click="scrollTopMovies(-1)"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
+        <div class="top-movies-controls" role="group" aria-label="Browse top movies">
+          <button type="button" aria-label="Previous top movie" aria-controls="top-movies-track"
+            @click="scrollTopMovies(-1)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="m15 6-6 6 6 6" />
             </svg>
           </button>
-          <button
-            type="button"
-            aria-label="Next top movie"
-            aria-controls="top-movies-track"
-            @click="scrollTopMovies(1)"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
+          <button type="button" aria-label="Next top movie" aria-controls="top-movies-track"
+            @click="scrollTopMovies(1)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="m9 6 6 6-6 6" />
             </svg>
           </button>
         </div>
       </div>
 
-      <div
-        id="top-movies-track"
-        ref="topMoviesTrack"
-        class="top-movies-track"
-        tabindex="0"
-        role="region"
-        aria-label="Top movies"
-      >
-        <article
-          v-for="movie in topMovies"
-          :key="movie.id"
-          class="top-movie-card"
-        >
+      <div id="top-movies-track" ref="topMoviesTrack" class="top-movies-track" tabindex="0" role="region"
+        aria-label="Top movies">
+        <article v-for="movie in topMovies" :key="movie.id" class="top-movie-card">
           <div class="top-movie-image">
-            <img
-              v-if="getMovieBackdrop(movie)"
-              :src="getMovieBackdrop(movie) ?? undefined"
-              :style="{ objectPosition: getMovieBackdropPosition(movie) }"
-              :alt="movie.title + ' scene'"
-              loading="lazy"
-            />
+            <img v-if="getMovieBackdrop(movie)" :src="getMovieBackdrop(movie) ?? undefined"
+              :style="{ objectPosition: getMovieBackdropPosition(movie) }" :alt="movie.title + ' scene'"
+              loading="lazy" />
             <span v-else class="top-movie-placeholder">No poster</span>
 
             <span class="top-movie-rating">
@@ -385,16 +301,14 @@ async function loadMovies() {
 
           <div class="top-movie-info">
             <h3>
-              <RouterLink
-                class="top-movie-title"
-                :to="{ name: 'movie', params: { movieId: movie.id } }"
-              >
+              <RouterLink class="top-movie-title" :to="{ name: 'movie', params: { movieId: movie.id } }">
                 {{ movie.title }}
               </RouterLink>
             </h3>
 
             <p class="top-movie-director">{{ movie.director }}</p>
-            <p>{{ movie.genre }}</p>
+            <p>{{ translateGenres(movie.genre) }} ·
+{{ t('featured.duration', { count: movie.duration }) }}</p>
           </div>
         </article>
       </div>
@@ -405,18 +319,10 @@ async function loadMovies() {
         <h2 id="movies" tabindex="-1">Explore the cinema</h2>
       </div>
       <div class="catalog-switch" role="group" aria-label="Movie availability">
-        <button
-          type="button"
-          :aria-pressed="catalogMode === 'all'"
-          @click="catalogMode = 'all'"
-        >
+        <button type="button" :aria-pressed="catalogMode === 'all'" @click="catalogMode = 'all'">
           All movies <span>{{ movies.length }}</span>
         </button>
-        <button
-          type="button"
-          :aria-pressed="catalogMode === 'now'"
-          @click="catalogMode = 'now'"
-        >
+        <button type="button" :aria-pressed="catalogMode === 'now'" @click="catalogMode = 'now'">
           <i class="now-dot" aria-hidden="true"></i>
           Now showing <span>{{ nowShowingCount }}</span>
         </button>
@@ -425,37 +331,17 @@ async function loadMovies() {
 
     <div class="movie-search">
       <label for="movie-search">Search movies:</label>
-      <input
-        id="movie-search"
-        v-model="search"
-        type="search"
-        placeholder="Movie title or genre"
-      />
+      <input id="movie-search" v-model="search" type="search" placeholder="Movie title or genre" />
     </div>
-    <div
-      v-if="!loading && !error"
-      class="genre-filters"
-      role="group"
-      aria-label="Filter by genres"
-    >
-      <button
-        type="button"
-        class="genre-button"
-        :aria-pressed="selectedGenres.length === 0"
-        @click="selectedGenres = []"
-      >
+    <div v-if="!loading && !error" class="genre-filters" role="group" aria-label="Filter by genres">
+      <button type="button" class="genre-button" :aria-pressed="selectedGenres.length === 0"
+        @click="selectedGenres = []">
         All genres
       </button>
 
-      <button
-        v-for="genre in genres"
-        :key="genre"
-        type="button"
-        class="genre-button"
-        :aria-pressed="selectedGenres.includes(genre)"
-        @click="toggleGenre(genre)"
-      >
-        {{ genre }}
+      <button v-for="genre in genres" :key="genre" type="button" class="genre-button"
+        :aria-pressed="selectedGenres.includes(genre)" @click="toggleGenre(genre)">
+        {{ translateGenre(genre) }}
       </button>
     </div>
 
@@ -465,11 +351,7 @@ async function loadMovies() {
       {{ error }}
     </p>
 
-    <p
-      v-else-if="filteredMovies.length === 0"
-      class="catalog-empty"
-      role="status"
-    >
+    <p v-else-if="filteredMovies.length === 0" class="catalog-empty" role="status">
       {{
         catalogMode === 'now'
           ? 'No upcoming screenings match your selection. Try other genres, clear the search, or choose All movies.'
@@ -478,88 +360,39 @@ async function loadMovies() {
     </p>
 
     <div v-else class="movies-carousel">
-      <button
-        class="carousel-arrow"
-        type="button"
-        aria-label="Previous movies"
-        aria-controls="movies-track"
-        :disabled="moviePages.length <= 1"
-        @click="scrollMovies(-1)"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
+      <button class="carousel-arrow" type="button" aria-label="Previous movies" aria-controls="movies-track"
+        :disabled="moviePages.length <= 1" @click="scrollMovies(-1)">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
           <path d="m15 6-6 6 6 6" />
         </svg>
       </button>
 
-      <div
-        id="movies-track"
-        :key="JSON.stringify([search, selectedGenres, catalogMode])"
-        ref="moviesTrack"
-        class="movies-grid"
-        tabindex="0"
-        role="region"
-        aria-label="Movie catalogue"
-      >
-        <div
-          v-for="(page, pageIndex) in moviePages"
-          :key="pageIndex"
-          class="movies-page"
-        >
-          <article
-            v-for="movie in page"
-            :key="movie.id"
-            class="movie-card"
-          >
-            <img
-              v-if="movie.poster"
-              :src="movie.poster"
-              :alt="movie.title + ' poster'"
-              class="movie-poster"
-            />
+      <div id="movies-track" :key="JSON.stringify([search, selectedGenres, catalogMode])" ref="moviesTrack"
+        class="movies-grid" tabindex="0" role="region" aria-label="Movie catalogue">
+        <div v-for="(page, pageIndex) in moviePages" :key="pageIndex" class="movies-page">
+          <article v-for="movie in page" :key="movie.id" class="movie-card">
+            <img v-if="movie.poster" :src="movie.poster" :alt="movie.title + ' poster'" class="movie-poster" />
 
             <div v-else class="movie-poster poster-placeholder">No poster</div>
 
             <h3>
-              <RouterLink
-                class="movie-card-link"
-                :to="{ name: 'movie', params: { movieId: movie.id } }"
-              >
+              <RouterLink class="movie-card-link" :to="{ name: 'movie', params: { movieId: movie.id } }">
                 {{ movie.title }}
               </RouterLink>
             </h3>
             <p class="movie-director">{{ movie.director }}</p>
-            <p>{{ movie.genre }} · {{ movie.duration }} min</p>
+            <p>{{ translateGenres(movie.genre) }} · {{ t('featured.duration', { count: movie.duration }) }}</p>
             <p>{{ movie.releaseYear }} · {{ movie.ageRating }}</p>
 
           </article>
         </div>
       </div>
 
-      <button
-        class="carousel-arrow"
-        type="button"
-        aria-label="Next movies"
-        aria-controls="movies-track"
-        :disabled="moviePages.length <= 1"
-        @click="scrollMovies(1)"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
+      <button class="carousel-arrow" type="button" aria-label="Next movies" aria-controls="movies-track"
+        :disabled="moviePages.length <= 1" @click="scrollMovies(1)">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
           <path d="m9 6 6 6-6 6" />
         </svg>
       </button>
@@ -749,12 +582,10 @@ async function loadMovies() {
   }
 
   .featured-slide::before {
-    background: linear-gradient(
-      0deg,
-      #100d16fa 0%,
-      #100d16db 65%,
-      #100d1680 100%
-    );
+    background: linear-gradient(0deg,
+        #100d16fa 0%,
+        #100d16db 65%,
+        #100d1680 100%);
   }
 
   .featured-background {
@@ -879,6 +710,7 @@ async function loadMovies() {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .featured-motion-enter-active,
   .featured-motion-leave-active {
     transition: none;
@@ -1312,7 +1144,9 @@ a {
   text-decoration: none;
 }
 
-.movie-card-link:hover { color: #c4b5fd; }
+.movie-card-link:hover {
+  color: #c4b5fd;
+}
 
 .movie-card-link::after,
 .top-movie-title::after {

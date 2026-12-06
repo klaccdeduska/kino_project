@@ -5,7 +5,9 @@ import { ApiError, getMovie, type Movie } from '../api'
 import MovieShowtimes from '../components/MovieShowtimes.vue'
 import movieBanners from '../data/movieBanners.json'
 import { legacyMovieTitle, movieBackdrop, movieStills, movieSynopsis, movieTrailer } from '../data/moviePresentation'
+import { useI18n } from 'vue-i18n'
 
+const { t } = useI18n()
 const props = defineProps<{ movieId: string }>()
 const movie = ref<Movie | null>(null)
 const synopsis = computed(() => movie.value ? movieSynopsis(movie.value) : '')
@@ -124,20 +126,28 @@ watch(
   <main class="movie-page">
     <div v-if="banner" class="movie-banner">
       <img class="movie-banner-ambient" :src="banner.src" alt="" aria-hidden="true" />
-      <img class="movie-banner-art" :src="banner.src" :width="banner.width ?? 1920" :height="banner.height ?? 640" alt="" />
+      <img class="movie-banner-art" :src="banner.src" :width="banner.width ?? 1920" :height="banner.height ?? 640"
+        alt="" />
     </div>
 
     <div class="movie-container">
-      <nav class="movie-navigation" aria-label="Movie page">
-        <RouterLink :to="{ name: 'movies' }">← All movies</RouterLink>
-        <a v-if="movie" href="#sessions" @click="jumpToShowtimes">Showtimes <span aria-hidden="true">↓</span></a>
+      <nav class="movie-navigation" :aria-label="t('moviePage.navigation')">
+        <RouterLink :to="{ name: 'movies' }">
+          ← {{ t('moviePage.allMovies') }}
+        </RouterLink>
+
+        <a v-if="movie" href="#sessions" @click="jumpToShowtimes">
+          {{ t('moviePage.showtimes') }}
+          <span aria-hidden="true">↓</span>
+        </a>
       </nav>
 
       <p v-if="status === 'loading'" role="status">Loading movie…</p>
       <h1 v-else-if="status === 'missing'">Movie not found</h1>
       <p v-else-if="status === 'error'" role="alert">Could not load the movie. Refresh to try again.</p>
       <template v-else-if="movie">
-        <section class="movie-overview" :class="{ 'has-media': media || movie.poster || trailerUrl }" aria-labelledby="movie-title">
+        <section class="movie-overview" :class="{ 'has-media': media || movie.poster || trailerUrl }"
+          aria-labelledby="movie-title">
           <div v-if="media || movie.poster || trailerUrl" class="movie-media">
             <button v-if="trailerUrl" type="button" class="movie-trailer" @click="showMedia('trailer')">
               <img v-if="backdrop || movie.poster" :src="backdrop?.src ?? movie.poster ?? undefined" alt="" />
@@ -146,13 +156,8 @@ watch(
             </button>
             <img v-else-if="movie.poster" class="movie-poster" :src="movie.poster" :alt="`${movie.title} poster`" />
             <div v-if="media?.frames.length" class="movie-frames" role="group" aria-label="Film stills">
-              <button
-                v-for="(frame, index) in media.frames"
-                :key="frame.src"
-                type="button"
-                :aria-label="`Enlarge film still ${index + 1}`"
-                @click="showMedia(index)"
-              >
+              <button v-for="(frame, index) in media.frames" :key="frame.src" type="button"
+                :aria-label="`Enlarge film still ${index + 1}`" @click="showMedia(index)">
                 <img :src="frame.src" alt="" loading="lazy" width="1280" height="720" />
               </button>
             </div>
@@ -161,31 +166,36 @@ watch(
             <p class="movie-year">{{ movie.releaseYear }} <span>{{ movie.ageRating }}</span></p>
             <h1 id="movie-title">{{ movie.title }}</h1>
             <dl class="movie-meta">
-              <div><dt>Genre</dt><dd>{{ movie.genre }}</dd></div>
-              <div><dt>Director</dt><dd>{{ movie.director }}</dd></div>
-              <div><dt>Runtime</dt><dd>{{ movie.duration }} min</dd></div>
+              <div>
+                <dt>Genre</dt>
+                <dd>{{ movie.genre }}</dd>
+              </div>
+              <div>
+                <dt>Director</dt>
+                <dd>{{ movie.director }}</dd>
+              </div>
+              <div>
+                <dt>Runtime</dt>
+                <dd>{{ movie.duration }} min</dd>
+              </div>
             </dl>
             <p class="movie-description">{{ synopsis }}</p>
           </div>
         </section>
         <MovieShowtimes :movie-id="movie.id" :duration="movie.duration" />
-        <dialog ref="mediaDialog" class="media-dialog" aria-labelledby="media-title"
-          @close="openMedia = null" @keydown="handleGalleryKeys"
-          @pointerdown="rememberPointer" @pointerup="closeFromBackdrop">
+        <dialog ref="mediaDialog" class="media-dialog" aria-labelledby="media-title" @close="openMedia = null"
+          @keydown="handleGalleryKeys" @pointerdown="rememberPointer" @pointerup="closeFromBackdrop">
           <header>
-            <h2 id="media-title">{{ openMedia === 'trailer' ? `Trailer · ${movie.title}` : `Picture ${pictureNumber}` }}</h2>
+            <h2 id="media-title">{{ openMedia === 'trailer' ? `Trailer · ${movie.title}` : `Picture ${pictureNumber}` }}
+            </h2>
             <form method="dialog"><button type="submit" autofocus aria-label="Close">✕</button></form>
           </header>
           <template v-if="openMedia === 'trailer' && trailerUrl">
             <div v-if="trailerEmbed" class="trailer-player" :aria-busy="trailerLoading">
-              <iframe
-                :src="trailerEmbed"
-                :title="`${movie.title} trailer`"
+              <iframe :src="trailerEmbed" :title="`${movie.title} trailer`"
                 referrerpolicy="strict-origin-when-cross-origin"
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowfullscreen
-                @load="trailerLoading = false"
-              ></iframe>
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
+                @load="trailerLoading = false"></iframe>
             </div>
             <p v-if="trailerLoading" class="trailer-loading" role="status">Loading trailer…</p>
             <a class="trailer-source trailer-external" :href="trailerUrl" target="_blank" rel="noopener noreferrer">
@@ -195,7 +205,8 @@ watch(
           <template v-else-if="currentFrame">
             <img :src="currentFrame.src" :alt="`Picture ${pictureNumber} from ${movie.title}`" />
             <div v-if="media" class="gallery-footer">
-              <a class="trailer-source" :href="media.sourcePage" target="_blank" rel="noopener noreferrer">Image source ↗</a>
+              <a class="trailer-source" :href="media.sourcePage" target="_blank" rel="noopener noreferrer">Image source
+                ↗</a>
               <div v-if="media.frames.length > 1" class="gallery-controls" role="group" aria-label="Gallery navigation">
                 <button type="button" aria-label="Previous picture" @click="movePicture(-1)">‹</button>
                 <span aria-live="polite">{{ pictureNumber }} / {{ media.frames.length }}</span>
@@ -256,7 +267,9 @@ watch(
 }
 
 @media (max-width: 640px) {
-  .movie-banner { height: 56.25vw; }
+  .movie-banner {
+    height: 56.25vw;
+  }
 }
 
 .movie-container {
@@ -285,7 +298,11 @@ watch(
   border-radius: 8px;
 }
 
-.trailer-loading { margin: 12px 0 0; color: #c8c0d4; }
+.trailer-loading {
+  margin: 12px 0 0;
+  color: #c8c0d4;
+}
+
 .trailer-external {
   padding: 8px 12px;
   border: 1px solid #615472;
@@ -341,7 +358,10 @@ watch(
   cursor: pointer;
 }
 
-.movie-trailer { aspect-ratio: 16 / 9; }
+.movie-trailer {
+  aspect-ratio: 16 / 9;
+}
+
 .movie-trailer img,
 .movie-frames img {
   display: block;
@@ -349,7 +369,11 @@ watch(
   height: 100%;
   object-fit: cover;
 }
-.movie-trailer img { filter: brightness(.72); }
+
+.movie-trailer img {
+  filter: brightness(.72);
+}
+
 .trailer-play {
   position: absolute;
   inset: 50% auto auto 50%;
@@ -362,7 +386,11 @@ watch(
   border-radius: 50%;
   background: #17131ddd;
 }
-.movie-trailer:hover .trailer-play { background: #533b70; }
+
+.movie-trailer:hover .trailer-play {
+  background: #533b70;
+}
+
 .trailer-label {
   position: absolute;
   bottom: 12px;
@@ -372,13 +400,22 @@ watch(
   background: #17131ddd;
   font-weight: 700;
 }
+
 .movie-frames {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
-.movie-frames button { aspect-ratio: 16 / 9; }
-.movie-frames button:hover, .movie-trailer:hover { border-color: #c4b5fd; }
+
+.movie-frames button {
+  aspect-ratio: 16 / 9;
+}
+
+.movie-frames button:hover,
+.movie-trailer:hover {
+  border-color: #c4b5fd;
+}
+
 .media-dialog {
   width: min(960px, calc(100% - 24px));
   max-height: calc(100% - 24px);
@@ -388,7 +425,11 @@ watch(
   background: #19141f;
   color: #f2f2f3;
 }
-.media-dialog::backdrop { background: #0d0a11df; }
+
+.media-dialog::backdrop {
+  background: #0d0a11df;
+}
+
 .media-dialog header {
   display: flex;
   align-items: center;
@@ -396,7 +437,12 @@ watch(
   gap: 12px;
   margin-bottom: 12px;
 }
-.media-dialog h2 { margin: 0; font-size: clamp(16px, 3vw, 22px); }
+
+.media-dialog h2 {
+  margin: 0;
+  font-size: clamp(16px, 3vw, 22px);
+}
+
 .media-dialog header button,
 .gallery-controls button {
   width: 40px;
@@ -407,26 +453,41 @@ watch(
   color: inherit;
   cursor: pointer;
 }
-.gallery-footer, .gallery-controls {
+
+.gallery-footer,
+.gallery-controls {
   display: flex;
   align-items: center;
   gap: 12px;
 }
+
 .gallery-footer {
   flex-wrap: wrap;
   justify-content: space-between;
   margin-top: 12px;
 }
-.gallery-footer .trailer-source { margin-top: 0; }
-.gallery-controls button { font-size: 24px; }
-.gallery-controls button:hover { background: #46325c; }
-.media-dialog iframe, .media-dialog > img {
+
+.gallery-footer .trailer-source {
+  margin-top: 0;
+}
+
+.gallery-controls button {
+  font-size: 24px;
+}
+
+.gallery-controls button:hover {
+  background: #46325c;
+}
+
+.media-dialog iframe,
+.media-dialog>img {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
   border: 0;
   border-radius: 8px;
 }
+
 .trailer-source {
   display: inline-block;
   margin-top: 12px;
@@ -488,7 +549,12 @@ watch(
 }
 
 @media (max-width: 640px) {
-  .movie-overview.has-media { grid-template-columns: minmax(0, 1fr); }
-  .movie-copy { grid-row: 1; }
+  .movie-overview.has-media {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .movie-copy {
+    grid-row: 1;
+  }
 }
 </style>

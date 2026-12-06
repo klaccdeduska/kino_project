@@ -4,6 +4,9 @@ import { RouterLink } from 'vue-router'
 import { ApiError, getMyTickets, type UserTicketOrder } from '../api'
 import { currentUser } from '../stores/auth'
 import { formatSessionDate, isUpcomingSession } from '../utils/session'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const orders = ref<UserTicketOrder[]>([])
 const loading = ref(true)
@@ -33,7 +36,7 @@ watch(
       if (requestError instanceof ApiError && requestError.status === 401) {
         needsLogin.value = true
       } else {
-        error.value = 'Could not load your tickets. Please try again.'
+        error.value = 'myTickets.loadError'
       }
     } finally {
       if (!stale) loading.value = false
@@ -55,51 +58,53 @@ const past = computed(() =>
   <main class="my-tickets-page">
     <div class="shell">
       <div class="page-heading">
-        <p class="eyebrow">YOUR ACCOUNT</p>
-        <h1>My tickets</h1>
-        <p>All of your purchased tickets in one place.</p>
+        <p class="eyebrow">{{ t('myTickets.account') }}</p>
+        <h1>{{ t('myTickets.title') }}</h1>
+        <p>{{ t('myTickets.description') }}</p>
       </div>
 
       <section v-if="loading" class="empty-state" role="status">
-        <p>Loading your tickets...</p>
+        <p>{{ t('myTickets.loading') }}</p>
       </section>
 
       <section v-else-if="needsLogin" class="empty-state">
-        <h2>Sign in to view your tickets</h2>
+        <h2>{{ t('myTickets.signInRequired') }}</h2>
         <RouterLink to="/login" class="primary-button">
-          Sign in
+          {{ t('myTickets.signIn') }}
         </RouterLink>
       </section>
 
       <section v-else-if="error" class="empty-state" role="alert">
-        <p>{{ error }}</p>
+        <p>{{ t(error) }}</p>
         <button type="button" class="primary-button" @click="reloadKey++">
-          Try again
+          {{ t('myTickets.retry') }}
         </button>
       </section>
 
       <section v-else-if="orders.length === 0" class="empty-state">
         <span aria-hidden="true">🎟</span>
-        <h2>No tickets yet</h2>
-        <p>Choose a movie and session to get your first ticket.</p>
-        <RouterLink to="/" class="primary-button"> Browse movies </RouterLink>
+        <h2>{{ t('myTickets.emptyTitle') }}</h2>
+        <p>{{ t('myTickets.emptyDescription') }}</p>
+        <RouterLink to="/" class="primary-button"> {{ t('myTickets.browseMovies') }} </RouterLink>
       </section>
 
       <template v-else>
         <section class="ticket-section" aria-labelledby="upcoming-title">
           <div class="section-heading">
-            <h2 id="upcoming-title">Upcoming</h2>
-            <span>{{ upcoming.length }} orders</span>
+            <h2 id="upcoming-title">{{ t('myTickets.upcoming') }}</h2>
+            <span>{{ t('myTickets.orderCount', { count: upcoming.length }) }}</span>
           </div>
 
-          <p v-if="upcoming.length === 0" class="none">No upcoming tickets.</p>
+          <p v-if="upcoming.length === 0" class="none">
+            {{ t('myTickets.noUpcoming') }}
+          </p>
 
           <div v-else class="orders-grid">
             <article v-for="order in upcoming" :key="`${order.sessionId}:${order.id}`" class="order-card">
               <div class="order-top">
-                <span class="status">{{
-                  order.cancelledAt ? 'Cancelled' : 'Upcoming'
-                  }}</span>
+                <span class="status">
+                  {{ t(order.cancelledAt ? 'myTickets.cancelled' : 'myTickets.upcoming') }}
+                </span>
               </div>
 
               <h3>{{ order.movieTitle }}</h3>
@@ -111,25 +116,27 @@ const past = computed(() =>
                 params: { orderId: order.id },
                 query: { sessionId: order.sessionId },
               }">
-                {{ order.cancelledAt ? 'View booking' : 'View tickets' }} → </RouterLink>
+                {{ t(order.cancelledAt ? 'myTickets.viewBooking' : 'myTickets.viewTickets') }} → </RouterLink>
             </article>
           </div>
         </section>
 
         <section class="ticket-section" aria-labelledby="past-title">
           <div class="section-heading">
-            <h2 id="past-title">Past visits</h2>
-            <span>{{ past.length }} orders</span>
+            <h2 id="past-title">{{ t('myTickets.past') }}</h2>
+            <span>{{ t('myTickets.orderCount', { count: past.length }) }}</span>
           </div>
 
-          <p v-if="past.length === 0" class="none">No past tickets.</p>
+          <p v-if="past.length === 0" class="none">
+            {{ t('myTickets.noPast') }}
+          </p>
 
           <div v-else class="orders-grid">
             <article v-for="order in past" :key="`${order.sessionId}:${order.id}`" class="order-card past">
               <div class="order-top">
-                <span class="status">{{
-                  order.cancelledAt ? 'Cancelled' : 'Visited'
-                  }}</span>
+                <span class="status">
+                  {{ t(order.cancelledAt ? 'myTickets.cancelled' : 'myTickets.pastStatus') }}
+                </span>
               </div>
 
               <h3>{{ order.movieTitle }}</h3>
@@ -141,7 +148,7 @@ const past = computed(() =>
                 params: { orderId: order.id },
                 query: { sessionId: order.sessionId },
               }">
-                {{ order.cancelledAt ? 'View booking' : 'View tickets' }} → </RouterLink>
+                {{ t(order.cancelledAt ? 'myTickets.viewBooking' : 'myTickets.viewTickets') }} → </RouterLink>
             </article>
           </div>
         </section>

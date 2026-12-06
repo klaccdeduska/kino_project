@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { currentUser } from '../stores/auth'
+import { useI18n } from 'vue-i18n'
+import { setLocale } from '../i18n'
 
 const name = ref('')
 const email = ref('')
@@ -8,6 +10,7 @@ const dateOfBirth = ref('')
 const language = ref<'et' | 'ru' | 'en'>('et')
 const message = ref('')
 const error = ref('')
+const { t } = useI18n()
 
 watch(
   currentUser,
@@ -25,54 +28,64 @@ async function saveProfile() {
   error.value = ''
   message.value = ''
 
-  const response = await fetch('/api/auth/profile', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify({
-      name: name.value,
-      dateOfBirth: dateOfBirth.value,
-      language: language.value,
-    }),
-  })
+  try {
+    const response = await fetch('/api/auth/profile', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        name: name.value,
+        dateOfBirth: dateOfBirth.value,
+        language: language.value,
+      }),
+    })
 
-  const result = await response.json()
+    if (!response.ok) {
+      error.value =
+        response.status === 401
+          ? 'profile.signInRequired'
+          : response.status === 400
+            ? 'profile.invalidData'
+            : 'profile.saveError'
+      return
+    }
 
-  if (!response.ok) {
-    error.value = result.message ?? 'Could not save profile'
-    return
+    const result = await response.json()
+
+    Object.assign(currentUser.value ?? {}, result)
+    setLocale(result.language)
+    message.value = 'profile.saved'
+  } catch {
+    error.value = 'profile.saveError'
   }
-
-  Object.assign(currentUser.value ?? {}, result)
-  message.value = 'Profile saved'
 }
 </script>
 
 <template>
   <main class="account-page">
-    <h1>My profile</h1>
+    <h1>{{ t('profile.title') }}</h1>
 
-    <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="message" role="status">{{ message }}</p>
+    <p v-if="error" role="alert">{{ t(error) }}</p>
+    <p v-if="message" role="status">{{ t(message) }}</p>
 
     <form @submit.prevent="saveProfile">
-      <label
-        >Name
+      <label>
+        {{ t('profile.name') }}
         <input v-model="name" maxlength="100" />
       </label>
 
-      <label
-        >Email
+      <label>
+        {{ t('profile.email') }}
         <input :value="email" type="email" disabled />
       </label>
 
-      <label
-        >Date of birth
+      <label>
+        {{ t('profile.dateOfBirth') }}
         <input v-model="dateOfBirth" type="date" />
       </label>
 
-      <label
-        >Language
+      <label>
+        {{ t('profile.language') }}
         <select v-model="language">
           <option value="et">Eesti</option>
           <option value="ru">Русский</option>
@@ -80,7 +93,7 @@ async function saveProfile() {
         </select>
       </label>
 
-      <button type="submit">Save profile</button>
+      <button type="submit">{{ t('profile.save') }}</button>
     </form>
   </main>
 </template>

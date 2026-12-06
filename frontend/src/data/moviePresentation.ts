@@ -3,6 +3,9 @@ import featuredDescriptions from './featuredDescriptions.json'
 import movieBackdrops from './movieBackdrops.json'
 import movieMedia from './movieMedia.json'
 import movieSynopses from './movieSynopses.json'
+import { i18n } from '../i18n'
+import { movieSynopsisTranslations } from './movieSynopsisTranslations'
+import { movieTeaserTranslations } from './movieTeaserTranslations'
 
 const backdrops: Record<string, { src: string; position: string }> = movieBackdrops
 const teasers: Record<string, string> = featuredDescriptions
@@ -27,11 +30,37 @@ export function movieBackdrop(movie: Movie) {
 }
 
 export function movieTeaser(movie: Movie) {
-  return movie.shortDescription ?? teasers[legacyMovieTitle(movie)] ?? movie.description
+  const locale = i18n.global.locale.value
+  const translations = movieTeaserTranslations[legacyMovieTitle(movie)]
+
+  if (locale === 'et' && translations) {
+    return translations.et
+  }
+
+  if (locale === 'ru' && translations) {
+    return translations.ru
+  }
+
+  return movie.shortDescription
+    ?? teasers[legacyMovieTitle(movie)]
+    ?? movie.description
 }
 
 export function movieSynopsis(movie: Movie) {
-  return movie.shortDescription ? movie.description : (synopses[legacyMovieTitle(movie)] ?? movie.description)
+  const locale = i18n.global.locale.value
+  const translations = movieSynopsisTranslations[legacyMovieTitle(movie)]
+
+  if (locale === 'et' && translations) {
+    return translations.et
+  }
+
+  if (locale === 'ru' && translations) {
+    return translations.ru
+  }
+
+  return movie.shortDescription
+    ? movie.description
+    : (synopses[legacyMovieTitle(movie)] ?? movie.description)
 }
 
 export function movieStills(movie: Movie) {
