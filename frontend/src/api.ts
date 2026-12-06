@@ -139,6 +139,10 @@ export const getAdminHalls = () => get<AdminHall[]>('/admin/sessions/halls')
 export const getAdminSessions = (movieId: number) =>
   get<AdminSession[]>('/admin/sessions?movieId=' + movieId)
 
+export type AdminSessionTableRow = AdminSession & { movieTitle: string; upcoming: boolean }
+export const getAdminSessionTable = (page: number) =>
+  get<{ rows: AdminSessionTableRow[]; hasNext: boolean }>('/admin/sessions/table?page=' + page)
+
 export async function createAdminSession(draft: AdminSessionDraft) {
   const response = await fetch('/api/admin/sessions', {
     method: 'POST',

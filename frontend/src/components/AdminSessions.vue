@@ -6,6 +6,7 @@ import {
   type AdminHall, type AdminSession, type Movie,
 } from '../api'
 import { formatCinemaLocation, formatSessionDate } from '../utils/session'
+import AdminSessionTable from './AdminSessionTable.vue'
 
 const props = defineProps<{ moviesVersion: number }>()
 const emit = defineEmits<{ changed: [delta: number] }>()
@@ -23,6 +24,8 @@ const hallRequires3d = computed(() => Boolean(halls.value.find((hall) => hall.id
 const filter = ref('')
 const movieId = ref<number | ''>('')
 const sessions = ref<AdminSession[]>([])
+const showTable = ref(false)
+const tableRevision = ref(0)
 const screeningDate = ref('')
 const screeningHall = ref<number | ''>('')
 const confirming = ref<number | null>(null)
@@ -110,6 +113,7 @@ async function changeSchedule(action: () => Promise<void>, delta: 1 | -1) {
   confirming.value = null
   try {
     await action()
+    tableRevision.value++
     emit('changed', delta)
     notice.value = delta === 1 ? 'admin.schedule.created' : 'admin.schedule.deleted'
   } catch (failure) {
@@ -157,6 +161,13 @@ async function copyScreening(session: AdminSession) {
 <template>
   <section class="schedule-panel" aria-labelledby="schedule-panel-title">
     <h2 id="schedule-panel-title">{{ t('admin.schedule.title') }}</h2>
+    <button type="button" class="secondary table-toggle" :aria-expanded="showTable"
+      aria-controls="admin-sessions-table" @click="showTable = !showTable">
+      {{ t(showTable ? 'admin.table.hide' : 'admin.table.sessions') }}
+    </button>
+    <div v-if="showTable" id="admin-sessions-table">
+      <AdminSessionTable :revision="tableRevision" />
+    </div>
     <div class="schedule-grid">
       <label>
         {{ t('admin.catalogue.search') }}
@@ -278,6 +289,10 @@ async function copyScreening(session: AdminSession) {
 </template>
 
 <style scoped>
+.table-toggle {
+  margin-bottom: 16px;
+}
+
 .schedule-panel {
   margin-top: 24px;
   padding: clamp(16px, 4vw, 24px);

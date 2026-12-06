@@ -73,6 +73,33 @@ export class AdminSessionsController {
     return rows.map(session => ({ ...session, hasBookings: Boolean(session.hasBookings) }));
   }
 
+  @Get('table')
+  @Header('Cache-Control', 'no-store')
+  async table(@Query('page') value?: string) {
+    const page = positiveId(value === undefined || /^\d+$/.test(value) ? Number(value ?? 1) : NaN, 'page');
+    const limit = 50;
+    const [rows] = await this.database.pool.execute<(SessionRow & {
+      movieTitle: string; hasBookings: number; upcoming: number;
+    })[]>(`
+      SELECT s.*, m.title AS movieTitle, ${hasBookingHistory} AS hasBookings,
+             original.starts_at > NOW() AS upcoming
+      FROM (${selectSessions()}) s
+      JOIN movies m ON m.id = s.movieId
+      JOIN sessions original ON original.id = s.id
+      WHERE m.title NOT LIKE '[LOAD]%'
+      ORDER BY upcoming DESC,
+        CASE WHEN original.starts_at > NOW() THEN original.starts_at END ASC,
+        original.starts_at DESC, s.id
+      LIMIT ? OFFSET ?
+    `, [limit + 1, (page - 1) * limit]);
+    return {
+      rows: rows.slice(0, limit).map(row => ({
+        ...row, hasBookings: Boolean(row.hasBookings), upcoming: Boolean(row.upcoming),
+      })),
+      hasNext: rows.length > limit,
+    };
+  }
+
   @Post()
   async create(@Body() body: Record<string, unknown> | undefined) {
     const input = body ?? {};

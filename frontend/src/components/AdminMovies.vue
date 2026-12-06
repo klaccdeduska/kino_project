@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, getMovies, saveAdminMovie, type Movie } from '../api'
 import { movieBackdrop, movieSynopsis, movieTeaser, movieTrailer } from '../data/moviePresentation'
+import AdminDataTable from './AdminDataTable.vue'
 
 const { t } = useI18n()
 const emit = defineEmits<{ saved: [created: boolean] }>()
@@ -12,14 +13,16 @@ const selected = ref<Movie | null>(null)
 const editing = ref(false)
 const pending = ref(false)
 const catalogueError = ref(false)
+const showTable = ref(false)
 const feedback = ref('')
 const saved = ref(false)
 const formKey = ref(0)
 const ratings = ['All', '6+', '9+', '12+', '15+', '18+']
+const sortedMovies = computed(() => [...movies.value]
+  .sort((a, b) => a.title.localeCompare(b.title) || a.releaseYear - b.releaseYear))
 const filteredMovies = computed(() => {
   const query = filter.value.trim().toLowerCase()
-  return movies.value.filter(movie => movie.title.toLowerCase().includes(query))
-    .sort((a, b) => a.title.localeCompare(b.title) || a.releaseYear - b.releaseYear)
+  return sortedMovies.value.filter(movie => movie.title.toLowerCase().includes(query))
 })
 
 async function loadMovies() {
@@ -83,6 +86,42 @@ async function submit(event: Event) {
 <template>
   <section class="movie-editor" aria-labelledby="movie-editor-title">
     <h2 id="movie-editor-title">{{ t('admin.catalogue.title') }}</h2>
+    <button type="button" class="secondary table-toggle" :aria-expanded="showTable"
+      aria-controls="admin-movies-table" @click="showTable = !showTable">
+      {{ t(showTable ? 'admin.table.hide' : 'admin.table.movies') }}
+    </button>
+    <div v-if="showTable" id="admin-movies-table">
+      <AdminDataTable v-if="sortedMovies.length" :label="t('admin.table.movies')">
+        <thead><tr>
+          <th scope="col">ID</th>
+          <th scope="col">{{ t('admin.catalogue.movieTitle') }}</th>
+          <th scope="col">{{ t('admin.catalogue.year') }}</th>
+          <th scope="col">{{ t('admin.catalogue.genre') }}</th>
+          <th scope="col">{{ t('admin.catalogue.director') }}</th>
+          <th scope="col">{{ t('admin.catalogue.duration') }}</th>
+          <th scope="col">{{ t('admin.catalogue.rating') }}</th>
+          <th scope="col">{{ t('admin.table.details') }}</th>
+        </tr></thead>
+        <tbody>
+          <tr v-for="movie in sortedMovies" :key="movie.id">
+            <td>{{ movie.id }}</td><th scope="row">{{ movie.title }}</th>
+            <td>{{ movie.releaseYear }}</td><td>{{ movie.genre }}</td><td>{{ movie.director }}</td>
+            <td>{{ movie.duration }}</td><td>{{ movie.ageRating }}</td>
+            <td>
+              <details>
+                <summary>{{ t('admin.table.details') }}</summary>
+                <p><strong>{{ t('admin.catalogue.teaser') }}</strong><br />{{ movieTeaser(movie) }}</p>
+                <p><strong>{{ t('admin.catalogue.description') }}</strong><br />{{ movieSynopsis(movie) }}</p>
+                <p v-if="movieTrailer(movie)"><strong>{{ t('admin.catalogue.trailer') }}</strong><br />{{ movieTrailer(movie) }}</p>
+                <p v-if="movie.poster"><strong>{{ t('admin.catalogue.poster') }}</strong><br />{{ movie.poster }}</p>
+                <p v-if="movieBackdrop(movie)"><strong>{{ t('admin.catalogue.backdrop') }}</strong><br />{{ movieBackdrop(movie)?.src }}</p>
+              </details>
+            </td>
+          </tr>
+        </tbody>
+      </AdminDataTable>
+      <p v-else-if="!catalogueError">{{ t('admin.table.noMovies') }}</p>
+    </div>
     <div class="movie-picker">
       <label>
         {{ t('admin.catalogue.search') }}
@@ -171,6 +210,10 @@ async function submit(event: Event) {
 </template>
 
 <style scoped>
+.table-toggle {
+  margin-bottom: 16px;
+}
+
 .movie-editor {
   margin-top: 24px;
   padding: clamp(16px, 4vw, 24px);
