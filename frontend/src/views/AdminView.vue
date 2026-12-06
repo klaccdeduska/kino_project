@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import AdminAccounts from '../components/AdminAccounts.vue'
 import AdminMovies from '../components/AdminMovies.vue'
 import AdminSessions from '../components/AdminSessions.vue'
@@ -13,6 +14,14 @@ interface AdminOverview {
 }
 
 const { t } = useI18n()
+const route = useRoute()
+const sections = ['overview', 'movies', 'screenings', 'accounts'] as const
+const visibleSections = computed(() =>
+  sections.filter(section => section !== 'accounts' || currentUser.value?.role === 'owner'),
+)
+const activeSection = computed(() =>
+  visibleSections.value.find(section => section === route.query.section) ?? 'overview',
+)
 const overview = ref<AdminOverview | null>(null)
 const moviesVersion = ref(0)
 const status = ref<'loading' | 'signIn' | 'forbidden' | 'error' | 'ready'>('loading')
@@ -51,24 +60,35 @@ onMounted(async () => {
     </p>
     <p v-else-if="status === 'forbidden'" role="alert">{{ t('admin.forbidden') }}</p>
     <p v-else-if="status === 'error'" role="alert">{{ t('admin.error') }}</p>
-    <dl v-else-if="overview" class="overview">
-      <div>
-        <dt>{{ t('admin.movies') }}</dt>
-        <dd>{{ overview.movies }}</dd>
-      </div>
-      <div>
-        <dt>{{ t('admin.upcomingSessions') }}</dt>
-        <dd>{{ overview.upcomingSessions }}</dd>
-      </div>
-      <div>
-        <dt>{{ t('admin.users') }}</dt>
-        <dd>{{ overview.users }}</dd>
-      </div>
-    </dl>
-    <AdminMovies v-if="status === 'ready'" @saved="onMovieSaved" />
-    <AdminSessions v-if="status === 'ready'" :movies-version="moviesVersion"
-      @changed="delta => { if (overview) overview.upcomingSessions += delta }" />
-    <AdminAccounts v-if="status === 'ready' && currentUser?.role === 'owner'" />
+    <template v-else-if="overview">
+      <nav class="admin-navigation" :aria-label="t('admin.sections.navigation')">
+        <RouterLink v-for="section in visibleSections" :key="section"
+          :to="{ name: 'admin', query: section === 'overview' ? {} : { section } }"
+          :aria-current="activeSection === section ? 'page' : undefined">
+          {{ t('admin.sections.' + section) }}
+        </RouterLink>
+      </nav>
+      <dl v-show="activeSection === 'overview'" class="overview">
+        <div>
+          <dt>{{ t('admin.movies') }}</dt>
+          <dd>{{ overview.movies }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('admin.upcomingSessions') }}</dt>
+          <dd>{{ overview.upcomingSessions }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('admin.users') }}</dt>
+          <dd>{{ overview.users }}</dd>
+        </div>
+      </dl>
+      <KeepAlive>
+        <AdminMovies v-if="activeSection === 'movies'" @saved="onMovieSaved" />
+        <AdminSessions v-else-if="activeSection === 'screenings'" :movies-version="moviesVersion"
+          @changed="delta => { if (overview) overview.upcomingSessions += delta }" />
+        <AdminAccounts v-else-if="activeSection === 'accounts'" />
+      </KeepAlive>
+    </template>
   </main>
 </template>
 
@@ -85,6 +105,29 @@ h1 {
 
 a {
   color: #c4b5fd;
+}
+
+.admin-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.admin-navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #44364f;
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.admin-navigation a[aria-current='page'] {
+  border-color: #c4b5fd;
+  background: #c4b5fd;
+  color: #20152f;
 }
 
 .overview {

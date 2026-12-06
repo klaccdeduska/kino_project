@@ -93,6 +93,13 @@ const messages = {
       movies: 'Films',
       upcomingSessions: 'Upcoming screenings',
       users: 'Accounts',
+      sections: {
+        navigation: 'Admin sections',
+        overview: 'Overview',
+        movies: 'Films',
+        screenings: 'Screenings',
+        accounts: 'Administrators',
+      },
       schedule: {
         title: 'Manage screenings',
         movie: 'Film for screening',
@@ -285,6 +292,13 @@ const messages = {
       movies: 'Filmid',
       upcomingSessions: 'Eelseisvad seansid',
       users: 'Kontod',
+      sections: {
+        navigation: 'Halduspaneeli jaotised',
+        overview: 'Ülevaade',
+        movies: 'Filmid',
+        screenings: 'Seansid',
+        accounts: 'Administraatorid',
+      },
       schedule: {
         title: 'Seansside haldamine',
         movie: 'Seansi film',
@@ -477,6 +491,13 @@ const messages = {
       movies: 'Фильмы',
       upcomingSessions: 'Предстоящие сеансы',
       users: 'Аккаунты',
+      sections: {
+        navigation: 'Разделы админ-панели',
+        overview: 'Обзор',
+        movies: 'Фильмы',
+        screenings: 'Сеансы',
+        accounts: 'Администраторы',
+      },
       schedule: {
         title: 'Управление сеансами',
         movie: 'Фильм для сеанса',
