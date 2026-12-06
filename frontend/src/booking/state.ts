@@ -114,13 +114,6 @@ function save(state: State) {
   bookingState.value = state
 }
 
-export function occupiedSeats(sessionId: number) {
-  const purchasedSeats = bookingState.value.orders
-    .filter((order) => order.sessionId === sessionId && !order.cancelledAt)
-    .flatMap((order) => order.seats)
-
-  return purchasedSeats
-}
 
 export function startCheckout(booking: Booking, window?: CheckoutWindow) {
   const previous = bookingState.value.draft
@@ -192,14 +185,6 @@ export async function purchase(): Promise<Order> {
   } = draft
   if (!checkoutToken || !(expiresAt > Date.now())) {
     throw new Error('Checkout time expired. Please choose your seats again.')
-  }
-
-  const taken = occupiedSeats(draft.sessionId)
-
-  if (draft.seats.some((seat) => taken.includes(seat))) {
-    throw new Error(
-      'Some seats are already purchased. Please choose your seats again.',
-    )
   }
 
   const id = orderId && cancellationToken ? orderId : crypto.randomUUID()

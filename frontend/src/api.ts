@@ -260,7 +260,16 @@ export interface UserTicketOrder {
   purchasedAt: string
   cancelledAt: string | null
   seats: string[]
-  tickets: Record<string, { code: string | null }>
+  totalCents: number | null
+tickets: Record<
+  string,
+  {
+    code: string | null
+    category?: 'adult' | 'child' | 'student' | 'senior'
+    seatType?: 'standard' | 'double' | 'vip'
+    priceCents?: number
+  }
+>
 }
 
 export async function getMyTickets(): Promise<UserTicketOrder[]> {

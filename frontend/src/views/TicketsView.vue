@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 import { ApiError, cancelMyTicketOrder } from '../api'
 import { useTicketOrder } from '../composables/useTicketOrder'
 import { formatSessionDate, isUpcomingSession } from '../utils/session'
+import { formatPrice, ticketCategories } from '../booking/state'
 
 const { order, loading, error, needsLogin, reload } = useTicketOrder()
 
@@ -74,7 +75,8 @@ const tickets = computed(() => {
   if (!current || current.cancelledAt) return []
 
   return current.seats.map((seat) => {
-    const code = current.tickets[seat]?.code
+    const ticket = current.tickets[seat]
+    const code = ticket?.code
     let qrImage = ''
 
     if (code) {
@@ -89,6 +91,13 @@ const tickets = computed(() => {
       reference: code ?? `${current.id}-${seat}`,
       qrImage,
       legacy: !code,
+      category: ticket?.category
+        ? ticketCategories[ticket.category].label
+        : null,
+      seatType: ticket?.seatType
+        ? { standard: 'Standard', double: 'Double', vip: 'VIP' }[ticket.seatType]
+        : null,
+      priceCents: ticket?.priceCents ?? null,
     }
   })
 })
@@ -129,6 +138,9 @@ function printTickets() {
             {{ order.movieTitle }} · {{ formatSessionDate(order.date) }} ·
             {{ order.time }}
           </p>
+          <p v-if="order.seats.length">
+            {{ order.hallName }} · {{ order.seats.join(', ') }}
+          </p>
         </div>
         <RouterLink class="primary-button print-action" to="/my-tickets">My tickets</RouterLink>
       </section>
@@ -157,6 +169,10 @@ function printTickets() {
             <span class="detail-label">Tickets</span>
             <p>{{ order.seats.length }}</p>
           </div>
+          <div v-if="order.totalCents !== null">
+            <span class="detail-label">Total paid (demo)</span>
+            <p class="order-total">{{ formatPrice(order.totalCents) }}</p>
+          </div>
         </section>
         <section v-if="canCancel" class="save-panel print-action" aria-labelledby="cancel-title">
           <div>
@@ -184,11 +200,17 @@ function printTickets() {
           <span>One ticket. One great seat.</span>
         </div>
         <div class="ticket-list">
-          <article v-for="({ seat, reference, qrImage, legacy }, index) in tickets" :key="reference" class="ticket"
+          <article v-for="(
+{ seat, reference, qrImage, legacy, category, seatType, priceCents },
+    index
+) in tickets" :key="reference" class="ticket"
             :aria-label="`Ticket ${index + 1}, row ${seat.split('-')[0]}, seat ${seat.split('-')[1]}`">
             <div class="ticket-main">
               <div class="ticket-heading">
                 <span class="eyebrow">BUBLIKI CINEMA</span>
+                <span v-if="seatType" class="category-badge">
+                  {{ seatType }}
+                </span>
               </div>
               <h2>{{ order.movieTitle }}</h2>
               <p class="session-line">
@@ -206,6 +228,10 @@ function printTickets() {
               <strong class="seat-number">{{ seat.split('-')[0]
               }}<span>{{ seat.split('-')[1] }}</span></strong>
               <span class="stub-hall">{{ order.hallName }}</span>
+              <strong v-if="priceCents !== null" class="ticket-price">
+                <span v-if="category">{{ category }} · </span>
+                {{ formatPrice(priceCents) }}
+              </strong>
               <img v-if="qrImage" class="ticket-qr" :src="qrImage" :alt="`QR code for ticket ${index + 1}`" width="120"
                 height="120" />
               <span class="ticket-count">{{ String(index + 1).padStart(2, '0') }} /

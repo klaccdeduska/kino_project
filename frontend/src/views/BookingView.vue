@@ -11,7 +11,7 @@ import {
 } from '../api'
 import SeatPicker from '../components/SeatPicker.vue'
 import CheckoutCountdown from '../components/CheckoutCountdown.vue'
-import { bookingState, occupiedSeats, startCheckout } from '../booking/state'
+import { bookingState, startCheckout } from '../booking/state'
 import { useCheckoutTimer } from '../utils/checkoutTimer'
 import {
   formatSessionDate,
@@ -253,10 +253,7 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
           <SeatPicker
             :key="`${session.movieId}-${session.id}`"
             :rows="session.seatLayout"
-            :occupied-seats="[
-              ...session.occupiedSeats,
-              ...occupiedSeats(session.id),
-            ]"
+            :occupied-seats="session.occupiedSeats"
             :hall-name="session.cinemaName ? formatCinemaHall(session.hallName) : session.hallName"
             :initial-seats="draft?.seats"
             @checkout="checkout"

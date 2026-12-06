@@ -99,6 +99,14 @@ interface AdmissionRow extends RowDataPacket {
   admissionClosed: number;
 }
 
+interface StoredTicket {
+  seat: string;
+  category: 'adult' | 'child' | 'student' | 'senior';
+  seatType: 'standard' | 'double' | 'vip';
+  priceCents: number;
+  code: string;
+}
+
 interface UserTicketRow extends RowDataPacket {
   orderId: string;
   sessionId: number;
@@ -112,6 +120,8 @@ interface UserTicketRow extends RowDataPacket {
   cancelledAt: Date | null;
   seat: string | null;
   ticketCode: string | null;
+  ticketSnapshot: string | StoredTicket[] | null;
+  totalCents: number | null;
 }
 
 interface BookingOrderRow extends RowDataPacket {
@@ -248,6 +258,8 @@ export class MoviesService {
         DATE_FORMAT(s.starts_at, '%H:%i') AS time,
         o.created_at AS purchasedAt,
         o.cancelled_at AS cancelledAt,
+        o.ticket_snapshot AS ticketSnapshot,
+o.total_cents AS totalCents,
         b.seat,
         b.ticket_code AS ticketCode
       FROM booking_orders AS o
@@ -277,7 +289,16 @@ export class MoviesService {
         purchasedAt: Date;
         cancelledAt: Date | null;
         seats: string[];
-        tickets: Record<string, { code: string | null }>;
+        totalCents: number | null;
+        tickets: Record<
+          string,
+          {
+            code: string | null;
+            category?: StoredTicket['category'];
+            seatType?: StoredTicket['seatType'];
+            priceCents?: number;
+          }
+        >;
       }
     >();
 
@@ -286,6 +307,11 @@ export class MoviesService {
       let order = orders.get(key);
 
       if (!order) {
+        const snapshot: StoredTicket[] | null =
+          typeof row.ticketSnapshot === 'string'
+            ? JSON.parse(row.ticketSnapshot)
+            : row.ticketSnapshot;
+
         order = {
           id: row.orderId,
           sessionId: row.sessionId,
@@ -297,14 +323,25 @@ export class MoviesService {
           time: row.time,
           purchasedAt: row.purchasedAt,
           cancelledAt: row.cancelledAt,
-          seats: [],
-          tickets: {},
+          totalCents: row.totalCents,
+          seats: snapshot?.map((ticket) => ticket.seat) ?? [],
+          tickets: Object.fromEntries(
+            (snapshot ?? []).map((ticket) => [
+              ticket.seat,
+              {
+                code: ticket.code,
+                category: ticket.category,
+                seatType: ticket.seatType,
+                priceCents: ticket.priceCents,
+              },
+            ]),
+          ),
         };
 
         orders.set(key, order);
       }
 
-      if (row.seat !== null) {
+      if (row.ticketSnapshot === null && row.seat !== null) {
         order.seats.push(row.seat);
         order.tickets[row.seat] = { code: row.ticketCode };
       }
@@ -385,33 +422,33 @@ export class MoviesService {
     }
 
     if (
-  categories === null ||
-  typeof categories !== 'object' ||
-  Array.isArray(categories)
-) {
-  throw new BadRequestException('Invalid ticket categories');
-}
+      categories === null ||
+      typeof categories !== 'object' ||
+      Array.isArray(categories)
+    ) {
+      throw new BadRequestException('Invalid ticket categories');
+    }
 
-const categoryBySeat: Record<
-  string,
-  'adult' | 'child' | 'student' | 'senior'
-> = {};
+    const categoryBySeat: Record<
+      string,
+      'adult' | 'child' | 'student' | 'senior'
+    > = {};
 
-for (const [seat, category] of Object.entries(categories)) {
-  if (
-    !seats.includes(seat) ||
-    (
-      category !== 'adult' &&
-      category !== 'child' &&
-      category !== 'student' &&
-      category !== 'senior'
-    )
-  ) {
-    throw new BadRequestException('Invalid ticket categories');
-  }
+    for (const [seat, category] of Object.entries(categories)) {
+      if (
+        !seats.includes(seat) ||
+        (
+          category !== 'adult' &&
+          category !== 'child' &&
+          category !== 'student' &&
+          category !== 'senior'
+        )
+      ) {
+        throw new BadRequestException('Invalid ticket categories');
+      }
 
-  categoryBySeat[seat] = category;
-}
+      categoryBySeat[seat] = category;
+    }
 
     const expiresAt = verifyCheckoutWindow(movieId, sessionId, checkoutToken);
 
@@ -476,13 +513,62 @@ for (const [seat, category] of Object.entries(categories)) {
         if (booked.some(({ seat }) => selected.has(seat))) {
           throw new ConflictException('Some seats are already booked');
         }
-        await connection.execute(
-          'INSERT INTO booking_orders (session_id, order_id, cancellation_token_hash, user_id) VALUES (?, ?, ?, ?)',
-          [sessionId, orderId, tokenHash, userId],
-        );
         ticketCodes = Object.fromEntries(
           Array.from(selected, (seat) => [seat, randomUUID()]),
         );
+
+        const discounts = {
+          adult: 0,
+          child: 200,
+          student: 100,
+          senior: 200,
+        } as const;
+
+        const ticketSnapshot = Array.from(selected, (seat) => {
+          const rowId = seat.split('-')[0];
+          const row = layout.find((item) => item.id === rowId);
+
+          if (!row) {
+            throw new BadRequestException('Invalid seat selection');
+          }
+
+          const category = categoryBySeat[seat] ?? 'adult';
+          const basePriceCents = row.category === 'vip' ? 1200 : 800;
+          const priceCents = basePriceCents - discounts[category];
+
+          return {
+            seat,
+            category,
+            seatType: row.category,
+            priceCents,
+            code: ticketCodes[seat],
+          };
+        });
+
+        const totalCents = ticketSnapshot.reduce(
+          (total, ticket) => total + ticket.priceCents,
+          0,
+        );
+
+        await connection.execute(
+          `INSERT INTO booking_orders (
+    session_id,
+    order_id,
+    cancellation_token_hash,
+    user_id,
+    ticket_snapshot,
+    total_cents
+  ) VALUES (?, ?, ?, ?, ?, ?)`,
+          [
+            sessionId,
+            orderId,
+            tokenHash,
+            userId,
+            JSON.stringify(ticketSnapshot),
+            totalCents,
+          ],
+        );
+
         await connection.query(
           'INSERT INTO booked_seats (session_id, seat, order_id, ticket_code) VALUES ?',
           [
