@@ -18,6 +18,8 @@ const hallRequires3d = computed(() => Boolean(halls.value.find((hall) => hall.id
 const filter = ref('')
 const movieId = ref<number | ''>('')
 const sessions = ref<AdminSession[]>([])
+const screeningDate = ref('')
+const screeningHall = ref<number | ''>('')
 const confirming = ref<number | null>(null)
 const loading = ref(false)
 const busy = ref(false)
@@ -26,6 +28,20 @@ const listError = ref(false)
 const notice = ref('')
 const error = ref('')
 let listRequest = 0
+const filteredSessions = computed(() => sessions.value.filter(session =>
+  (!screeningDate.value || session.date === screeningDate.value) &&
+  (!screeningHall.value || session.hallId === screeningHall.value),
+))
+const screeningHalls = computed(() => Array.from(
+  new Map(sessions.value.map(session => [session.hallId, session])).values(),
+))
+
+watch([screeningDate, screeningHall], () => { confirming.value = null })
+
+function resetScreeningFilters() {
+  screeningDate.value = ''
+  screeningHall.value = ''
+}
 
 const matchingMovies = computed(() => {
   const query = filter.value.trim().toLowerCase()
@@ -59,7 +75,12 @@ async function loadSessions() {
   loading.value = true
   try {
     const result = await getAdminSessions(id)
-    if (request === listRequest) sessions.value = result
+    if (request === listRequest) {
+      sessions.value = result
+      if (screeningHall.value && !result.some(session => session.hallId === screeningHall.value)) {
+        screeningHall.value = ''
+      }
+    }
   } catch {
     if (request === listRequest) listError.value = true
   } finally {
@@ -68,6 +89,7 @@ async function loadSessions() {
 }
 
 watch(movieId, () => {
+  resetScreeningFilters()
   sessions.value = []
   confirming.value = null
   error.value = ''
@@ -184,8 +206,28 @@ function create(event: Event) {
       <p v-if="loading" role="status">{{ t('admin.schedule.loading') }}</p>
       <p v-else-if="listError" role="alert">{{ t('admin.schedule.loadError') }}</p>
       <p v-else-if="!sessions.length">{{ t('admin.schedule.empty') }}</p>
-      <ul v-else class="screenings">
-        <li v-for="session in sessions" :key="session.id">
+      <template v-else>
+        <div class="schedule-grid screening-filters">
+          <label>
+            {{ t('admin.schedule.filterDate') }}
+            <input v-model="screeningDate" type="date" />
+          </label>
+          <label>
+            {{ t('admin.schedule.filterHall') }}
+            <select v-model="screeningHall">
+              <option value="">{{ t('admin.schedule.allHalls') }}</option>
+              <option v-for="session in screeningHalls" :key="session.hallId" :value="session.hallId">
+                {{ formatCinemaLocation(session) || session.hallName }}
+              </option>
+            </select>
+          </label>
+          <button v-if="screeningDate || screeningHall" type="button" class="secondary"
+            @click="resetScreeningFilters">{{ t('admin.schedule.resetFilters') }}</button>
+        </div>
+        <p role="status">{{ t('admin.schedule.filteredCount', { shown: filteredSessions.length, total: sessions.length }) }}</p>
+        <p v-if="!filteredSessions.length">{{ t('admin.schedule.noMatches') }}</p>
+        <ul v-else class="screenings">
+        <li v-for="session in filteredSessions" :key="session.id">
           <div>
             <strong>{{ formatSessionDate(session.date) }} · {{ session.time }} · {{ formatCinemaLocation(session) }}</strong>
             <span class="screening-meta">{{ session.language }} · {{ session.format }}<template v-if="session.subtitles">
@@ -205,7 +247,8 @@ function create(event: Event) {
           <button v-else type="button" class="secondary" :disabled="busy"
             @click="confirming = session.id">{{ t('admin.schedule.remove') }}</button>
         </li>
-      </ul>
+        </ul>
+      </template>
     </template>
   </section>
 </template>
@@ -238,6 +281,14 @@ fieldset {
 
 .new-screening, .screenings-title {
   margin-top: 24px;
+}
+
+.screening-filters {
+  align-items: end;
+}
+
+.screening-filters button {
+  justify-self: start;
 }
 
 label {
