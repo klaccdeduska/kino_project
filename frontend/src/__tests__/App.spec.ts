@@ -13,9 +13,14 @@ import {
   bookingState,
   startCheckout,
   purchase,
-  occupiedSeats,
   type Booking,
 } from '../booking/state'
+
+function occupiedSeats(sessionId: number) {
+  return bookingState.value.orders
+    .filter((order) => order.sessionId === sessionId && !order.cancelledAt)
+    .flatMap((order) => order.seats)
+}
 
 function startTestCheckout(booking: Booking) {
   startCheckout(booking, {
