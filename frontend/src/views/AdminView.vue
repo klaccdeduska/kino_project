@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import AdminAccounts from '../components/AdminAccounts.vue'
 import AdminMovies from '../components/AdminMovies.vue'
 import AdminSessions from '../components/AdminSessions.vue'
+import AdminStatistics from '../components/AdminStatistics.vue'
 import { currentUser } from '../stores/auth'
 
 interface AdminOverview {
@@ -82,6 +83,7 @@ onMounted(async () => {
           <dd>{{ overview.users }}</dd>
         </div>
       </dl>
+      <AdminStatistics v-if="activeSection === 'overview'" />
       <KeepAlive>
         <AdminMovies v-if="activeSection === 'movies'" @saved="onMovieSaved" />
         <AdminSessions v-else-if="activeSection === 'screenings'" :movies-version="moviesVersion"
