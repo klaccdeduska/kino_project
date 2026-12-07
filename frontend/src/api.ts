@@ -98,8 +98,8 @@ export class ApiError extends Error {
   }
 }
 
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch('/api' + path)
+async function get<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch('/api' + path, options)
   if (!response.ok) throw new ApiError(response.status)
   return response.json() as Promise<T>
 }
@@ -172,6 +172,7 @@ export const getSession = (
     encodeURIComponent(movieId) +
     '/sessions/' +
     encodeURIComponent(sessionId),
+    { cache: 'no-store' },
   )
 
 function bookingPath(movieId: number, sessionId: number) {

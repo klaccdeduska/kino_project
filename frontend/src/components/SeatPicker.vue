@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { HallRow } from '../api'
+import { i18n } from '../i18n'
 import {
   calculateTotalCents,
   formatPrice,
@@ -13,6 +14,7 @@ const props = defineProps<{
   rows: HallRow[]
   occupiedSeats: string[]
   initialSeats?: string[]
+  checkingAvailability?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -50,7 +52,9 @@ const seatCategories = [
 ]
 
 const availableSeatCategories = computed(() =>
-  seatCategories.filter((category) => props.rows.some((row) => row.category === category.id)),
+  seatCategories.filter((category) =>
+    props.rows.some((row) => row.category === category.id),
+  ),
 )
 
 function getGroupCount(row: HallRow) {
@@ -73,15 +77,14 @@ function isGroupOccupied(seatIds: string[]) {
   return seatIds.some((id) => props.occupiedSeats.includes(id))
 }
 
-function normalizeInitialSeats(): string[] {
-  const initialSeats = props.initialSeats ?? []
+function getAvailableSelection(seats: string[]): string[] {
   const result: string[] = []
 
   for (const row of props.rows) {
     for (let seat = 1; seat <= getGroupCount(row); seat++) {
       const group = getSeatGroup(row, seat)
 
-      const wasSelected = group.some((id) => initialSeats.includes(id))
+      const wasSelected = group.some((id) => seats.includes(id))
 
       if (wasSelected && !isGroupOccupied(group)) {
         result.push(...group)
@@ -92,7 +95,15 @@ function normalizeInitialSeats(): string[] {
   return result
 }
 
-const selectedSeats = ref<string[]>(normalizeInitialSeats())
+const selectedSeats = ref<string[]>(
+  getAvailableSelection(props.initialSeats ?? []),
+)
+watch(
+  () => props.occupiedSeats,
+  () => {
+    selectedSeats.value = getAvailableSelection(selectedSeats.value)
+  },
+)
 
 const totalCents = computed(() => {
   return calculateTotalCents(selectedSeats.value, undefined, props.rows)
@@ -203,7 +214,10 @@ function clearSelection() {
                     'seat--selected': isGroupSelected(getSeatGroup(row, seat)),
                   },
                 ]"
-                :disabled="isGroupOccupied(getSeatGroup(row, seat))"
+                :disabled="
+                  checkingAvailability ||
+                  isGroupOccupied(getSeatGroup(row, seat))
+                "
                 :aria-label="seatDescription(row, seat)"
                 :aria-pressed="isGroupSelected(getSeatGroup(row, seat))"
                 :title="seatDescription(row, seat)"
@@ -317,7 +331,7 @@ function clearSelection() {
       <button
         type="button"
         class="clear-button"
-        :disabled="selectedSeats.length === 0"
+        :disabled="checkingAvailability || selectedSeats.length === 0"
         @click="clearSelection"
       >
         Clear selection
@@ -326,10 +340,15 @@ function clearSelection() {
       <button
         type="button"
         class="checkout-button"
-        :disabled="selectedSeats.length === 0"
+        :disabled="checkingAvailability || selectedSeats.length === 0"
+        :aria-busy="checkingAvailability"
         @click="emit('checkout', [...selectedSeats])"
       >
-        Continue to payment
+        {{
+          checkingAvailability
+            ? i18n.global.t('seatAvailability.checking')
+            : 'Continue to payment'
+        }}
       </button>
     </div>
   </section>

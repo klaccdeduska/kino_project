@@ -12,6 +12,7 @@ import {
 import SeatPicker from '../components/SeatPicker.vue'
 import CheckoutCountdown from '../components/CheckoutCountdown.vue'
 import { bookingState, startCheckout } from '../booking/state'
+import { i18n } from '../i18n'
 import { useCheckoutTimer } from '../utils/checkoutTimer'
 import {
   formatSessionDate,
@@ -28,6 +29,7 @@ const movieTitle = ref('')
 const movieDuration = ref(0)
 const checkoutError = ref('')
 const startingCheckout = ref(false)
+const checkingAvailability = ref(false)
 
 function saveSelection(seats: string[], checkoutWindow?: CheckoutWindow) {
   if (!session.value) return false
@@ -81,10 +83,46 @@ async function beginCheckout(seats: string[] = []) {
   }
 }
 
-function checkout(seats: string[]) {
+async function checkout(seats: string[]) {
   updateTime()
-  if (remainingSeconds.value && saveSelection(seats)) {
-    void router.push({ name: 'payment' })
+  const current = session.value
+  const currentRoute = router.currentRoute.value
+  if (
+    !current ||
+    !remainingSeconds.value ||
+    checkingAvailability.value ||
+    !seats.length
+  )
+    return
+
+  checkingAvailability.value = true
+  checkoutError.value = ''
+  try {
+    const updated = await getSession(current.movieId, current.id)
+    if (session.value !== current || router.currentRoute.value !== currentRoute)
+      return
+
+    current.occupiedSeats = updated.occupiedSeats
+    updateTime()
+    if (!remainingSeconds.value) return
+
+    if (seats.some((seat) => updated.occupiedSeats.includes(seat))) {
+      checkoutError.value = i18n.global.t('seatAvailability.taken')
+      return
+    }
+
+    if (saveSelection(seats)) await router.push({ name: 'payment' })
+  } catch (failure) {
+    if (session.value !== current || router.currentRoute.value !== currentRoute)
+      return
+
+    if (failure instanceof ApiError && failure.status === 404) {
+      error.value = i18n.global.t('seatAvailability.sessionEnded')
+    } else {
+      checkoutError.value = i18n.global.t('seatAvailability.failed')
+    }
+  } finally {
+    if (session.value === current) checkingAvailability.value = false
   }
 }
 
@@ -109,6 +147,7 @@ async function loadSession() {
 
   session.value = null
   startingCheckout.value = false
+  checkingAvailability.value = false
   checkoutError.value = ''
   error.value = ''
   loading.value = true
@@ -232,7 +271,12 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
             <div>
               <dt>Hall</dt>
               <dd>{{ formatCinemaLocation(session) }}</dd>
-              <dd v-if="session.cinemaName && describeCinemaHall(session.hallName)" class="hall-description">
+              <dd
+                v-if="
+                  session.cinemaName && describeCinemaHall(session.hallName)
+                "
+                class="hall-description"
+              >
                 {{ describeCinemaHall(session.hallName) }}
               </dd>
             </div>
@@ -254,7 +298,12 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
             :key="`${session.movieId}-${session.id}`"
             :rows="session.seatLayout"
             :occupied-seats="session.occupiedSeats"
-            :hall-name="session.cinemaName ? formatCinemaHall(session.hallName) : session.hallName"
+            :checking-availability="checkingAvailability"
+            :hall-name="
+              session.cinemaName
+                ? formatCinemaHall(session.hallName)
+                : session.hallName
+            "
             :initial-seats="draft?.seats"
             @checkout="checkout"
           />

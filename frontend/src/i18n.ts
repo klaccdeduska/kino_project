@@ -4,6 +4,12 @@ export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    seatAvailability: {
+      checking: 'Checking seats…',
+      taken: 'Some of your selected seats are now taken. Choose different seats to continue.',
+      sessionEnded: 'This showtime is no longer available. Choose another showtime.',
+      failed: 'Could not check seat availability. Please try again.',
+    },
     catalog: {
       availability: 'Movie availability',
       allMovies: 'All movies',
@@ -243,6 +249,12 @@ const messages = {
     },
   },
   et: {
+    seatAvailability: {
+      checking: 'Kontrollime kohti…',
+      taken: 'Mõni valitud koht on nüüd hõivatud. Jätkamiseks vali teised kohad.',
+      sessionEnded: 'See seanss pole enam saadaval. Vali teine seanss.',
+      failed: 'Kohtade saadavust ei õnnestunud kontrollida. Proovi uuesti.',
+    },
     catalog: {
       availability: 'Filmide saadavus',
       allMovies: 'Kõik filmid',
@@ -484,6 +496,12 @@ const messages = {
     },
   },
   ru: {
+    seatAvailability: {
+      checking: 'Проверяем места…',
+      taken: 'Некоторые выбранные места уже заняты. Выбери другие места, чтобы продолжить.',
+      sessionEnded: 'Этот сеанс больше недоступен. Выбери другой сеанс.',
+      failed: 'Не удалось проверить наличие мест. Попробуй ещё раз.',
+    },
     catalog: {
       availability: 'Наличие сеансов',
       allMovies: 'Все фильмы',

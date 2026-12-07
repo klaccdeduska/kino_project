@@ -42,6 +42,11 @@ beforeEach(() => {
           : {
               ok: true,
               json: async () => ({
+                ...(url.startsWith('/api/tickets/my/')
+                  ? bookingState.value.orders.find((order) =>
+                      url.endsWith('/' + order.id),
+                    )
+                  : {}),
                 ticketCodes: {
                   'A-1': '4ddce4ea-df74-4054-8bef-71c1dbd53ce2',
                   'A-2': 'fb12deb6-f13f-41a3-9c73-4e1f40efdf33',
@@ -173,8 +178,8 @@ describe('Demo booking', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Tickets purchased!')
     expect(wrapper.findAll('article')).toHaveLength(2)
-    expect(wrapper.findAll('article')[0]?.text()).toContain('Child · 6.00 €')
-    expect(wrapper.findAll('article')[1]?.text()).toContain('Student · 7.00 €')
+    expect(wrapper.findAll('article')[0]?.text()).toMatch(/Child ·\s+6\.00 €/)
+    expect(wrapper.findAll('article')[1]?.text()).toMatch(/Student ·\s+7\.00 €/)
     expect(bookingState.value.orders[0]?.totalCents).toBe(1300)
     const qrImages = wrapper
       .findAll('article img')
@@ -189,12 +194,13 @@ describe('Demo booking', () => {
     wrapper.unmount()
     await router.push(confirmationPath)
     const reopened = mount(App, { global: { plugins: [router, i18n] } })
+    await flushPromises()
     expect(reopened.findAll('article')).toHaveLength(2)
     expect(
       reopened.findAll('article img').map((img) => img.attributes('src')),
     ).toEqual(qrImages)
     expect(reopened.get('article').text()).toContain('Hall 2')
-    expect(reopened.get('article').text()).toContain('Child · 6.00 €')
+    expect(reopened.get('article').text()).toMatch(/Child ·\s+6\.00 €/)
     reopened.unmount()
     await router.push('/payment')
     const emptyPayment = mount(App, { global: { plugins: [router, i18n] } })
@@ -285,6 +291,7 @@ describe('Demo booking', () => {
   })
 
   it('starts the timer on seat selection and carries the remaining time to payment', async () => {
+    let occupiedSeats = ['A-3']
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
@@ -316,7 +323,7 @@ describe('Demo booking', () => {
                   language: 'English',
                   subtitles: null,
                   seatLayout: [{ id: 'A', category: 'standard', seatCount: 6 }],
-                  occupiedSeats: ['A-3'],
+                  occupiedSeats,
                 },
         }
       }),
@@ -346,6 +353,16 @@ describe('Demo booking', () => {
       const checkout = wrapper
         .findAll('button')
         .find((button) => button.text() === 'Continue to payment')!
+      occupiedSeats = ['A-1', 'A-3']
+      await checkout.trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.name).toBe('booking')
+      expect(wrapper.find('.checkout-error').exists()).toBe(true)
+      expect(
+        wrapper.get('[aria-label^="Row A, seat 1,"]').attributes('disabled'),
+      ).toBeDefined()
+      expect(checkout.attributes('disabled')).toBeDefined()
+      await wrapper.get('[aria-label^="Row A, seat 2,"]').trigger('click')
       await checkout.trigger('click')
       await flushPromises()
       expect(router.currentRoute.value.name).toBe('payment')
@@ -399,6 +416,7 @@ describe('Demo booking', () => {
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
+          categories: { 'A-1': 'adult', 'A-2': 'adult' },
           orderId: order.id,
           seats: ['A-1', 'A-2'],
           cancellationToken: order.cancellationToken,
@@ -422,7 +440,11 @@ describe('Demo booking', () => {
     expect(savedOrder.hallName).toBe('Hall 2')
     await expect(purchase()).rejects.toThrow()
     startTestCheckout(order)
-    await expect(purchase()).rejects.toThrow('already purchased')
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+    } as Response)
+    await expect(purchase()).rejects.toThrow('already booked')
     expect(bookingState.value.orders).toHaveLength(1)
   })
 
@@ -445,35 +467,39 @@ describe('Demo booking', () => {
         { path: '/my-tickets', component: { template: '<p>My tickets</p>' } },
       ],
     })
-    await router.push(`/tickets/${order.id}`)
+    await router.push(`/tickets/${order.id}?sessionId=${order.sessionId}`)
     const wrapper = mount(TicketsView, { global: { plugins: [router] } })
+    await flushPromises()
     const request = vi.mocked(fetch)
     request.mockRejectedValueOnce(new Error('Network error'))
 
     await wrapper.get('button.secondary-button').trigger('click')
     const confirmButton = () =>
       wrapper.findAll('.cancellation-actions button')[1]!
+    const cancelledAt = new Date().toISOString()
     await confirmButton().trigger('click')
     await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toContain('Could not cancel')
     expect(occupiedSeats(10)).toEqual(['A-1'])
     expect(wrapper.find('.ticket-qr').exists()).toBe(true)
 
+    request
+      .mockResolvedValueOnce({ ok: true } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ ...order, cancelledAt }),
+      } as Response)
     await confirmButton().trigger('click')
     await flushPromises()
-    expect(request).toHaveBeenLastCalledWith(
-      `/api/movies/1/sessions/10/bookings/${order.id}/cancel`,
+    expect(request).toHaveBeenCalledWith(
+      `/api/tickets/my/10/${order.id}/cancel`,
       expect.objectContaining({
-        body: JSON.stringify({ cancellationToken: order.cancellationToken }),
+        method: 'POST',
+        credentials: 'include',
       }),
     )
     expect(wrapper.get('[role="status"]').text()).toContain('Booking cancelled')
     expect(wrapper.find('.ticket-qr').exists()).toBe(false)
-    expect(occupiedSeats(10)).toEqual([])
-    expect(
-      JSON.parse(localStorage.getItem('cinema-demo-bookings-v2')!).orders[0]
-        .cancelledAt,
-    ).toBeTruthy()
     wrapper.unmount()
   })
 
