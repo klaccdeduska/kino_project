@@ -227,13 +227,14 @@ export async function bookSeats(
 
 export async function admitTicket(
   code: string,
-  staffKey: string,
+  staffKey?: string,
 ): Promise<TicketAdmission> {
-  const response = await fetch('/api/tickets/admit', {
+  const response = await fetch(staffKey === undefined ? '/api/tickets/admit/admin' : '/api/tickets/admit', {
     method: 'POST',
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      'X-Ticket-Staff-Key': staffKey,
+      ...(staffKey === undefined ? {} : { 'X-Ticket-Staff-Key': staffKey }),
     },
     body: JSON.stringify({ code }),
   })

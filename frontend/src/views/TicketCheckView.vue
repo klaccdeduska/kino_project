@@ -3,6 +3,8 @@ import { nextTick, ref } from 'vue'
 import { admitTicket, ApiError, type TicketAdmission } from '../api'
 import { formatCinemaLocation } from '../utils/session'
 
+const props = defineProps<{ embedded?: boolean }>()
+
 const staffKey = ref('')
 const code = ref('')
 const codeInput = ref<HTMLInputElement | null>(null)
@@ -28,13 +30,19 @@ async function checkTicket() {
   try {
     admitted.value = await admitTicket(
       code.value.trim().toLowerCase(),
-      staffKey.value.trim(),
+      props.embedded ? undefined : staffKey.value.trim(),
     )
     code.value = ''
   } catch (cause) {
     const status = cause instanceof ApiError ? cause.status : 0
-    error.value =
-      errors[status] ?? 'Could not check the ticket. Please try again.'
+    if (props.embedded && status === 401) {
+      error.value = 'Sign in again to check tickets.'
+    } else if (props.embedded && status === 403) {
+      error.value = 'Administrator access is required to check tickets.'
+    } else {
+      error.value =
+        errors[status] ?? 'Could not check the ticket. Please try again.'
+    }
   } finally {
     pending.value = false
     await nextTick()
@@ -45,18 +53,26 @@ async function checkTicket() {
 </script>
 
 <template>
-  <main class="ticket-check">
-    <h1>Ticket admission</h1>
+  <component
+    :is="embedded ? 'section' : 'main'"
+    class="ticket-check"
+    aria-labelledby="ticket-check-title"
+  >
+    <component :is="embedded ? 'h2' : 'h1'" id="ticket-check-title"
+      >Ticket admission</component
+    >
     <form @submit.prevent="checkTicket">
-      <label for="ticket-staff-key">Staff key</label>
-      <input
-        id="ticket-staff-key"
-        v-model="staffKey"
-        type="password"
-        autocomplete="off"
-        required
-        :disabled="pending"
-      />
+      <template v-if="!embedded">
+        <label for="ticket-staff-key">Staff key</label>
+        <input
+          id="ticket-staff-key"
+          v-model="staffKey"
+          type="password"
+          autocomplete="off"
+          required
+          :disabled="pending"
+        />
+      </template>
       <label for="admission-code">Ticket code</label>
       <input
         id="admission-code"
@@ -79,7 +95,7 @@ async function checkTicket() {
       <p>{{ formatCinemaLocation(admitted) }} · Seat {{ admitted.seat }}</p>
     </section>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-  </main>
+  </component>
 </template>
 
 <style scoped>

@@ -82,6 +82,13 @@ export class TicketsController {
     @Headers('x-ticket-staff-key') staffKey: string | undefined,
     @Body('code') code: unknown,
   ) {
-    return this.movies.admitTicket(staffKey, code);
+    return this.movies.admitTicketWithStaffKey(staffKey, code);
+  }
+
+  @Post('admit/admin')
+  @HttpCode(200)
+  async admitAsAdministrator(@Req() request: Request, @Body('code') code: unknown) {
+    await this.auth.requireAdministrator(request);
+    return this.movies.admitTicket(code);
   }
 }

@@ -138,6 +138,7 @@ const messages = {
         overview: 'Overview',
         movies: 'Films',
         screenings: 'Screenings',
+        ticketCheck: 'Check ticket QR',
         accounts: 'Administrators',
       },
       schedule: {
@@ -385,6 +386,7 @@ const messages = {
         overview: 'Ülevaade',
         movies: 'Filmid',
         screenings: 'Seansid',
+        ticketCheck: 'Piletite QR-kontroll',
         accounts: 'Administraatorid',
       },
       schedule: {
@@ -632,6 +634,7 @@ const messages = {
         overview: 'Обзор',
         movies: 'Фильмы',
         screenings: 'Сеансы',
+        ticketCheck: 'Проверка QR-билетов',
         accounts: 'Администраторы',
       },
       schedule: {

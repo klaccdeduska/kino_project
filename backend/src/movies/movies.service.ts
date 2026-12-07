@@ -655,7 +655,7 @@ o.total_cents AS totalCents,
     });
   }
 
-  async admitTicket(staffKey: string | undefined, code: unknown) {
+  admitTicketWithStaffKey(staffKey: string | undefined, code: unknown) {
     const expectedKey = process.env.TICKET_STAFF_KEY;
     if (!expectedKey)
       throw new ServiceUnavailableException(
@@ -670,6 +670,10 @@ o.total_cents AS totalCents,
     ) {
       throw new UnauthorizedException('Invalid staff key');
     }
+    return this.admitTicket(code);
+  }
+
+  async admitTicket(code: unknown) {
     if (!isUuid(code)) throw new BadRequestException('Invalid ticket code');
 
     const [[location]] = await this.database.pool.execute<

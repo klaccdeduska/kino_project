@@ -6,6 +6,7 @@ import AdminAccounts from '../components/AdminAccounts.vue'
 import AdminMovies from '../components/AdminMovies.vue'
 import AdminSessions from '../components/AdminSessions.vue'
 import AdminStatistics from '../components/AdminStatistics.vue'
+import TicketCheckView from './TicketCheckView.vue'
 import { currentUser } from '../stores/auth'
 
 interface AdminOverview {
@@ -16,7 +17,7 @@ interface AdminOverview {
 
 const { t } = useI18n()
 const route = useRoute()
-const sections = ['overview', 'movies', 'screenings', 'accounts'] as const
+const sections = ['overview', 'movies', 'screenings', 'ticketCheck', 'accounts'] as const
 const visibleSections = computed(() =>
   sections.filter(section => section !== 'accounts' || currentUser.value?.role === 'owner'),
 )
@@ -84,6 +85,7 @@ onMounted(async () => {
         </div>
       </dl>
       <AdminStatistics v-if="activeSection === 'overview'" />
+      <TicketCheckView v-if="activeSection === 'ticketCheck'" embedded />
       <KeepAlive>
         <AdminMovies v-if="activeSection === 'movies'" @saved="onMovieSaved" />
         <AdminSessions v-else-if="activeSection === 'screenings'" :movies-version="moviesVersion"
