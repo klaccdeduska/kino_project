@@ -41,6 +41,11 @@ const router = createRouter({
       props: true,
     },
     {
+      path: '/cinemas',
+      name: 'cinemas',
+      component: () => import('../views/CinemasView.vue'),
+    },
+    {
       path: '/cinemas/:cinemaId',
       name: 'cinema',
       component: () => import('../views/CinemaView.vue'),

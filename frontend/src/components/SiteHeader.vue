@@ -116,17 +116,17 @@ async function signOut() {
           >
             <a
               :href="href"
-              :aria-current="route.name === 'movies' && route.hash !== '#featured' && route.hash !== '#cinemas' ? 'page' : undefined"
+              :aria-current="route.name === 'movies' && route.hash !== '#featured' ? 'page' : undefined"
               @click="navigate"
             >{{ t('nav.movies') }}</a>
           </RouterLink>
         </li>
         <li><RouterLink to="/my-tickets">{{ t('nav.tickets') }}</RouterLink></li>
         <li>
-          <RouterLink to="/#cinemas" custom v-slot="{ href, navigate }">
+          <RouterLink to="/cinemas" custom v-slot="{ href, navigate }">
             <a
               :href="href"
-              :aria-current="route.name === 'cinema' || (route.name === 'movies' && route.hash === '#cinemas') ? 'page' : undefined"
+              :aria-current="route.name === 'cinemas' || route.name === 'cinema' ? 'page' : undefined"
               @click="navigate"
             >{{ t('cinemaDirectory.title') }}</a>
           </RouterLink>

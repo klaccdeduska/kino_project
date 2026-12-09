@@ -7,6 +7,7 @@ import { cinemaImages } from '../data/cinemaImages'
 import { formatCinemaHall, formatCinemaLocation } from '../utils/session'
 
 const { t } = useI18n()
+defineProps<{ standalone?: boolean }>()
 const cinemas = ref<CinemaLocation[]>([])
 const loading = ref(true)
 const failed = ref(false)
@@ -27,8 +28,10 @@ onMounted(loadCinemas)
 </script>
 
 <template>
-  <section id="cinemas" class="directory" aria-labelledby="cinemas-title">
-    <h2 id="cinemas-title">{{ t('cinemaDirectory.title') }}</h2>
+  <component :is="standalone ? 'main' : 'section'" id="cinemas" class="directory" aria-labelledby="cinemas-title">
+    <component :is="standalone ? 'h1' : 'h2'" id="cinemas-title" class="directory-title">
+      {{ t('cinemaDirectory.title') }}
+    </component>
     <p v-if="loading" role="status">{{ t('cinemaDirectory.loading') }}</p>
     <div v-else-if="failed">
       <p role="alert">{{ t('cinemaDirectory.error') }}</p>
@@ -50,13 +53,13 @@ onMounted(loadCinemas)
         />
         <div class="cinema-card-content">
           <p>{{ cinema.city }}</p>
-          <h3>
+          <component :is="standalone ? 'h2' : 'h3'" class="cinema-name">
             <RouterLink
               :to="{ name: 'cinema', params: { cinemaId: cinema.id } }"
             >
               {{ formatCinemaLocation({ cinemaName: cinema.name }) }}
             </RouterLink>
-          </h3>
+          </component>
           <ul :aria-label="t('cinemaDirectory.halls')">
             <li v-for="hall in cinema.halls" :key="hall.id">
               <RouterLink
@@ -73,7 +76,7 @@ onMounted(loadCinemas)
         </div>
       </article>
     </div>
-  </section>
+  </component>
 </template>
 
 <style scoped>
@@ -83,7 +86,7 @@ onMounted(loadCinemas)
   padding: clamp(32px, 6vw, 72px) 24px;
 }
 
-h2 {
+.directory-title {
   margin: 0 0 20px;
   font-size: clamp(1.45rem, 3vw, 2rem);
 }
@@ -117,8 +120,9 @@ h2 {
   color: #c8b7d9;
 }
 
-h3 {
+.cinema-name {
   margin: 0 0 16px;
+  font-size: 1.17em;
 }
 
 a {
