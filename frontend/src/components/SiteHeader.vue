@@ -58,7 +58,7 @@ async function signOut() {
         >BUBLIKI<span>CINEMA</span></RouterLink
       >
       <div class="catalog-actions">
-        <RouterLink class="catalog-link" to="/#movies">{{ t('nav.movies') }}</RouterLink>
+        <RouterLink class="catalog-link" to="/movies">{{ t('nav.movies') }}</RouterLink>
         <button type="button" class="search-button" :aria-label="t('nav.searchMovies')"
           :title="t('nav.searchMovies')" @click="openMovieSearch">
           <span class="search-icon" aria-hidden="true"></span>
@@ -106,26 +106,26 @@ async function signOut() {
         </li>
         <li>
           <RouterLink
-            to="/#featured"
+            to="/showtimes"
             custom
             v-slot="{ href, navigate }"
           >
             <a
               :href="href"
-              :aria-current="route.name === 'movies' && route.hash === '#featured' ? 'page' : undefined"
+              :aria-current="route.name === 'showtimes' ? 'page' : undefined"
               @click="navigate"
             >{{ t('nav.showtimes') }}</a>
           </RouterLink>
         </li>
         <li>
           <RouterLink
-            :to="{ path: '/', query: { showing: 'all' }, hash: '#movies' }"
+            to="/movies"
             custom
             v-slot="{ href, navigate }"
           >
             <a
               :href="href"
-              :aria-current="route.name === 'movies' && route.hash === '#movies' ? 'page' : undefined"
+              :aria-current="route.name === 'movie-catalogue' || route.name === 'movie' ? 'page' : undefined"
               @click="navigate"
             >{{ t('nav.movies') }}</a>
           </RouterLink>

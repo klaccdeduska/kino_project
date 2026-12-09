@@ -130,6 +130,8 @@ export async function addMovieReview(
   return response.json()
 }
 export const getCinemas = () => get<CinemaLocation[]>('/cinemas')
+export const getProgramme = (date: string, signal?: AbortSignal) =>
+  get<Session[]>('/programme?date=' + encodeURIComponent(date), { signal })
 export const getHallSessions = (cinemaId: number, hallId: number) =>
   get<HallScreening[]>(`/cinemas/${cinemaId}/halls/${hallId}/sessions`)
 export const getMovie = (id: string) =>

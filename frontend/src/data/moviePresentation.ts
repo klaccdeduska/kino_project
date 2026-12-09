@@ -2,6 +2,7 @@ import type { Movie } from '../api'
 import featuredDescriptions from './featuredDescriptions.json'
 import movieBackdrops from './movieBackdrops.json'
 import movieMedia from './movieMedia.json'
+import expansionMovieStills from './expansionMovieStills.json'
 import movieSynopses from './movieSynopses.json'
 import { i18n } from '../i18n'
 import { movieSynopsisTranslations } from './movieSynopsisTranslations'
@@ -16,8 +17,9 @@ for (const [title, backdrop] of Object.entries(backdrops)) {
   if (id) titleById.set(Number(id), title)
 }
 
-export type MovieMedia = { trailerId: string; sourcePage: string; frames: { src: string }[] }
-const mediaByTitle: Record<string, MovieMedia> = movieMedia
+type MovieGallery = { sourcePage: string; frames: { src: string }[] }
+const mediaByTitle: Record<string, MovieGallery & { trailerId: string }> = movieMedia
+const galleriesById: Record<number, MovieGallery> = expansionMovieStills
 
 export function legacyMovieTitle(movie: Movie) {
   return titleById.get(movie.id) ?? movie.title
@@ -64,11 +66,11 @@ export function movieSynopsis(movie: Movie) {
 }
 
 export function movieStills(movie: Movie) {
-  return mediaByTitle[legacyMovieTitle(movie)]
+  return galleriesById[movie.id] ?? mediaByTitle[legacyMovieTitle(movie)]
 }
 
 export function movieTrailer(movie: Movie) {
-  const media = movieStills(movie)
+  const media = mediaByTitle[legacyMovieTitle(movie)]
   const fallback = !movie.shortDescription && media
     ? 'https://www.youtube.com/watch?v=' + media.trailerId
     : null

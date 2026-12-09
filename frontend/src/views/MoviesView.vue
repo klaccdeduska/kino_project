@@ -4,6 +4,7 @@ import { onBeforeRouteLeave, RouterLink, useRoute } from 'vue-router'
 import { catalogueRevision, getMovies, type CatalogMovie as Movie } from '../api'
 import { movieBackdrop, movieTeaser } from '../data/moviePresentation'
 import CinemaDirectory from '../components/CinemaDirectory.vue'
+import ProgrammePreview from '../components/ProgrammePreview.vue'
 import { useI18n } from 'vue-i18n'
 import { translateGenre, translateGenres } from '../data/genreTranslations'
 
@@ -23,7 +24,9 @@ function getMovieBackdropPosition(movie: Movie) {
 }
 
 const movies = ref<Movie[]>([])
-const topMovieIds = [2, 1, 3, 4, 9, 12]
+// IMDb Top 250 snapshot, 2026-12-06: https://movies.rankhistory.fyi/250/history/2026/12/6
+// Keep the highest-rated films in our catalogue, skipping sequels.
+const topMovieIds = [1028, 1032, 5, 1029, 1033, 1035]
 
 const topMovies = computed(() => {
   const moviesById = new Map(movies.value.map((movie) => [movie.id, movie]))
@@ -34,6 +37,7 @@ const topMovies = computed(() => {
 })
 const search = ref('')
 const selectedGenres = ref<string[]>([])
+const genresOpen = ref(false)
 const catalogMode = ref<'all' | 'now'>('all')
 const route = useRoute()
 watch(
@@ -92,7 +96,7 @@ const featuredMovie = computed(() => featuredMovies.value[featuredIndex.value])
 
 function selectFeaturedMovies() {
   // Pick once after loading; searching and clicking arrows do not reshuffle.
-  const pool = [...movies.value]
+  const pool = movies.value.filter((movie) => movie.hasUpcomingSessions)
   const selection: Movie[] = []
 
   while (pool.length > 0 && selection.length < 4) {
@@ -271,7 +275,6 @@ async function loadMovies() {
     <section v-if="topMovies.length > 0" class="top-movies" aria-labelledby="top-movies-title">
       <div class="top-movies-heading">
         <h2 id="top-movies-title">{{ t('catalog.topMovies') }}</h2>
-        <span>{{ t('catalog.ourPicks') }}</span>
         <div class="top-movies-controls" role="group" aria-label="Browse top movies">
           <button type="button" aria-label="Previous top movie" aria-controls="top-movies-track"
             @click="scrollTopMovies(-1)">
@@ -316,39 +319,57 @@ async function loadMovies() {
         </article>
       </div>
     </section>
+    <ProgrammePreview :movies="movies" />
+
     <section class="catalog-heading" aria-labelledby="movies">
       <div>
         <p class="catalog-eyebrow">{{ t('catalog.eyebrow') }}</p>
         <h2 id="movies" tabindex="-1">{{ t('catalog.title') }}</h2>
       </div>
-      <div class="catalog-switch" role="group" :aria-label="t('catalog.availability')">
-        <button type="button" :aria-pressed="catalogMode === 'all'" @click="catalogMode = 'all'">
-          {{ t('catalog.allMovies') }}
-          <span>{{ movies.length }}</span>
-        </button>
+      <div class="catalog-heading-actions">
+        <div class="catalog-switch" role="group" :aria-label="t('catalog.availability')">
+          <button type="button" :aria-pressed="catalogMode === 'all'" @click="catalogMode = 'all'">
+            {{ t('catalog.allMovies') }}
+            <span>{{ movies.length }}</span>
+          </button>
 
-        <button type="button" :aria-pressed="catalogMode === 'now'" @click="catalogMode = 'now'">
-          <i class="now-dot" aria-hidden="true"></i>
-          {{ t('catalog.nowShowing') }}
-          <span>{{ nowShowingCount }}</span>
-        </button>
+          <button type="button" :aria-pressed="catalogMode === 'now'" @click="catalogMode = 'now'">
+            <i class="now-dot" aria-hidden="true"></i>
+            {{ t('catalog.nowShowing') }}
+            <span>{{ nowShowingCount }}</span>
+          </button>
+        </div>
+        <RouterLink class="catalog-link" :to="{ name: 'movie-catalogue' }"
+          :aria-label="t('catalog.showAllMovies')">
+          {{ t('catalog.showAll') }} <span aria-hidden="true">→</span>
+        </RouterLink>
       </div>
     </section>
 
-    <div class="movie-search">
-      <label for="movie-search">{{ t('catalog.search') }}</label>
-      <input id="movie-search" v-model="search" type="search" :placeholder="t('catalog.searchPlaceholder')" />
-    </div>
-    <div v-if="!loading && !error" class="genre-filters" role="group" :aria-label="t('catalog.filterGenres')">
-      <button type="button" class="genre-button" :aria-pressed="selectedGenres.length === 0"
-        @click="selectedGenres = []">
-        {{ t('catalog.allGenres') }}
-      </button>
+    <div class="catalog-filters">
+      <div class="movie-search">
+        <label for="movie-search">{{ t('catalog.search') }}</label>
+        <input id="movie-search" v-model="search" type="search" :placeholder="t('catalog.searchPlaceholder')" />
+      </div>
+      <template v-if="!loading && !error && genres.length">
+        <button type="button" class="genre-toggle" :aria-expanded="genresOpen"
+          aria-controls="catalog-genres" @click="genresOpen = !genresOpen">
+          {{ t('catalog.genres') }}
+          <span v-if="selectedGenres.length" class="genre-count">{{ selectedGenres.length }}</span>
+        </button>
+        <div v-show="genresOpen" id="catalog-genres" class="genre-filters" role="group"
+          :aria-label="t('catalog.filterGenres')">
+          <button type="button" class="genre-button" :aria-pressed="selectedGenres.length === 0"
+            @click="selectedGenres = []">
+            {{ t('catalog.allGenres') }}
+          </button>
 
-      <button v-for="genre in genres" :key="genre" type="button" class="genre-button"
-        :aria-pressed="selectedGenres.includes(genre)" @click="toggleGenre(genre)">
-        {{ translateGenre(genre) }}
-      </button>
+          <button v-for="genre in genres" :key="genre" type="button" class="genre-button"
+            :aria-pressed="selectedGenres.includes(genre)" @click="toggleGenre(genre)">
+            {{ translateGenre(genre) }}
+          </button>
+        </div>
+      </template>
     </div>
 
     <p v-if="loading" role="status">Loading movies...</p>
@@ -408,11 +429,67 @@ async function loadMovies() {
 </template>
 
 <style scoped>
+.catalog-filters, .catalog-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.catalog-filters {
+  align-items: center;
+  margin-bottom: 20px;
+}
+.catalog-heading-actions { align-items: center; }
+
+.genre-toggle, .catalog-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #635176;
+  border-radius: 9px;
+  color: #e2d7ff;
+  background: #19141f;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.genre-toggle::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px 4px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.genre-toggle[aria-expanded='true']::after { margin-bottom: -2px; transform: rotate(225deg); }
+.genre-toggle:hover, .catalog-link:hover { background: #352746; }
+.genre-toggle:focus-visible, .catalog-link:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 3px;
+}
+.genre-count {
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: #20152f;
+  background: #c4b5fd;
+  font-size: 12px;
+}
+
 .genre-filters {
+  flex: 0 0 100%;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 20px 0;
+  padding: 12px;
+  border: 1px solid #44364f;
+  border-radius: 12px;
+  background: #19141f;
 }
 
 .genre-filters .genre-button {
@@ -729,6 +806,8 @@ async function loadMovies() {
 }
 
 main {
+  --carousel-arrow-width: 44px;
+  --carousel-arrow-gap: 12px;
   max-width: 1200px;
   margin: 0 auto;
   padding: 24px;
@@ -741,7 +820,12 @@ main {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-bottom: 16px;
+  min-width: 0;
+}
+
+.movie-search input {
+  min-width: 0;
+  max-width: 100%;
 }
 
 #movie-search {
@@ -835,13 +919,15 @@ main {
 }
 
 .movies-carousel {
+  position: relative;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .movies-grid {
+  grid-column: 1 / -1;
+  grid-row: 1;
   display: flex;
   min-width: 0;
   align-items: stretch;
@@ -861,7 +947,7 @@ main {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  padding: 8px 8px 20px;
+  padding-block: 8px 20px;
   scroll-snap-align: start;
 }
 
@@ -955,8 +1041,8 @@ a {
 .carousel-arrow {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 64px;
+  width: var(--carousel-arrow-width);
+  height: 44px;
   padding: 0;
   border: 1px solid #41414c;
   border-radius: 14px;
@@ -967,6 +1053,26 @@ a {
     background 160ms,
     border-color 160ms,
     box-shadow 160ms;
+}
+
+.carousel-arrow:first-child { justify-self: end; }
+.carousel-arrow:last-child { justify-self: start; }
+
+@media (min-width: 1280px) {
+  .carousel-arrow {
+    position: absolute;
+    top: 50%;
+    height: 64px;
+    transform: translateY(-50%);
+  }
+
+  .carousel-arrow:first-child {
+    inset-inline-end: calc(100% + var(--carousel-arrow-gap));
+  }
+
+  .carousel-arrow:last-child {
+    inset-inline-start: calc(100% + var(--carousel-arrow-gap));
+  }
 }
 
 .carousel-arrow svg {
@@ -995,14 +1101,7 @@ a {
     padding: 12px;
   }
 
-  .movies-carousel {
-    grid-template-columns: 32px minmax(0, 1fr) 32px;
-    gap: 4px;
-  }
-
   .carousel-arrow {
-    width: 32px;
-    height: 48px;
     border-radius: 10px;
   }
 
@@ -1037,11 +1136,6 @@ a {
 
 .top-movies-heading h2 {
   margin: 0;
-}
-
-.top-movies-heading span {
-  color: #a1a1ad;
-  font-size: 13px;
 }
 
 .top-movies-controls {
@@ -1126,7 +1220,7 @@ a {
 
 .top-movie-rating {
   position: absolute;
-  right: 12px;
+  inset-inline-end: 12px;
   bottom: 12px;
   padding: 4px 7px;
   border: 1px solid #ffffff70;
@@ -1203,7 +1297,7 @@ a {
 
 @media (max-width: 550px) {
   .top-movies-track {
-    grid-auto-columns: 85%;
+    grid-auto-columns: 100%;
   }
 }
 </style>

@@ -20,6 +20,10 @@ export function isUpcomingSession(date: string, time: string) {
   return `${date}T${time}` > cinemaClock.format(new Date()).replace(' ', 'T')
 }
 
+export function getCinemaDate() {
+  return cinemaClock.format(new Date()).slice(0, 10)
+}
+
 export function getSessionWeekStart(date: string) {
   const monday = new Date(`${date}T00:00:00Z`)
   const daysSinceMonday = (monday.getUTCDay() + 6) % 7

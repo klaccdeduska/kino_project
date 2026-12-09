@@ -191,6 +191,18 @@ function parseLayout(layout: BookingSessionRow['seatLayout']): HallRow[] {
 
 @Injectable()
 export class MoviesService {
+  async findProgramme(date: string) {
+    const [sessions] = await this.database.pool.execute<SessionRow[]>(
+      `${selectSessions()}
+       JOIN movies m ON m.id = s.movie_id
+       WHERE s.starts_at >= ? AND s.starts_at < DATE_ADD(?, INTERVAL 1 DAY)
+         AND s.starts_at > NOW() AND m.title NOT LIKE '[LOAD]%'
+       ORDER BY s.starts_at, s.id`,
+      [date, date],
+    );
+    return sessions;
+  }
+
   async findHallSessions(cinemaId: number, hallId: number) {
     const [sessions] = await this.database.pool.execute<HallScreening[]>(
       `SELECT s.id, s.movie_id AS movieId, m.title,

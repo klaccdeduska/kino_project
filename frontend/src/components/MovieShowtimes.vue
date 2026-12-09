@@ -72,12 +72,6 @@ const hallSessions = computed(() =>
     : cinemaSessions.value,
 )
 
-watch(selectedCinema, () => {
-  selectedHall.value = ''
-  selectWeek(availableWeeks.value[0] ?? '')
-})
-watch(selectedHall, () => selectWeek(availableWeeks.value[0] ?? ''))
-
 function selectWeek(week: string) {
   selectedWeek.value = week
   selectedDate.value = availableDates.value[0] ?? ''
@@ -111,6 +105,17 @@ const availableDates = computed(() =>
     ),
   ].sort(),
 )
+
+watch([selectedCinema, selectedHall], () => {
+  if (selectedHall.value !== '' && !hallOptions.value.some(([id]) => id === selectedHall.value)) {
+    selectedHall.value = ''
+  }
+  if (!availableWeeks.value.includes(selectedWeek.value)) {
+    selectWeek(availableWeeks.value[0] ?? '')
+  } else if (!availableDates.value.includes(selectedDate.value)) {
+    selectedDate.value = availableDates.value[0] ?? ''
+  }
+})
 
 const weekDays = computed(() => {
   const monday = selectedWeek.value
@@ -208,28 +213,30 @@ watch(
     <h2 id="movie-sessions-title">{{ t('showtimes.title') }}</h2>
 
     <div v-if="selectedWeek" class="schedule-toolbar">
-      <label v-if="cinemaOptions.length > 1" class="cinema-filter">
-        {{ t('showtimes.cinema') }}
-        <select v-model="selectedCinema" :aria-label="t('showtimes.cinema')">
-          <option value="">{{ t('showtimes.allCinemas') }}</option>
-          <option
-            v-for="[id, label] in cinemaOptions"
-            :key="id"
-            :value="String(id)"
-          >
-            {{ label }}
-          </option>
-        </select>
-      </label>
-      <label v-if="hallOptions.length > 1" class="cinema-filter">
-        {{ t('showtimes.hall') }}
-        <select v-model="selectedHall" :aria-label="t('showtimes.hall')">
-          <option value="">{{ t('showtimes.allHalls') }}</option>
-          <option v-for="[id, label] in hallOptions" :key="id" :value="id">
-            {{ label }}
-          </option>
-        </select>
-      </label>
+      <div v-if="cinemaOptions.length > 1 || hallOptions.length > 1" class="schedule-filters">
+        <label v-if="cinemaOptions.length > 1" class="cinema-filter">
+          {{ t('showtimes.cinema') }}
+          <select v-model="selectedCinema">
+            <option value="">{{ t('showtimes.allCinemas') }}</option>
+            <option
+              v-for="[id, label] in cinemaOptions"
+              :key="id"
+              :value="String(id)"
+            >
+              {{ label }}
+            </option>
+          </select>
+        </label>
+        <label v-if="hallOptions.length > 1" class="cinema-filter">
+          {{ t('showtimes.hall') }}
+          <select v-model="selectedHall">
+            <option value="">{{ t('showtimes.allHalls') }}</option>
+            <option v-for="[id, label] in hallOptions" :key="id" :value="id">
+              {{ label }}
+            </option>
+          </select>
+        </label>
+      </div>
       <div
         class="session-dates"
         role="group"
@@ -360,16 +367,26 @@ watch(
 </template>
 
 <style scoped>
+.schedule-filters {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid #38313f;
+}
+
 .cinema-filter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #d7ccdf;
+  font-size: 14px;
 }
 
 .cinema-filter select {
-  max-width: 100%;
+  width: 100%;
+  min-width: 0;
   min-height: 40px;
   padding: 6px 10px;
   border: 1px solid #5d5068;
@@ -377,6 +394,12 @@ watch(
   background: #211a29;
   color: inherit;
   font: inherit;
+  font-size: 16px;
+}
+
+.cinema-filter select:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
 }
 .movie-sessions {
   margin-top: 32px;

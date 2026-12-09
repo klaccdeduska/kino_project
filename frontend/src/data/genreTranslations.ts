@@ -4,6 +4,7 @@ const translations: Record<string, { et: string; ru: string }> = {
   action: { et: 'Märul', ru: 'Боевик' },
   adventure: { et: 'Seiklus', ru: 'Приключения' },
   animation: { et: 'Animatsioon', ru: 'Анимация' },
+  anime: { et: 'Anime', ru: 'Аниме' },
   biography: { et: 'Eluloofilm', ru: 'Биография' },
   comedy: { et: 'Komöödia', ru: 'Комедия' },
   crime: { et: 'Krimifilm', ru: 'Криминал' },

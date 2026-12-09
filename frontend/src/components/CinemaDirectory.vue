@@ -86,6 +86,10 @@ onMounted(loadCinemas)
   padding: clamp(32px, 6vw, 72px) 24px;
 }
 
+section.directory {
+  padding-inline: 0;
+}
+
 .directory-title {
   margin: 0 0 20px;
   font-size: clamp(1.45rem, 3vw, 2rem);

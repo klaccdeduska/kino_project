@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 const movie: CatalogMovie = {
-  id: 1,
+  id: 2,
   title: 'Interstellar',
   genre: 'Science fiction',
   duration: 169,
@@ -19,14 +19,14 @@ const movie: CatalogMovie = {
   hasUpcomingSessions: true,
 }
 
-test('opens a movie from Top movies and keeps its showtimes on a direct visit', async ({ page }) => {
+test('opens a catalogue movie and keeps its showtimes on a direct visit', async ({ page }) => {
   await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401 }))
   await page.route('**/api/movies', (route) => route.fulfill({ json: [movie] }))
-  await page.route('**/api/movies/1', (route) => route.fulfill({ json: movie }))
-  await page.route('**/api/movies/1/sessions', (route) => route.fulfill({
+  await page.route('**/api/movies/2', (route) => route.fulfill({ json: movie }))
+  await page.route('**/api/movies/2/sessions', (route) => route.fulfill({
     json: [{
       id: 42,
-      movieId: 1,
+      movieId: 2,
       date: '2030-11-23',
       time: '18:00',
       hallId: 1,
@@ -39,10 +39,9 @@ test('opens a movie from Top movies and keeps its showtimes on a direct visit', 
 
   await page.goto('/')
   await expect(page.locator('#movies-track').getByRole('link', { name: movie.title }))
-    .toHaveAttribute('href', '/movies/1')
-  await page.getByRole('region', { name: 'Top movies' }).first()
-    .getByRole('link', { name: movie.title }).click()
-  await expect(page).toHaveURL(/\/movies\/1$/)
+    .toHaveAttribute('href', '/movies/2')
+  await page.locator('#movies-track').getByRole('link', { name: movie.title }).click()
+  await expect(page).toHaveURL(/\/movies\/2$/)
   await expect(page.getByRole('heading', { name: movie.title, level: 1 })).toBeVisible()
   await page.getByRole('button', { name: 'Enlarge film still 1' }).click()
   await expect(page.getByRole('dialog').getByRole('img')).toBeVisible()
@@ -60,14 +59,32 @@ test('opens a movie from Top movies and keeps its showtimes on a direct visit', 
     /youtube-nocookie\.com\/embed\/zSWdZVtXT7E/,
   )
   await page.getByRole('button', { name: 'Close' }).click()
-  await page.getByRole('link', { name: 'Showtimes' }).click()
+  await page.locator('main').getByRole('link', { name: 'Showtimes' }).click()
   await expect(page.locator('#sessions')).toBeFocused()
   await expect(page.getByRole('link', { name: 'Choose seats' }))
-    .toHaveAttribute('href', '/booking/1?sessionId=42')
+    .toHaveAttribute('href', '/booking/2?sessionId=42')
 
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Showtimes' })).toBeVisible()
-  await expect(page.getByText('Hall 1 · 2D')).toBeVisible()
+  await expect(page.getByText('Hall 1', { exact: true })).toBeVisible()
+  await expect(page.getByText('Screening format: 2D', { exact: true })).toBeVisible()
+})
+
+test('ranks Top movies without sequels independently of screening availability', async ({ page }) => {
+  const topFilm = { ...movie, id: 1028, title: 'The Shawshank Redemption', hasUpcomingSessions: false }
+  const sequel = { ...topFilm, id: 1105, title: 'The Godfather Part II' }
+  const nextFilm = { ...topFilm, id: 1033, title: 'Pulp Fiction' }
+  await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401 }))
+  await page.route('**/api/movies', (route) => route.fulfill({ json: [movie, sequel, nextFilm, topFilm] }))
+  await page.route('**/api/programme?**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/movies/1028', (route) => route.fulfill({ json: topFilm }))
+  await page.route('**/api/movies/1028/sessions', (route) => route.fulfill({ json: [] }))
+  await page.goto('/')
+
+  await expect(page.locator('.featured-slide h2')).toHaveText(movie.title)
+  await expect(page.locator('#top-movies-track .top-movie-title')).toHaveText([topFilm.title, nextFilm.title])
+  await page.locator('#top-movies-track').getByRole('link', { name: topFilm.title }).click()
+  await expect(page).toHaveURL(/\/movies\/1028$/)
 })
 
 test('shows a film from the cinema catalogue', async ({ page }) => {
@@ -89,9 +106,9 @@ test('shows a film from the cinema catalogue', async ({ page }) => {
   ).toBeVisible()
 
   await navigation.getByRole('link', { name: 'Movies' }).click()
-  await expect(page).toHaveURL(/\/#movies$/)
+  await expect(page).toHaveURL(/\/movies$/)
   await expect(
-    page.getByRole('heading', { name: 'Explore the cinema' }),
+    page.getByRole('heading', { name: 'Movies', exact: true, level: 1 }),
   ).toBeVisible()
 
   await navigation.getByRole('link', { name: 'Sign in' }).click()
@@ -122,6 +139,7 @@ test('keeps the filtered catalogue and scroll position when returning from a fil
 
   const search = page.getByRole('searchbox', { name: 'Search movies:' })
   await search.fill('Space')
+  await page.getByText('Genres', { exact: true }).click()
   const genre = page.getByRole('button', { name: 'Science fiction', exact: true })
   await genre.click()
   await page.getByRole('button', { name: /Now showing/ }).click()

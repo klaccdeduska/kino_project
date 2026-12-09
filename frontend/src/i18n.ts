@@ -4,6 +4,8 @@ export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    programme: { catalogueError: 'Could not load movies.', loadingMovies: 'Loading movies…',
+      noScreenings: 'No screenings match these filters on this date.', noMovies: 'No movies match your search.', more: 'Show more' },
     seatAvailability: {
       checking: 'Checking seats…',
       taken: 'Some of your selected seats are now taken. Choose different seats to continue.',
@@ -15,13 +17,17 @@ const messages = {
       allMovies: 'All movies',
       nowShowing: 'Now showing',
       topMovies: 'Top movies',
-      ourPicks: 'Our picks',
       eyebrow: 'Find your next film',
       title: 'Explore the cinema',
       search: 'Search movies:',
       searchPlaceholder: 'Movie title or genre',
       allGenres: 'All genres',
       filterGenres: 'Filter by genres',
+      genres: 'Genres',
+      showAll: 'Show all',
+      showAllMovies: 'Show all movies',
+      fullProgramme: 'Full programme',
+      noShowtimesToday: 'No more screenings today. See the full programme for other dates.',
     },
     featured: {
       label: 'Featured movie',
@@ -288,6 +294,8 @@ const messages = {
     },
   },
   et: {
+    programme: { catalogueError: 'Filme ei õnnestunud laadida.', loadingMovies: 'Filmide laadimine…',
+      noScreenings: 'Sellel kuupäeval ei leitud valitud filtritele vastavaid seansse.', noMovies: 'Otsingule vastavaid filme ei leitud.', more: 'Näita rohkem' },
     seatAvailability: {
       checking: 'Kontrollime kohti…',
       taken: 'Mõni valitud koht on nüüd hõivatud. Jätkamiseks vali teised kohad.',
@@ -299,12 +307,16 @@ const messages = {
       allMovies: 'Kõik filmid',
       nowShowing: 'Praegu kinos',
       topMovies: 'Parimad filmid',
-      ourPicks: 'Meie valik',
       eyebrow: 'Leia oma järgmine film',
       title: 'Avasta kinomaailma',
       search: 'Otsi filme:',
       searchPlaceholder: 'Filmi pealkiri või žanr',
       allGenres: 'Kõik žanrid',
+      genres: 'Žanrid',
+      showAll: 'Näita kõiki',
+      showAllMovies: 'Näita kõiki filme',
+      fullProgramme: 'Kogu kinokava',
+      noShowtimesToday: 'Täna rohkem seansse ei ole. Teised kuupäevad leiad kinokavast.',
       filterGenres: 'Filtreeri žanri järgi',
     },
     featured: {
@@ -574,6 +586,8 @@ const messages = {
     },
   },
   ru: {
+    programme: { catalogueError: 'Не удалось загрузить фильмы.', loadingMovies: 'Загрузка фильмов…',
+      noScreenings: 'На эту дату нет сеансов по выбранным фильтрам.', noMovies: 'По вашему запросу фильмы не найдены.', more: 'Показать ещё' },
     seatAvailability: {
       checking: 'Проверяем места…',
       taken: 'Некоторые выбранные места уже заняты. Выбери другие места, чтобы продолжить.',
@@ -585,12 +599,16 @@ const messages = {
       allMovies: 'Все фильмы',
       nowShowing: 'Сейчас в кино',
       topMovies: 'Лучшие фильмы',
-      ourPicks: 'Наш выбор',
       eyebrow: 'Найдите свой следующий фильм',
       title: 'Откройте мир кино',
       search: 'Поиск фильмов:',
       searchPlaceholder: 'Название фильма или жанр',
       allGenres: 'Все жанры',
+      genres: 'Жанры',
+      showAll: 'Показать все',
+      showAllMovies: 'Показать все фильмы',
+      fullProgramme: 'Вся афиша',
+      noShowtimesToday: 'На сегодня сеансов больше нет. Другие даты есть в полной афише.',
       filterGenres: 'Фильтр по жанрам',
     },
     featured: {

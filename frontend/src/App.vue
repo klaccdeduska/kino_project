@@ -7,6 +7,9 @@ import SiteFooter from './components/SiteFooter.vue'
 
 const route = useRoute()
 const { t } = useI18n()
+const programmeRouteKey = computed(() =>
+  route.name === 'showtimes' || route.name === 'movie-catalogue' ? route.name : undefined,
+)
 
 const backTo = computed(() => {
   if (route.path === '/' || route.name === 'cinema' || route.name === 'payment') return null
@@ -28,7 +31,7 @@ const backTo = computed(() => {
     </div>
     <RouterView v-slot="{ Component }">
       <KeepAlive include="MoviesView">
-        <component :is="Component" />
+        <component :is="Component" :key="programmeRouteKey" />
       </KeepAlive>
     </RouterView>
   </div>

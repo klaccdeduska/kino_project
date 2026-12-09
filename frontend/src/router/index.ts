@@ -35,6 +35,17 @@ const router = createRouter({
       component: MoviesView,
     },
     {
+      path: '/showtimes',
+      name: 'showtimes',
+      component: () => import('../views/ProgrammeView.vue'),
+      props: { schedule: true },
+    },
+    {
+      path: '/movies',
+      name: 'movie-catalogue',
+      component: () => import('../views/ProgrammeView.vue'),
+    },
+    {
       path: '/movies/:movieId',
       name: 'movie',
       component: () => import('../views/MovieView.vue'),
