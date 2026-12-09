@@ -223,6 +223,8 @@ const messages = {
     },
     nav: {
       pagesNavigation: 'Page navigation',
+      home: 'Home',
+      back: 'Back',
       showtimes: 'Showtimes',
       mainNavigation: 'Main navigation',
       language: 'Site language',
@@ -488,6 +490,8 @@ const messages = {
     },
     nav: {
       pagesNavigation: 'Lehekülgede menüü',
+      home: 'Avaleht',
+      back: 'Tagasi',
       showtimes: 'Seansid',
       mainNavigation: 'Peamenüü',
       language: 'Saidi keel',
@@ -753,6 +757,8 @@ const messages = {
     },
     nav: {
       pagesNavigation: 'Страницы сайта',
+      home: 'Главная страница',
+      back: 'Назад',
       showtimes: 'Афиша',
       mainNavigation: 'Главная навигация',
       language: 'Язык сайта',

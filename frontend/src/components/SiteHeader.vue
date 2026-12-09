@@ -96,6 +96,15 @@ async function signOut() {
     <nav class="page-navigation" :aria-label="t('nav.pagesNavigation')">
       <ul class="page-navigation-inner">
         <li>
+          <RouterLink to="/" custom v-slot="{ href, navigate }">
+            <a
+              :href="href"
+              :aria-current="route.fullPath === '/' ? 'page' : undefined"
+              @click="navigate"
+            >{{ t('nav.home') }}</a>
+          </RouterLink>
+        </li>
+        <li>
           <RouterLink
             to="/#featured"
             custom
@@ -116,7 +125,7 @@ async function signOut() {
           >
             <a
               :href="href"
-              :aria-current="route.name === 'movies' && route.hash !== '#featured' ? 'page' : undefined"
+              :aria-current="route.name === 'movies' && route.hash === '#movies' ? 'page' : undefined"
               @click="navigate"
             >{{ t('nav.movies') }}</a>
           </RouterLink>

@@ -83,7 +83,7 @@ watch(
 
 <template>
   <main class="cinema-page">
-    <RouterLink class="back-link" to="/#cinemas"
+    <RouterLink class="back-link" to="/cinemas"
       >← {{ t('cinemaDirectory.back') }}</RouterLink
     >
     <template v-if="cinema">

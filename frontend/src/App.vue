@@ -1,12 +1,31 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import SiteHeader from './components/SiteHeader.vue'
 import SiteFooter from './components/SiteFooter.vue'
+
+const route = useRoute()
+const { t } = useI18n()
+
+const backTo = computed(() => {
+  if (route.path === '/' || route.name === 'cinema' || route.name === 'payment') return null
+  if (route.name === 'tickets') return '/my-tickets'
+  if (route.name === 'booking' && typeof route.params.movieId === 'string') {
+    return `/movies/${encodeURIComponent(route.params.movieId)}`
+  }
+  return '/'
+})
 </script>
 
 <template>
   <SiteHeader />
   <div class="site-content">
+    <div v-if="backTo" class="site-back">
+      <RouterLink :to="backTo" replace>
+        <span aria-hidden="true">←</span> {{ t('nav.back') }}
+      </RouterLink>
+    </div>
     <RouterView v-slot="{ Component }">
       <KeepAlive include="MoviesView">
         <component :is="Component" />
@@ -41,6 +60,36 @@ body {
 
 .site-content {
   flex: 1;
+}
+
+.site-back {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 24px 0;
+}
+
+.site-back a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #5d5068;
+  border-radius: 8px;
+  color: #e9dcff;
+  background: #19141f;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.site-back a:hover {
+  background: #2a2134;
+}
+
+.site-back a:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 3px;
 }
 
 .visually-hidden {

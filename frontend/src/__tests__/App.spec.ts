@@ -61,6 +61,29 @@ beforeEach(() => {
 })
 
 describe('Localized site navigation', () => {
+  it('returns from cinemas to the home page after visiting My Tickets', async () => {
+    const page = { template: '<main />' }
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', name: 'movies', component: page },
+        { path: '/my-tickets', name: 'my-tickets', component: page },
+        { path: '/cinemas', name: 'cinemas', component: page },
+      ],
+    })
+    await router.push('/my-tickets')
+    const wrapper = mount(App, { global: { plugins: [router, i18n] } })
+    await wrapper.get('.page-navigation a[href="/cinemas"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/cinemas')
+
+    await wrapper.get('.site-back a').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(wrapper.find('.site-back').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it.each([
     ['et', 'Peamenüü', 'Filmid', 'Logi sisse', 'Loo konto'],
     ['ru', 'Главная навигация', 'Фильмы', 'Войти', 'Регистрация'],
