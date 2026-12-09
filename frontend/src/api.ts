@@ -93,8 +93,8 @@ export interface TicketAdmission {
 }
 
 export class ApiError extends Error {
-  constructor(readonly status: number) {
-    super('API request failed')
+  constructor(readonly status: number, message = 'API request failed') {
+    super(message)
   }
 }
 
@@ -238,6 +238,15 @@ export async function admitTicket(
     },
     body: JSON.stringify({ code }),
   })
+  if (response.status === 410) {
+    const body = await response.json().catch(() => null)
+    if (
+      body?.message === 'Admission opens 30 minutes before showtime' ||
+      body?.message === 'The screening has ended'
+    ) {
+      throw new ApiError(response.status, body.message)
+    }
+  }
   if (!response.ok) throw new ApiError(response.status)
   return response.json()
 }

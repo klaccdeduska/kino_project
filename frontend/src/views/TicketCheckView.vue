@@ -17,7 +17,7 @@ const errors: Record<number, string> = {
   401: 'The staff key is incorrect.',
   404: 'Ticket not found or cancelled.',
   409: 'This ticket has already been used.',
-  410: 'Admission for this screening is closed.',
+  410: 'Admission is unavailable. Check the screening time.',
   503: 'Ticket admission has not been configured.',
 }
 
@@ -39,6 +39,8 @@ async function checkTicket() {
       error.value = 'Sign in again to check tickets.'
     } else if (props.embedded && status === 403) {
       error.value = 'Administrator access is required to check tickets.'
+    } else if (cause instanceof ApiError && status === 410 && cause.message !== 'API request failed') {
+      error.value = cause.message
     } else {
       error.value =
         errors[status] ?? 'Could not check the ticket. Please try again.'
