@@ -9,9 +9,13 @@ import { legacyMovieTitle, movieBackdrop, movieStills, movieSynopsis, movieTrail
 import { useI18n } from 'vue-i18n'
 import { translateGenres } from '../data/genreTranslations'
 
-const { t } = useI18n()
+const { locale, t } = useI18n()
 const props = defineProps<{ movieId: string }>()
 const movie = ref<Movie | null>(null)
+const averageRating = ref<number | null>(null)
+const ratingLabel = computed(() => averageRating.value === null ? '' : t('movieReviews.average', {
+  rating: new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(averageRating.value),
+}))
 const synopsis = computed(() => movie.value ? movieSynopsis(movie.value) : '')
 const status = ref<'loading' | 'missing' | 'error' | 'ready'>('loading')
 const backdrop = computed(() => movie.value ? movieBackdrop(movie.value) : undefined)
@@ -103,6 +107,7 @@ watch(
     mediaDialog.value?.close()
     openMedia.value = null
     movie.value = null
+    averageRating.value = null
     status.value = 'loading'
 
     if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) < 1) {
@@ -167,6 +172,7 @@ watch(
           <div class="movie-copy">
             <p class="movie-year">{{ movie.releaseYear }} <span>{{ movie.ageRating }}</span></p>
             <h1 id="movie-title">{{ movie.title }}</h1>
+            <p v-if="ratingLabel" class="movie-rating"><span aria-hidden="true">★</span> {{ ratingLabel }}</p>
             <dl class="movie-meta">
               <div>
                 <dt>{{ t('moviePage.genre') }}</dt>
@@ -219,13 +225,17 @@ watch(
             </div>
           </template>
         </dialog>
-        <MovieReviews :key="movie.id" :movie-id="movie.id" />
+        <MovieReviews :key="movie.id" :movie-id="movie.id" @rating="averageRating = $event" />
       </template>
     </div>
   </main>
 </template>
 
 <style scoped>
+.movie-rating {
+  color: #e6ceff;
+}
+
 .movie-page {
   background: #0d0d0f;
 }

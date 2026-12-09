@@ -766,31 +766,52 @@ o.total_cents AS totalCents,
 
   async findReviews(movieId: number) {
     const [reviews] = await this.database.pool.execute<
-      (RowDataPacket & { id: number; authorName: string; text: string; createdAt: string | null })[]
+      (RowDataPacket & {
+        id: number;
+        authorName: string;
+        text: string;
+        createdAt: string | null;
+        rating: number | null;
+        containsSpoilers: number;
+      })[]
     >(
-      `SELECT id, author_name AS authorName, text,
+      `SELECT id, author_name AS authorName, text, rating, contains_spoilers AS containsSpoilers,
               DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%sZ') AS createdAt
        FROM reviews WHERE movie_id = ? ORDER BY id DESC`,
       [movieId],
     );
-    return reviews;
+    return reviews.map((review) => ({
+      ...review,
+      containsSpoilers: Boolean(review.containsSpoilers),
+    }));
   }
 
-  async addReview(movieId: number, user: { id: number; name: string | null }, input: unknown) {
-    const text = typeof input === 'string' ? input.trim() : '';
+  async addReview(
+    movieId: number,
+    user: { id: number; name: string | null },
+    input: { text: unknown; rating: unknown; containsSpoilers: unknown },
+  ) {
+    const text = typeof input.text === 'string' ? input.text.trim() : '';
     if (!text || text.length > 2000) {
       throw new BadRequestException('Review must contain 1 to 2000 characters');
+    }
+    const { rating, containsSpoilers = false } = input;
+    if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+      throw new BadRequestException('Rating must be a whole number from 1 to 5');
+    }
+    if (typeof containsSpoilers !== 'boolean') {
+      throw new BadRequestException('Spoiler flag must be a boolean');
     }
 
     const authorName = user.name?.trim() ?? '';
     const createdAt = new Date().toISOString().slice(0, 19);
     const [result] = await this.database.pool.execute<ResultSetHeader>(
-      `INSERT INTO reviews (movie_id, user_id, author_name, text, created_at)
-       SELECT id, ?, ?, ?, ? FROM movies WHERE id = ?`,
-      [user.id, authorName, text, createdAt.replace('T', ' '), movieId],
+      `INSERT INTO reviews (movie_id, user_id, author_name, text, created_at, rating, contains_spoilers)
+       SELECT id, ?, ?, ?, ?, ?, ? FROM movies WHERE id = ?`,
+      [user.id, authorName, text, createdAt.replace('T', ' '), rating, containsSpoilers, movieId],
     );
     if (!result.affectedRows) throw new NotFoundException('Movie not found');
-    return { id: result.insertId, authorName, text, createdAt: `${createdAt}Z` };
+    return { id: result.insertId, authorName, text, createdAt: `${createdAt}Z`, rating, containsSpoilers };
   }
 
   async findSessions(movieId: number) {

@@ -50,10 +50,12 @@ export class MoviesController {
   async addReview(
     @Param('id', ParseIntPipe) movieId: number,
     @Body('text') text: unknown,
+    @Body('rating') rating: unknown,
+    @Body('containsSpoilers') containsSpoilers: unknown,
     @Req() request: Request,
   ) {
     const user = await this.auth.me(request);
-    return this.movies.addReview(movieId, user, text);
+    return this.movies.addReview(movieId, user, { text, rating, containsSpoilers });
   }
 
   @Post(':id/sessions/:sessionId/bookings')

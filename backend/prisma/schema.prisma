@@ -138,6 +138,8 @@ model Review {
   authorName String    @map("author_name") @db.VarChar(100)
   text       String    @db.Text
   createdAt  DateTime? @map("created_at") @db.DateTime(0)
+  rating     Int?      @db.UnsignedTinyInt
+  containsSpoilers Boolean @default(false) @map("contains_spoilers")
   movieId    Int       @map("movie_id")
   movie      Movie     @relation(fields: [movieId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   userId     Int?      @map("user_id")

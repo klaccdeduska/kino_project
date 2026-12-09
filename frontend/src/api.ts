@@ -110,16 +110,21 @@ export interface MovieReview {
   authorName: string
   text: string
   createdAt: string | null
+  rating: number | null
+  containsSpoilers: boolean
 }
 
 export const getMovieReviews = (movieId: number) =>
   get<MovieReview[]>(`/movies/${movieId}/reviews`)
 
-export async function addMovieReview(movieId: number, text: string): Promise<MovieReview> {
+export async function addMovieReview(
+  movieId: number,
+  review: { text: string; rating: number; containsSpoilers: boolean },
+): Promise<MovieReview> {
   const response = await fetch(`/api/movies/${movieId}/reviews`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify(review),
   })
   if (!response.ok) throw new ApiError(response.status)
   return response.json()
