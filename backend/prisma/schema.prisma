@@ -128,19 +128,22 @@ model User {
   resetTokenExpires DateTime?      @map("reset_token_expires") @db.DateTime(0)
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamp(0)
   bookingOrders     BookingOrder[]
+  reviews           Review[]
 
   @@map("users")
 }
 
 model Review {
-  id         Int    @id @default(autoincrement())
-  authorName String @map("author_name") @db.VarChar(100)
-  text       String @db.Text
-  // The real column storing the related movie's primary key.
-  movieId    Int    @map("movie_id")
-  // A navigation field for Prisma queries; not an extra SQL column.
-  movie      Movie  @relation(fields: [movieId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  id         Int       @id @default(autoincrement())
+  authorName String    @map("author_name") @db.VarChar(100)
+  text       String    @db.Text
+  createdAt  DateTime? @map("created_at") @db.DateTime(0)
+  movieId    Int       @map("movie_id")
+  movie      Movie     @relation(fields: [movieId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  userId     Int?      @map("user_id")
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@index([movieId])
+  @@index([userId])
   @@map("reviews")
 }

@@ -766,27 +766,31 @@ o.total_cents AS totalCents,
 
   async findReviews(movieId: number) {
     const [reviews] = await this.database.pool.execute<
-      (RowDataPacket & { id: number; authorName: string; text: string })[]
+      (RowDataPacket & { id: number; authorName: string; text: string; createdAt: string | null })[]
     >(
-      'SELECT id, author_name AS authorName, text FROM reviews WHERE movie_id = ? ORDER BY id DESC',
+      `SELECT id, author_name AS authorName, text,
+              DATE_FORMAT(created_at, '%Y-%m-%dT%H:%i:%sZ') AS createdAt
+       FROM reviews WHERE movie_id = ? ORDER BY id DESC`,
       [movieId],
     );
     return reviews;
   }
 
-  async addReview(movieId: number, name: string | null, input: unknown) {
+  async addReview(movieId: number, user: { id: number; name: string | null }, input: unknown) {
     const text = typeof input === 'string' ? input.trim() : '';
     if (!text || text.length > 2000) {
       throw new BadRequestException('Review must contain 1 to 2000 characters');
     }
 
-    const authorName = name?.trim() ?? '';
+    const authorName = user.name?.trim() ?? '';
+    const createdAt = new Date().toISOString().slice(0, 19);
     const [result] = await this.database.pool.execute<ResultSetHeader>(
-      'INSERT INTO reviews (movie_id, author_name, text) SELECT id, ?, ? FROM movies WHERE id = ?',
-      [authorName, text, movieId],
+      `INSERT INTO reviews (movie_id, user_id, author_name, text, created_at)
+       SELECT id, ?, ?, ?, ? FROM movies WHERE id = ?`,
+      [user.id, authorName, text, createdAt.replace('T', ' '), movieId],
     );
     if (!result.affectedRows) throw new NotFoundException('Movie not found');
-    return { id: result.insertId, authorName, text };
+    return { id: result.insertId, authorName, text, createdAt: `${createdAt}Z` };
   }
 
   async findSessions(movieId: number) {

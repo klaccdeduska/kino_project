@@ -53,7 +53,7 @@ export class MoviesController {
     @Req() request: Request,
   ) {
     const user = await this.auth.me(request);
-    return this.movies.addReview(movieId, user.name, text);
+    return this.movies.addReview(movieId, user, text);
   }
 
   @Post(':id/sessions/:sessionId/bookings')

@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { addMovieReview, ApiError, getMovieReviews, type MovieReview } from '../api'
 import { authLoading, currentUser } from '../stores/auth'
 
 const props = defineProps<{ movieId: number }>()
-const { t } = useI18n()
+const { locale, t } = useI18n()
+const reviewDate = computed(() => new Intl.DateTimeFormat(locale.value, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Europe/Tallinn',
+}))
 const reviews = ref<MovieReview[]>([])
 const text = ref('')
 const loading = ref(true)
@@ -72,7 +77,12 @@ onMounted(loadReviews)
       <p v-if="!reviews.length">{{ t('movieReviews.empty') }}</p>
       <ul v-else>
         <li v-for="review in reviews" :key="review.id">
-          <strong>{{ review.authorName || t('movieReviews.visitor') }}</strong>
+          <div class="review-meta">
+            <strong>{{ review.authorName || t('movieReviews.visitor') }}</strong>
+            <time v-if="review.createdAt" :datetime="review.createdAt">
+              {{ reviewDate.format(new Date(review.createdAt)) }}
+            </time>
+          </div>
           <p>{{ review.text }}</p>
         </li>
       </ul>
@@ -116,6 +126,19 @@ li p {
 
 li {
   overflow-wrap: anywhere;
+}
+
+.review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+
+.review-meta time {
+  color: #c8b7d9;
+  font-size: 0.9rem;
 }
 
 button {

@@ -109,6 +109,7 @@ export interface MovieReview {
   id: number
   authorName: string
   text: string
+  createdAt: string | null
 }
 
 export const getMovieReviews = (movieId: number) =>
