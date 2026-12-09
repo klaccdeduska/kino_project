@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ApiError, getMovie, type Movie } from '../api'
 import MovieShowtimes from '../components/MovieShowtimes.vue'
+import MovieReviews from '../components/MovieReviews.vue'
 import movieBanners from '../data/movieBanners.json'
 import { legacyMovieTitle, movieBackdrop, movieStills, movieSynopsis, movieTrailer } from '../data/moviePresentation'
 import { useI18n } from 'vue-i18n'
@@ -218,6 +219,7 @@ watch(
             </div>
           </template>
         </dialog>
+        <MovieReviews :key="movie.id" :movie-id="movie.id" />
       </template>
     </div>
   </main>

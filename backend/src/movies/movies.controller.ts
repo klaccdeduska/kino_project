@@ -41,6 +41,21 @@ export class MoviesController {
     return this.movies.findSessions(movieId);
   }
 
+  @Get(':id/reviews')
+  findReviews(@Param('id', ParseIntPipe) movieId: number) {
+    return this.movies.findReviews(movieId);
+  }
+
+  @Post(':id/reviews')
+  async addReview(
+    @Param('id', ParseIntPipe) movieId: number,
+    @Body('text') text: unknown,
+    @Req() request: Request,
+  ) {
+    const user = await this.auth.me(request);
+    return this.movies.addReview(movieId, user.name, text);
+  }
+
   @Post(':id/sessions/:sessionId/bookings')
   async bookSeats(
     @Param('id', ParseIntPipe) movieId: number,

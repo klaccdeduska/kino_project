@@ -71,9 +71,12 @@ async function submit() {
       return
     }
 
-    await router.replace({
-      name: route.query.next === 'payment' ? 'payment' : 'movies',
-    })
+    const reviewMovie = route.query.reviewMovie
+    if (typeof reviewMovie === 'string' && /^[1-9]\d*$/.test(reviewMovie)) {
+      await router.replace({ name: 'movie', params: { movieId: reviewMovie } })
+    } else {
+      await router.replace({ name: route.query.next === 'payment' ? 'payment' : 'movies' })
+    }
   } catch {
     error.value = 'auth.connectionError'
   } finally {

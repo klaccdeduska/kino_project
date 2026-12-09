@@ -9,7 +9,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
-import type { RowDataPacket } from 'mysql2';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import type { PoolConnection } from 'mysql2/promise';
 import { DatabaseService } from '../database/database.service';
 import { issueCheckoutWindow, verifyCheckoutWindow } from './checkout-window';
@@ -762,6 +762,31 @@ o.total_cents AS totalCents,
     } finally {
       connection.release();
     }
+  }
+
+  async findReviews(movieId: number) {
+    const [reviews] = await this.database.pool.execute<
+      (RowDataPacket & { id: number; authorName: string; text: string })[]
+    >(
+      'SELECT id, author_name AS authorName, text FROM reviews WHERE movie_id = ? ORDER BY id DESC',
+      [movieId],
+    );
+    return reviews;
+  }
+
+  async addReview(movieId: number, name: string | null, input: unknown) {
+    const text = typeof input === 'string' ? input.trim() : '';
+    if (!text || text.length > 2000) {
+      throw new BadRequestException('Review must contain 1 to 2000 characters');
+    }
+
+    const authorName = name?.trim() ?? '';
+    const [result] = await this.database.pool.execute<ResultSetHeader>(
+      'INSERT INTO reviews (movie_id, author_name, text) SELECT id, ?, ? FROM movies WHERE id = ?',
+      [authorName, text, movieId],
+    );
+    if (!result.affectedRows) throw new NotFoundException('Movie not found');
+    return { id: result.insertId, authorName, text };
   }
 
   async findSessions(movieId: number) {

@@ -105,6 +105,24 @@ async function get<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const getMovies = () => get<CatalogMovie[]>('/movies')
+export interface MovieReview {
+  id: number
+  authorName: string
+  text: string
+}
+
+export const getMovieReviews = (movieId: number) =>
+  get<MovieReview[]>(`/movies/${movieId}/reviews`)
+
+export async function addMovieReview(movieId: number, text: string): Promise<MovieReview> {
+  const response = await fetch(`/api/movies/${movieId}/reviews`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  })
+  if (!response.ok) throw new ApiError(response.status)
+  return response.json()
+}
 export const getCinemas = () => get<CinemaLocation[]>('/cinemas')
 export const getHallSessions = (cinemaId: number, hallId: number) =>
   get<HallScreening[]>(`/cinemas/${cinemaId}/halls/${hallId}/sessions`)
