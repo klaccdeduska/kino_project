@@ -135,6 +135,12 @@ async function prepareLegacyDatabase(connection) {
   for (const migration of ['5_add_hall_layouts_and_booked_seats', '6_add_booking_cancellation', '7_add_ticket_admission']) {
     await connection.query(readFileSync(path.join(root, 'backend/prisma/migrations', migration, 'migration.sql'), 'utf8'));
   }
+  // Legacy databases have no Prisma migration history, and setup may run repeatedly.
+  await connection.query(`
+    ALTER TABLE booking_orders
+      ADD COLUMN IF NOT EXISTS ticket_snapshot JSON NULL,
+      ADD COLUMN IF NOT EXISTS total_cents INT UNSIGNED NULL
+  `);
 }
 
 async function setup() {
