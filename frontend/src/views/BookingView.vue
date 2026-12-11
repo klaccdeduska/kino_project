@@ -211,16 +211,11 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
 <template>
   <main class="booking-page">
     <div class="booking-shell">
-      <CheckoutCountdown
-        v-if="!loading && !error && session && remainingSeconds"
-        :time="remainingTime"
-        :urgent="remainingSeconds <= 60"
-      />
+      <CheckoutCountdown v-if="!loading && !error && session && remainingSeconds" :time="remainingTime"
+        :urgent="remainingSeconds <= 60" />
 
       <nav class="booking-steps" aria-label="Booking progress">
-        <span class="step active" aria-current="step"
-          ><b>01</b> Choose seats</span
-        >
+        <span class="step active" aria-current="step"><b>01</b> Choose seats</span>
         <span class="step"><b>02</b> Payment</span>
         <span class="step"><b>03</b> Your tickets</span>
       </nav>
@@ -239,9 +234,7 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
       <section v-else-if="error" class="state-card" role="alert">
         <h2>This session is unavailable</h2>
         <p>{{ error }}</p>
-        <RouterLink to="/" class="back-button"
-          >Choose another session →</RouterLink
-        >
+        <RouterLink to="/" class="back-button">Choose another session →</RouterLink>
       </section>
 
       <template v-else-if="session">
@@ -264,19 +257,15 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
                 {{ session.time }}–{{
                   getSessionEndTime(session.time, movieDuration)
                 }}<small v-if="endsNextDay(session.time, movieDuration)">
-                  +1 day</small
-                >
+                  +1 day</small>
               </dd>
             </div>
             <div>
               <dt>Hall</dt>
               <dd>{{ formatCinemaLocation(session) }}</dd>
-              <dd
-                v-if="
-                  session.cinemaName && describeCinemaHall(session.hallName)
-                "
-                class="hall-description"
-              >
+              <dd v-if="
+                session.cinemaName && describeCinemaHall(session.hallName)
+              " class="hall-description">
                 {{ describeCinemaHall(session.hallName) }}
               </dd>
             </div>
@@ -294,30 +283,17 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
           {{ checkoutError }}
         </p>
         <template v-if="remainingSeconds">
-          <SeatPicker
-            :key="`${session.movieId}-${session.id}`"
-            :rows="session.seatLayout"
-            :occupied-seats="session.occupiedSeats"
-            :checking-availability="checkingAvailability"
-            :hall-name="
-              session.cinemaName
-                ? formatCinemaHall(session.hallName)
-                : session.hallName
-            "
-            :initial-seats="draft?.seats"
-            @checkout="checkout"
-          />
+          <SeatPicker :key="`${session.movieId}-${session.id}`" :rows="session.seatLayout"
+            :occupied-seats="session.occupiedSeats" :checking-availability="checkingAvailability" :hall-name="session.cinemaName
+              ? formatCinemaHall(session.hallName)
+              : session.hallName
+              " :initial-seats="draft?.seats" @checkout="checkout" />
         </template>
         <section v-else class="state-card">
           <p v-if="draft?.checkoutToken && !startingCheckout" role="alert">
             Checkout time expired.
           </p>
-          <button
-            type="button"
-            class="back-button"
-            :disabled="startingCheckout"
-            @click="beginCheckout()"
-          >
+          <button type="button" class="back-button" :disabled="startingCheckout" @click="beginCheckout()">
             {{
               startingCheckout
                 ? 'Starting checkout…'
@@ -349,13 +325,16 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
     radial-gradient(ellipse at 80% 0%, #39275540, transparent 55%), #0d0d0f;
   color: #f2f2f3;
 }
+
 .booking-shell {
   max-width: 1100px;
   margin: auto;
 }
+
 .state-card button {
   cursor: pointer;
 }
+
 .back-button {
   display: inline-flex;
   align-items: center;
@@ -369,20 +348,24 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
   text-decoration: none;
   transition: background 150ms;
 }
+
 .back-button:hover {
   background: #b6a0ff18;
   border-color: #b6a0ff;
 }
+
 .back-button:focus-visible {
   outline: 3px solid #c4b5fd;
   outline-offset: 4px;
 }
+
 .booking-steps {
   display: flex;
   justify-content: center;
   gap: 44px;
   padding: 30px 0;
 }
+
 .step {
   display: inline-flex;
   align-items: center;
@@ -390,6 +373,7 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
   color: #93909f;
   font-size: 12px;
 }
+
 .step b {
   display: grid;
   place-items: center;
@@ -399,18 +383,22 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
   border-radius: 50%;
   font-size: 10px;
 }
+
 .step.active {
   color: #e5dcff;
 }
+
 .step.active b {
   color: #171320;
   background: #c4b5fd;
   border-color: #c4b5fd;
   box-shadow: 0 0 20px #b6a0ff25;
 }
+
 .page-heading {
   margin: 16px 0 30px;
 }
+
 .eyebrow {
   margin: 0 0 10px;
   color: #b6a0ff;
@@ -418,18 +406,21 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
   font-weight: 700;
   letter-spacing: 2px;
 }
+
 h1 {
   margin: 0;
   font-size: clamp(30px, 5vw, 48px);
   line-height: 1.15;
   letter-spacing: -1.5px;
 }
-.page-heading > p:last-child {
+
+.page-heading>p:last-child {
   margin: 14px 0 0;
   color: #aaa6b4;
   font-size: 14px;
   line-height: 1.7;
 }
+
 .session-card {
   margin-bottom: 24px;
   padding: 26px;
@@ -437,11 +428,13 @@ h1 {
   border-radius: 20px;
   background: linear-gradient(110deg, #211b2c, #18171e);
 }
+
 .session-title {
   display: flex;
   align-items: center;
   gap: 16px;
 }
+
 .format-badge {
   display: grid;
   place-items: center;
@@ -455,10 +448,12 @@ h1 {
   background: #b6a0ff12;
   font-weight: 700;
 }
+
 .session-title h2 {
   margin: 0;
   font-size: clamp(20px, 3vw, 26px);
 }
+
 .session-details {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -467,28 +462,34 @@ h1 {
   padding-top: 22px;
   border-top: 1px solid #ffffff12;
 }
+
 .session-details dt,
 .subtitles {
   color: #aaa6b4;
   font-size: 12px;
 }
+
 .session-details dd {
   margin: 8px 0 0;
   font-size: 15px;
   font-weight: 600;
 }
+
 .session-details small {
   color: #c4b5fd;
   font-size: 10px;
 }
+
 .subtitles {
   margin: 20px 0 0;
   line-height: 1.6;
 }
+
 .subtitles span {
   margin-left: 10px;
   color: #d0cbd9;
 }
+
 .booking-note {
   margin-top: 24px;
   color: #9994a5;
@@ -496,10 +497,12 @@ h1 {
   text-align: center;
   line-height: 1.8;
 }
+
 .booking-note span {
   margin-right: 6px;
   color: #c4b5fd;
 }
+
 .state-card {
   padding: 60px 24px;
   text-align: center;
@@ -507,46 +510,107 @@ h1 {
   border: 1px solid #393340;
   border-radius: 20px;
 }
+
 .state-card p {
   margin-bottom: 24px;
   color: #b9b3c4;
 }
+
 .state-icon {
   font-size: 40px;
   color: #c4b5fd;
 }
+
 .checkout-error {
   padding: 16px;
   background: #451f2b;
   border: 1px solid #ac566e;
   border-radius: 12px;
 }
-@media (max-width: 600px) {
-  .booking-page {
-    padding: 18px 14px 30px;
-  }
-  .booking-steps {
-    gap: 16px;
-  }
-  .step {
-    gap: 6px;
-    font-size: 10px;
-  }
-  .step b {
-    width: 24px;
-    height: 24px;
-  }
-  .session-card {
-    padding: 20px;
-  }
+
+@media (max-width: 900px) {
   .session-details {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .back-button {
-    padding: 10px 12px;
-    font-size: 12px;
+
+  .session-title>div,
+  .session-details>div {
+    min-width: 0;
+  }
+
+  .session-title h2,
+  .session-details dd,
+  .subtitles {
+    overflow-wrap: anywhere;
   }
 }
+
+@media (max-width: 600px) {
+  .booking-page {
+    padding: 18px 12px 32px;
+  }
+
+  .booking-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px;
+    padding: 20px 0;
+  }
+
+  .step {
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .step b {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  .session-card {
+    padding: 18px 16px;
+    border-radius: 16px;
+  }
+
+  .session-title {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .session-title h2 {
+    font-size: 22px;
+    line-height: 1.3;
+  }
+
+  .session-details {
+    gap: 16px;
+    margin-top: 20px;
+    padding-top: 18px;
+  }
+
+  .session-details dd {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .back-button {
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .state-card {
+    padding: 32px 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .back-button {
     transition: none;

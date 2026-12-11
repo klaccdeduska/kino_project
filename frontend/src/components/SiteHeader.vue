@@ -54,24 +54,18 @@ async function signOut() {
 <template>
   <header class="site-header">
     <nav class="site-navigation" :aria-label="t('nav.mainNavigation')">
-      <RouterLink class="site-brand" to="/"
-        >BUBLIKI<span>CINEMA</span></RouterLink
-      >
+      <RouterLink class="site-brand" to="/">BUBLIKI<span>CINEMA</span></RouterLink>
       <div class="catalog-actions">
         <RouterLink class="catalog-link" to="/movies">{{ t('nav.movies') }}</RouterLink>
-        <button type="button" class="search-button" :aria-label="t('nav.searchMovies')"
-          :title="t('nav.searchMovies')" @click="openMovieSearch">
+        <button type="button" class="search-button" :aria-label="t('nav.searchMovies')" :title="t('nav.searchMovies')"
+          @click="openMovieSearch">
           <span class="search-icon" aria-hidden="true"></span>
         </button>
       </div>
       <div class="account-links">
         <label class="locale-picker">
           <span class="visually-hidden">{{ t('nav.language') }}</span>
-          <select
-            :value="locale"
-            :aria-label="t('nav.language')"
-            @change="changeLocale"
-          >
+          <select :value="locale" :aria-label="t('nav.language')" @change="changeLocale">
             <option value="et">ET</option>
             <option value="ru">RU</option>
             <option value="en">EN</option>
@@ -81,15 +75,15 @@ async function signOut() {
           {{ t('nav.languageSaveFailed') }}
         </span>
         <template v-if="currentUser">
-        <RouterLink class="sign-in" to="/my-tickets">{{ t('nav.tickets') }}</RouterLink>
-        <RouterLink class="sign-in" to="/account">{{ t('nav.profile') }}</RouterLink>
-        <RouterLink v-if="currentUser.role === 'admin' || currentUser.role === 'owner'"
-          class="sign-in" to="/admin">{{ t('admin.title') }}</RouterLink>
-        <button type="button" class="sign-in" @click="signOut">{{ t('nav.logout') }}</button>
+          <RouterLink class="sign-in" to="/my-tickets">{{ t('nav.tickets') }}</RouterLink>
+          <RouterLink class="sign-in" to="/account">{{ t('nav.profile') }}</RouterLink>
+          <RouterLink v-if="currentUser.role === 'admin' || currentUser.role === 'owner'" class="sign-in" to="/admin">{{
+            t('admin.title') }}</RouterLink>
+          <button type="button" class="sign-in" @click="signOut">{{ t('nav.logout') }}</button>
         </template>
         <template v-else>
-        <RouterLink class="sign-in" to="/login">{{ t('nav.login') }}</RouterLink>
-        <RouterLink class="sign-up" to="/register">{{ t('nav.signUp') }}</RouterLink>
+          <RouterLink class="sign-in" to="/login">{{ t('nav.login') }}</RouterLink>
+          <RouterLink class="sign-up" to="/register">{{ t('nav.signUp') }}</RouterLink>
         </template>
       </div>
     </nav>
@@ -97,47 +91,31 @@ async function signOut() {
       <ul class="page-navigation-inner">
         <li>
           <RouterLink to="/" custom v-slot="{ href, navigate }">
-            <a
-              :href="href"
-              :aria-current="route.fullPath === '/' ? 'page' : undefined"
-              @click="navigate"
-            >{{ t('nav.home') }}</a>
+            <a :href="href" :aria-current="route.fullPath === '/' ? 'page' : undefined" @click="navigate">{{
+              t('nav.home')
+              }}</a>
           </RouterLink>
         </li>
         <li>
-          <RouterLink
-            to="/showtimes"
-            custom
-            v-slot="{ href, navigate }"
-          >
-            <a
-              :href="href"
-              :aria-current="route.name === 'showtimes' ? 'page' : undefined"
-              @click="navigate"
-            >{{ t('nav.showtimes') }}</a>
+          <RouterLink to="/showtimes" custom v-slot="{ href, navigate }">
+            <a :href="href" :aria-current="route.name === 'showtimes' ? 'page' : undefined" @click="navigate">{{
+              t('nav.showtimes') }}</a>
           </RouterLink>
         </li>
         <li>
-          <RouterLink
-            to="/movies"
-            custom
-            v-slot="{ href, navigate }"
-          >
-            <a
-              :href="href"
+          <RouterLink to="/movies" custom v-slot="{ href, navigate }">
+            <a :href="href"
               :aria-current="route.name === 'movie-catalogue' || route.name === 'movie' ? 'page' : undefined"
-              @click="navigate"
-            >{{ t('nav.movies') }}</a>
+              @click="navigate">{{ t('nav.movies') }}</a>
           </RouterLink>
         </li>
-        <li><RouterLink to="/my-tickets">{{ t('nav.tickets') }}</RouterLink></li>
+        <li>
+          <RouterLink to="/my-tickets">{{ t('nav.tickets') }}</RouterLink>
+        </li>
         <li>
           <RouterLink to="/cinemas" custom v-slot="{ href, navigate }">
-            <a
-              :href="href"
-              :aria-current="route.name === 'cinemas' || route.name === 'cinema' ? 'page' : undefined"
-              @click="navigate"
-            >{{ t('cinemaDirectory.title') }}</a>
+            <a :href="href" :aria-current="route.name === 'cinemas' || route.name === 'cinema' ? 'page' : undefined"
+              @click="navigate">{{ t('cinemaDirectory.title') }}</a>
           </RouterLink>
         </li>
       </ul>
@@ -328,15 +306,58 @@ async function signOut() {
   background: #d8cdff;
 }
 
+@media (max-width: 900px) {
+  .site-navigation {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .catalog-actions {
+    justify-self: end;
+  }
+
+  .account-links {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .catalog-link,
+  .account-links a,
+  .account-links button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .search-button {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+  }
+
+  .locale-picker select {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 600px) {
   .site-navigation {
-    grid-template-columns: auto 1fr;
-    gap: 4px;
-    padding: 10px 12px;
+    gap: 10px;
+    padding: 12px;
   }
 
   .site-brand {
-    font-size: 18px;
+    font-size: 20px;
   }
 
   .site-brand span {
@@ -344,27 +365,14 @@ async function signOut() {
     letter-spacing: 3px;
   }
 
-  .catalog-actions {
-    justify-self: end;
-  }
-
   .catalog-link,
   .account-links a,
   .account-links button {
-    padding: 8px 6px;
-    font-size: 12px;
+    padding-inline: 10px;
   }
 
   .account-links {
-    grid-column: 1 / -1;
-    justify-self: end;
-    gap: 4px;
-  }
-
-  .locale-picker select {
-    min-height: 34px;
-    padding: 6px 6px;
-    font-size: 11px;
+    gap: 6px;
   }
 }
 

@@ -133,13 +133,13 @@ async function pay() {
             <li v-for="seat in draft.seats" :key="seat">
               <span class="seat-marker" aria-hidden="true">{{
                 seat.split('-')[0]
-                }}</span>
+              }}</span>
               <div class="seat-info">
                 <strong>Row {{ seat.split('-')[0] }} · Seat
                   {{ seat.split('-')[1] }}</strong>
                 <span>{{
                   seatTypeLabels[getSeatType(seat, draft.seatLayout)]
-                  }}</span>
+                }}</span>
                 <select class="ticket-category" :aria-label="`Ticket category for seat ${seat}`"
                   :value="draft.categories?.[seat] ?? 'adult'" :disabled="submitting || !remainingSeconds"
                   @change="changeCategory(seat, $event)">
@@ -613,43 +613,106 @@ footer {
   line-height: 1.7;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .payment-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .seat-info {
+    min-width: 0;
+  }
+
+  .card-heading {
+    flex-wrap: wrap;
+  }
+
+  .badge,
+  .session-line {
+    overflow-wrap: anywhere;
   }
 }
 
 @media (max-width: 600px) {
   .payment-page {
-    padding: 18px 14px 30px;
+    padding: 18px 12px 32px;
   }
 
-  .steps {
+  .payment-layout {
     gap: 16px;
   }
 
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px;
+    padding: 20px 0;
+  }
+
   .step {
-    gap: 6px;
-    font-size: 10px;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
   }
 
   .step b {
-    width: 24px;
-    height: 24px;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
   }
 
   .back-button {
+    justify-content: center;
+    min-height: 44px;
     padding: 10px 12px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .booking-card,
   .summary-card {
-    padding: 22px 18px;
+    padding: 20px 16px;
+    border-radius: 16px;
   }
 
   .seat-list li {
-    gap: 10px;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 8px 12px;
+    align-items: start;
+  }
+
+  .seat-marker {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .seat-info {
+    grid-column: 2;
+    grid-row: 1;
+    overflow-wrap: anywhere;
+  }
+
+  .ticket-category {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px;
+    font-size: 16px;
+  }
+
+  .seat-price {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    font-size: 16px;
+  }
+
+  .pay-button {
+    min-height: 48px;
+    font-size: 16px;
   }
 }
 

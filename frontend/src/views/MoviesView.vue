@@ -339,8 +339,7 @@ async function loadMovies() {
             <span>{{ nowShowingCount }}</span>
           </button>
         </div>
-        <RouterLink class="catalog-link" :to="{ name: 'movie-catalogue' }"
-          :aria-label="t('catalog.showAllMovies')">
+        <RouterLink class="catalog-link" :to="{ name: 'movie-catalogue' }" :aria-label="t('catalog.showAllMovies')">
           {{ t('catalog.showAll') }} <span aria-hidden="true">→</span>
         </RouterLink>
       </div>
@@ -352,8 +351,8 @@ async function loadMovies() {
         <input id="movie-search" v-model="search" type="search" :placeholder="t('catalog.searchPlaceholder')" />
       </div>
       <template v-if="!loading && !error && genres.length">
-        <button type="button" class="genre-toggle" :aria-expanded="genresOpen"
-          aria-controls="catalog-genres" @click="genresOpen = !genresOpen">
+        <button type="button" class="genre-toggle" :aria-expanded="genresOpen" aria-controls="catalog-genres"
+          @click="genresOpen = !genresOpen">
           {{ t('catalog.genres') }}
           <span v-if="selectedGenres.length" class="genre-count">{{ selectedGenres.length }}</span>
         </button>
@@ -429,7 +428,8 @@ async function loadMovies() {
 </template>
 
 <style scoped>
-.catalog-filters, .catalog-heading-actions {
+.catalog-filters,
+.catalog-heading-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -440,9 +440,13 @@ async function loadMovies() {
   align-items: center;
   margin-bottom: 20px;
 }
-.catalog-heading-actions { align-items: center; }
 
-.genre-toggle, .catalog-link {
+.catalog-heading-actions {
+  align-items: center;
+}
+
+.genre-toggle,
+.catalog-link {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -467,12 +471,23 @@ async function loadMovies() {
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
 }
-.genre-toggle[aria-expanded='true']::after { margin-bottom: -2px; transform: rotate(225deg); }
-.genre-toggle:hover, .catalog-link:hover { background: #352746; }
-.genre-toggle:focus-visible, .catalog-link:focus-visible {
+
+.genre-toggle[aria-expanded='true']::after {
+  margin-bottom: -2px;
+  transform: rotate(225deg);
+}
+
+.genre-toggle:hover,
+.catalog-link:hover {
+  background: #352746;
+}
+
+.genre-toggle:focus-visible,
+.catalog-link:focus-visible {
   outline: 2px solid #c4b5fd;
   outline-offset: 3px;
 }
+
 .genre-count {
   padding: 2px 6px;
   border-radius: 6px;
@@ -649,7 +664,8 @@ async function loadMovies() {
 
 @media (max-width: 600px) {
   .featured-movie {
-    height: 480px;
+    height: 520px;
+    margin: 16px 0 28px;
     border-radius: 16px;
   }
 
@@ -657,11 +673,41 @@ async function loadMovies() {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 1fr auto;
     gap: 16px;
-    padding: 32px 48px 76px;
+    padding: 24px 20px 84px;
+  }
+
+  .featured-label {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .featured-copy h2 {
+    margin: 12px 0 10px;
+    font-size: clamp(26px, 7vw, 34px);
+    line-height: 1.1;
+    -webkit-line-clamp: 2;
+  }
+
+  .featured-meta {
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+
+  .featured-badges {
+    margin-bottom: 12px;
   }
 
   .featured-description {
     margin-bottom: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .featured-action {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 16px;
+    font-size: 14px;
   }
 
   .featured-slide::before {
@@ -672,10 +718,6 @@ async function loadMovies() {
   }
 
   .featured-background {
-    top: 0;
-    right: 0;
-    width: 100%;
-    height: 100%;
     object-position: center 15%;
   }
 }
@@ -775,20 +817,32 @@ async function loadMovies() {
 
 @media (max-width: 600px) {
   .featured-arrow {
-    width: 32px;
-    height: 40px;
+    top: auto;
+    bottom: 16px;
+    transform: none;
+    width: 44px;
+    height: 44px;
   }
 
   .featured-arrow--previous {
-    left: 6px;
+    left: 16px;
   }
 
   .featured-arrow--next {
-    right: 6px;
+    right: 16px;
   }
 
   .featured-dots {
-    right: 48px;
+    right: auto;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    gap: 0;
+  }
+
+  .featured-dot {
+    width: 32px;
+    height: 44px;
   }
 }
 
@@ -1055,8 +1109,13 @@ a {
     box-shadow 160ms;
 }
 
-.carousel-arrow:first-child { justify-self: end; }
-.carousel-arrow:last-child { justify-self: start; }
+.carousel-arrow:first-child {
+  justify-self: end;
+}
+
+.carousel-arrow:last-child {
+  justify-self: start;
+}
 
 @media (min-width: 1280px) {
   .carousel-arrow {
@@ -1101,18 +1160,73 @@ a {
     padding: 12px;
   }
 
+  .catalog-heading {
+    gap: 16px;
+    margin: 32px 0 20px;
+    padding-bottom: 20px;
+  }
+
+  .catalog-heading-actions {
+    width: 100%;
+  }
+
+  .catalog-switch {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .catalog-switch button {
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  .movie-search {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .movie-search input {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  .genre-toggle,
+  .catalog-link,
+  .genre-filters .genre-button {
+    min-height: 44px;
+  }
+
+  .genre-filters {
+    min-width: 0;
+    padding: 10px;
+  }
+
+  .movies-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .movie-card {
+    padding: 8px;
+  }
+
+  .movie-card h3 {
+    margin: 10px 0 6px;
+    font-size: 16px;
+    line-height: 1.3;
+  }
+
+  .movie-card p {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
   .carousel-arrow {
     border-radius: 10px;
-  }
-
-  .movies-page {
-    gap: 12px;
-  }
-}
-
-@media (max-width: 500px) {
-  .movies-page {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

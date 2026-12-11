@@ -44,4 +44,28 @@ defineProps<{
 .countdown.urgent strong {
   color: #7f1d1d;
 }
+
+@media (max-width: 600px) {
+  .countdown {
+    position: static;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    font-size: 14px;
+    box-shadow: none;
+  }
+
+  .countdown span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .countdown strong {
+    flex-shrink: 0;
+    font-size: 22px;
+    white-space: nowrap;
+  }
+}
 </style>
