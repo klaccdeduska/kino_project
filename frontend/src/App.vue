@@ -14,6 +14,13 @@ const programmeRouteKey = computed(() =>
 const backTo = computed(() => {
   if (route.path === '/' || route.name === 'cinema' || route.name === 'payment') return null
   if (route.name === 'tickets') return '/my-tickets'
+  if (route.name === 'upcoming-movie') {
+    const fromHome = window.history.state?.upcomingFromHome === true
+    return {
+      name: fromHome ? 'movies' : 'upcoming',
+      hash: fromHome ? '#upcoming-title' : undefined,
+    }
+  }
   if (route.name === 'booking' && typeof route.params.movieId === 'string') {
     return `/movies/${encodeURIComponent(route.params.movieId)}`
   }

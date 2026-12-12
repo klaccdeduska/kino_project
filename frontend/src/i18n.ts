@@ -4,6 +4,27 @@ export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    gifts: {
+      nav: 'Gift cards', title: 'Give the gift of cinema', card: 'Gift card', more: 'View cards',
+      intro: 'Pick a gift card for a film fan. They choose the film and the showtime.',
+      small: 'A little treat for someone who loves the big screen.',
+      medium: 'An invitation to a movie night together.',
+      large: 'For the film fan with a long watchlist.',
+      valid: 'Valid for 6 months', details: 'Details', total: 'Total', soon: 'Sales coming soon',
+      add: 'Add a €{amount} card', remove: 'Remove a €{amount} card',
+      terms: 'How it works', usage: 'Use the card for cinema tickets at BUBLIKI. Any remaining balance can go towards another film within six months of purchase.',
+    },
+    upcoming: {
+      title: 'Upcoming Movies',
+      from: 'On BUBLIKI from {date}',
+      previous: 'Previous upcoming films',
+      next: 'Next upcoming films',
+      notFound: 'Film not found',
+      trailer: 'Trailer',
+      watchTrailer: 'Watch trailer',
+      closeTrailer: 'Close trailer',
+      watchOnYouTube: 'Watch on YouTube',
+    },
     programme: { catalogueError: 'Could not load movies.', loadingMovies: 'Loading movies…',
       noScreenings: 'No screenings match these filters on this date.', noMovies: 'No movies match your search.', more: 'Show more' },
     seatAvailability: {
@@ -294,6 +315,27 @@ const messages = {
     },
   },
   et: {
+    gifts: {
+      nav: 'Kinkekaardid', title: 'Kingi kinoelamus', card: 'Kinkekaart', more: 'Vaata kinkekaarte',
+      intro: 'Vali filmisõbrale kinkekaart. Filmi ja seansi valib kingisaaja ise.',
+      small: 'Väike üllatus suure ekraani austajale.',
+      medium: 'Kutse ühisele kinoõhtule.',
+      large: 'Filmisõbrale, kelle vaatamisnimekiri on pikk.',
+      valid: 'Kehtib 6 kuud', details: 'Vaata lähemalt', total: 'Kokku', soon: 'Peagi müügil',
+      add: 'Lisa {amount} € kinkekaart', remove: 'Eemalda {amount} € kinkekaart',
+      terms: 'Kuidas kinkekaarti kasutada?', usage: 'Kinkekaardiga saab osta BUBLIKI kinopileteid. Jääki saab kasutada järgmistel kinokülastustel kuue kuu jooksul alates ostust.',
+    },
+    upcoming: {
+      title: 'Varsti kinos',
+      from: 'BUBLIKI lehel alates {date}',
+      previous: 'Eelmised tulevased filmid',
+      next: 'Järgmised tulevased filmid',
+      notFound: 'Filmi ei leitud',
+      trailer: 'Treiler',
+      watchTrailer: 'Vaata treilerit',
+      closeTrailer: 'Sulge treiler',
+      watchOnYouTube: 'Vaata YouTube’is',
+    },
     programme: { catalogueError: 'Filme ei õnnestunud laadida.', loadingMovies: 'Filmide laadimine…',
       noScreenings: 'Sellel kuupäeval ei leitud valitud filtritele vastavaid seansse.', noMovies: 'Otsingule vastavaid filme ei leitud.', more: 'Näita rohkem' },
     seatAvailability: {
@@ -586,6 +628,27 @@ const messages = {
     },
   },
   ru: {
+    gifts: {
+      nav: 'Подарочные карты', title: 'Подарите кино', card: 'Подарочная карта', more: 'Все карты',
+      intro: 'Выберите номинал карты. Фильм и время сеанса получатель выберет сам.',
+      small: 'Небольшой сюрприз для любителя большого экрана.',
+      medium: 'Приглашение провести вечер в кино вдвоём.',
+      large: 'Для тех, у кого целый список фильмов на очереди.',
+      valid: 'Действует 6 месяцев', details: 'Подробнее', total: 'Итого', soon: 'Скоро в продаже',
+      add: 'Добавить карту на {amount} €', remove: 'Убрать карту на {amount} €',
+      terms: 'Как пользоваться картой', usage: 'Картой можно оплатить билеты в кинотеатрах BUBLIKI. Остаток можно потратить на следующие сеансы в течение шести месяцев со дня покупки.',
+    },
+    upcoming: {
+      title: 'Скоро в кино',
+      from: 'На сайте с {date}',
+      previous: 'Предыдущие фильмы',
+      next: 'Следующие фильмы',
+      notFound: 'Фильм не найден',
+      trailer: 'Трейлер',
+      watchTrailer: 'Смотреть трейлер',
+      closeTrailer: 'Закрыть трейлер',
+      watchOnYouTube: 'Смотреть на YouTube',
+    },
     programme: { catalogueError: 'Не удалось загрузить фильмы.', loadingMovies: 'Загрузка фильмов…',
       noScreenings: 'На эту дату нет сеансов по выбранным фильтрам.', noMovies: 'По вашему запросу фильмы не найдены.', more: 'Показать ещё' },
     seatAvailability: {

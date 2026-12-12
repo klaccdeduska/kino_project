@@ -4,6 +4,8 @@ import { onBeforeRouteLeave, RouterLink, useRoute } from 'vue-router'
 import { catalogueRevision, getMovies, type CatalogMovie as Movie } from '../api'
 import { movieBackdrop, movieTeaser } from '../data/moviePresentation'
 import CinemaDirectory from '../components/CinemaDirectory.vue'
+import UpcomingMovies from '../components/UpcomingMovies.vue'
+import GiftCards from '../components/GiftCards.vue'
 import ProgrammePreview from '../components/ProgrammePreview.vue'
 import { useI18n } from 'vue-i18n'
 import { translateGenre, translateGenres } from '../data/genreTranslations'
@@ -423,6 +425,8 @@ async function loadMovies() {
         </svg>
       </button>
     </div>
+    <UpcomingMovies />
+    <GiftCards />
     <CinemaDirectory />
   </main>
 </template>

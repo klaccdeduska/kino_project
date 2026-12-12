@@ -6,6 +6,8 @@ import TicketsView from '../views/TicketsView.vue'
 import AuthView from '../views/AuthView.vue'
 import MyTicketsView from '../views/MyTicketsView.vue'
 import AccountView from '../views/AccountView.vue'
+import UpcomingMovies from '../components/UpcomingMovies.vue'
+import GiftCards from '../components/GiftCards.vue'
 
 let cataloguePosition: { top: number; left: number } | undefined
 
@@ -19,6 +21,7 @@ const router = createRouter({
     return { top: 0 }
   },
   routes: [
+    { path: '/gift-cards', name: 'gift-cards', component: GiftCards, props: { standalone: true } },
     { path: '/login', name: 'login', component: AuthView },
     { path: '/register', name: 'register', component: AuthView },
     { path: '/admin', name: 'admin', component: () => import('../views/AdminView.vue') },
@@ -49,6 +52,18 @@ const router = createRouter({
       path: '/movies/:movieId',
       name: 'movie',
       component: () => import('../views/MovieView.vue'),
+      props: true,
+    },
+    {
+      path: '/upcoming',
+      name: 'upcoming',
+      component: UpcomingMovies,
+      props: { standalone: true },
+    },
+    {
+      path: '/upcoming/:slug',
+      name: 'upcoming-movie',
+      component: () => import('../views/UpcomingMovieView.vue'),
       props: true,
     },
     {

@@ -55,13 +55,6 @@ async function signOut() {
   <header class="site-header">
     <nav class="site-navigation" :aria-label="t('nav.mainNavigation')">
       <RouterLink class="site-brand" to="/">BUBLIKI<span>CINEMA</span></RouterLink>
-      <div class="catalog-actions">
-        <RouterLink class="catalog-link" to="/movies">{{ t('nav.movies') }}</RouterLink>
-        <button type="button" class="search-button" :aria-label="t('nav.searchMovies')" :title="t('nav.searchMovies')"
-          @click="openMovieSearch">
-          <span class="search-icon" aria-hidden="true"></span>
-        </button>
-      </div>
       <div class="account-links">
         <label class="locale-picker">
           <span class="visually-hidden">{{ t('nav.language') }}</span>
@@ -88,37 +81,56 @@ async function signOut() {
       </div>
     </nav>
     <nav class="page-navigation" :aria-label="t('nav.pagesNavigation')">
-      <ul class="page-navigation-inner">
-        <li>
-          <RouterLink to="/" custom v-slot="{ href, navigate }">
-            <a :href="href" :aria-current="route.fullPath === '/' ? 'page' : undefined" @click="navigate">{{
-              t('nav.home')
-              }}</a>
-          </RouterLink>
-        </li>
-        <li>
-          <RouterLink to="/showtimes" custom v-slot="{ href, navigate }">
-            <a :href="href" :aria-current="route.name === 'showtimes' ? 'page' : undefined" @click="navigate">{{
-              t('nav.showtimes') }}</a>
-          </RouterLink>
-        </li>
-        <li>
-          <RouterLink to="/movies" custom v-slot="{ href, navigate }">
-            <a :href="href"
-              :aria-current="route.name === 'movie-catalogue' || route.name === 'movie' ? 'page' : undefined"
-              @click="navigate">{{ t('nav.movies') }}</a>
-          </RouterLink>
-        </li>
-        <li>
-          <RouterLink to="/my-tickets">{{ t('nav.tickets') }}</RouterLink>
-        </li>
-        <li>
-          <RouterLink to="/cinemas" custom v-slot="{ href, navigate }">
-            <a :href="href" :aria-current="route.name === 'cinemas' || route.name === 'cinema' ? 'page' : undefined"
-              @click="navigate">{{ t('cinemaDirectory.title') }}</a>
-          </RouterLink>
-        </li>
-      </ul>
+      <div class="page-navigation-inner">
+        <ul>
+          <li>
+            <RouterLink to="/" custom v-slot="{ href, navigate }">
+              <a :href="href" :aria-current="route.fullPath === '/' ? 'page' : undefined" @click="navigate">{{
+                t('nav.home')
+                }}</a>
+            </RouterLink>
+          </li>
+          <li>
+            <RouterLink to="/showtimes" custom v-slot="{ href, navigate }">
+              <a :href="href" :aria-current="route.name === 'showtimes' ? 'page' : undefined" @click="navigate">{{
+                t('nav.showtimes') }}</a>
+            </RouterLink>
+          </li>
+          <li>
+            <RouterLink to="/movies" custom v-slot="{ href, navigate }">
+              <a :href="href"
+                :aria-current="route.name === 'movie-catalogue' || route.name === 'movie' ? 'page' : undefined"
+                @click="navigate">{{ t('nav.movies') }}</a>
+            </RouterLink>
+          </li>
+          <li>
+            <RouterLink :to="{ name: 'upcoming' }" custom v-slot="{ href, navigate }">
+              <a :href="href" :aria-current="route.name === 'upcoming' || route.name === 'upcoming-movie' ? 'page' : undefined"
+                @click="navigate">{{ t('upcoming.title') }}</a>
+            </RouterLink>
+          </li>
+          <li>
+            <RouterLink to="/gift-cards">{{ t('gifts.nav') }}</RouterLink>
+          </li>
+          <li>
+            <RouterLink to="/my-tickets">{{ t('nav.tickets') }}</RouterLink>
+          </li>
+          <li>
+            <RouterLink to="/cinemas" custom v-slot="{ href, navigate }">
+              <a :href="href" :aria-current="route.name === 'cinemas' || route.name === 'cinema' ? 'page' : undefined"
+                @click="navigate">{{ t('cinemaDirectory.title') }}</a>
+            </RouterLink>
+          </li>
+        </ul>
+        <button type="button" class="search-button" :aria-label="t('nav.searchMovies')" :title="t('nav.searchMovies')"
+          @click="openMovieSearch">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="7.5" />
+            <path d="M16 16l5 5" />
+          </svg>
+        </button>
+      </div>
     </nav>
   </header>
 </template>
@@ -131,41 +143,79 @@ async function signOut() {
 }
 
 .page-navigation {
-  border-top: 1px solid #342b40;
-  background: #1d1725;
+  border-top: 1px solid #382e45;
+  background: linear-gradient(180deg, #201a29, #19151f);
 }
 
 .page-navigation-inner {
   display: flex;
-  align-items: stretch;
-  gap: clamp(12px, 2.3vw, 36px);
+  align-items: center;
+  gap: clamp(12px, 5vw, 68px);
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 24px;
+}
+
+.page-navigation-inner ul {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
   overflow-x: auto;
   scrollbar-width: thin;
   list-style: none;
 }
 
 .page-navigation a {
+  position: relative;
   display: flex;
   align-items: center;
-  min-height: 46px;
-  padding: 0 4px;
-  border-bottom: 2px solid transparent;
-  color: #e5dcf1;
-  font-size: 0.9rem;
+  min-height: 56px;
+  padding: 0 8px;
+  color: #ded7ea;
+  font-size: 0.95rem;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.page-navigation a:hover,
-.page-navigation a[aria-current='page'] {
-  color: #e3d5ff;
-  border-bottom-color: #b6a0ff;
+.page-navigation a::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #c4b5fd;
+  box-shadow: 0 -3px 14px #b69aff70;
+  transform: scaleX(0);
 }
 
-.page-navigation a:focus-visible {
+.page-navigation a:hover,
+.page-navigation a[aria-current='page'] {
+  color: #d3c4ff;
+  background: linear-gradient(transparent, #b69aff12);
+}
+
+.page-navigation a:hover::after,
+.page-navigation a[aria-current='page']::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-navigation a::after { transition: transform 180ms ease-out; }
+  .page-navigation a, .search-button { transition: color 180ms, background-color 180ms; }
+}
+
+@media (max-width: 1100px) {
+  .page-navigation-inner { gap: 12px; }
+  .page-navigation-inner ul { gap: 12px; }
+  .page-navigation a { padding-inline: 5px; font-size: 0.9rem; }
+}
+
+.page-navigation a:focus-visible,
+.search-button:focus-visible {
   outline: 2px solid #c4b5fd;
   outline-offset: -2px;
 }
@@ -178,7 +228,7 @@ async function signOut() {
 
 .site-navigation {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto 1fr;
   align-items: center;
   gap: 16px;
   max-width: 1200px;
@@ -188,6 +238,7 @@ async function signOut() {
 }
 
 .site-brand {
+  justify-self: start;
   font-size: 24px;
   font-weight: 700;
   letter-spacing: 2px;
@@ -207,14 +258,12 @@ async function signOut() {
 }
 
 .site-navigation a:focus-visible,
-.search-button:focus-visible,
 .account-links button:focus-visible,
 .locale-picker select:focus-visible {
   outline: 2px solid #c4b5fd;
   outline-offset: 4px;
 }
 
-.catalog-link,
 .account-links a,
 .account-links button {
   padding: 10px 12px;
@@ -223,51 +272,26 @@ async function signOut() {
   white-space: nowrap;
 }
 
-.catalog-link:hover,
-.search-button:hover,
 .sign-in:hover {
   background: #2c2337;
-}
-
-.catalog-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
 }
 
 .search-button {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  flex: 0 0 44px;
+  height: 44px;
   padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
+  border: 1px solid #524563;
+  border-radius: 50%;
+  background: #2b2337;
+  color: #d3c4ff;
   cursor: pointer;
 }
 
-.search-icon {
-  position: relative;
-  width: 14px;
-  height: 14px;
-  margin: -3px 3px 0 0;
-  border: 2px solid currentColor;
-  border-radius: 50%;
-}
-
-.search-icon::after {
-  content: '';
-  position: absolute;
-  top: 9px;
-  left: 9px;
-  width: 7px;
-  height: 2px;
-  border-radius: 2px;
-  background: currentColor;
-  transform: rotate(45deg);
-  transform-origin: left center;
+.search-button:hover {
+  background-color: #c4b5fd;
+  color: #20152f;
 }
 
 .account-links {
@@ -313,10 +337,6 @@ async function signOut() {
     padding: 12px 16px;
   }
 
-  .catalog-actions {
-    justify-self: end;
-  }
-
   .account-links {
     grid-column: 1 / -1;
     justify-self: stretch;
@@ -326,7 +346,6 @@ async function signOut() {
     min-width: 0;
   }
 
-  .catalog-link,
   .account-links a,
   .account-links button {
     display: inline-flex;
@@ -335,12 +354,6 @@ async function signOut() {
     min-height: 44px;
     padding: 10px 12px;
     font-size: 14px;
-  }
-
-  .search-button {
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
   }
 
   .locale-picker select {
@@ -365,7 +378,6 @@ async function signOut() {
     letter-spacing: 3px;
   }
 
-  .catalog-link,
   .account-links a,
   .account-links button {
     padding-inline: 10px;
