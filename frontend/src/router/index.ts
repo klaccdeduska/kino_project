@@ -21,6 +21,7 @@ const router = createRouter({
     return { top: 0 }
   },
   routes: [
+    { path: '/favorites', name: 'favorites', component: () => import('../views/FavoritesView.vue') },
     { path: '/gift-cards', name: 'gift-cards', component: GiftCards, props: { standalone: true } },
     { path: '/login', name: 'login', component: AuthView },
     { path: '/register', name: 'register', component: AuthView },

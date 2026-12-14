@@ -2,6 +2,7 @@
 import { onActivated, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
+import FavoriteButton from './FavoriteButton.vue'
 import { upcomingArtwork, upcomingMovies } from '../data/upcomingMovies'
 import { translateGenres } from '../data/genreTranslations'
 import { formatSessionDate } from '../utils/session'
@@ -67,6 +68,7 @@ function changePage(offset: number) {
     <div id="upcoming-films" ref="track" class="upcoming-track" @scroll.passive="updatePage">
       <ul v-for="(films, index) in pages" :key="index" :inert="page !== index" :aria-hidden="page !== index">
         <li v-for="movie in films" :key="movie.slug">
+          <FavoriteButton :movie-key="movie.slug" :title="movie.title" overlay />
           <RouterLink class="upcoming-film" :to="{
             name: 'upcoming-movie',
             params: { slug: movie.slug },
@@ -90,6 +92,7 @@ function changePage(offset: number) {
 
 <style scoped>
 .upcoming { margin-block-start: 48px; }
+li { position: relative; }
 .upcoming-page { max-width: 1200px; margin: auto; padding: 28px clamp(12px, 3vw, 24px) 56px; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 h1, h2, h3, p { margin: 0; }

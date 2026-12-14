@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { currentUser, loadCurrentUser, logout } from '../stores/auth'
 import { setLocale, type Locale } from '../i18n'
+import { favorites, favoritesError, loadFavorites } from '../stores/favorites'
 
 const router = useRouter()
 const route = useRoute()
@@ -64,6 +65,12 @@ async function signOut() {
             <option value="en">EN</option>
           </select>
         </label>
+        <RouterLink class="favorites-link" to="/favorites" :aria-label="t('favorites.title')" :title="t('favorites.title')">
+          <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
+            :fill="favorites.length ? 'currentColor' : 'none'" aria-hidden="true">
+            <path d="M12 21 3.8 13C-2 6.7 6.3-.4 12 6.2 17.7-.4 26 6.7 20.2 13Z"/>
+          </svg>
+        </RouterLink>
         <span v-if="localeSaveError" class="visually-hidden" role="status">
           {{ t('nav.languageSaveFailed') }}
         </span>
@@ -133,9 +140,17 @@ async function signOut() {
       </div>
     </nav>
   </header>
+  <div v-if="favoritesError" role="alert" class="favorite-alert">
+    {{ t('favorites.error') }}
+    <button @click="loadFavorites">{{ t('favorites.retry') }}</button>
+  </div>
 </template>
 
 <style scoped>
+.account-links .favorites-link { display: inline-flex; align-items: center; color: #d3c4ff; }
+.favorites-link:hover, .favorites-link.router-link-active { background: #362943; }
+.favorite-alert { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; z-index: 100; background: #382739; padding: 14px; border-radius: 12px; }
+.favorite-alert button { background: transparent; color: #decaff; text-decoration: underline; border: 0; cursor: pointer; }
 .site-header {
   border-bottom: 1px solid #342b40;
   background: #17131d;

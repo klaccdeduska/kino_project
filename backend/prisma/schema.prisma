@@ -23,6 +23,7 @@ model Movie {
   backdrop         String?   @map("backdrop_url") @db.VarChar(1000)
   trailer          String?   @map("trailer_url") @db.VarChar(1000)
   reviews          Review[]
+  favorites        Favorite[]
   sessions         Session[]
 
   @@map("movies")
@@ -129,8 +130,23 @@ model User {
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamp(0)
   bookingOrders     BookingOrder[]
   reviews           Review[]
+  favorites         Favorite[]
 
   @@map("users")
+}
+
+model Favorite {
+  id           Int     @id @default(autoincrement())
+  userId       Int     @map("user_id")
+  movieId      Int?    @map("movie_id")
+  upcomingSlug String? @map("upcoming_slug") @db.VarChar(64)
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie        Movie?  @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@unique([userId, upcomingSlug])
+  @@index([movieId])
+  @@map("favorites")
 }
 
 model Review {

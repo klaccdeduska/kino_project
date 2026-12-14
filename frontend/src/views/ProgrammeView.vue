@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
+import FavoriteButton from '../components/FavoriteButton.vue'
 import { getCinemas, getMovies, getProgramme, type CatalogMovie, type CinemaLocation, type Session } from '../api'
 import { translateGenres } from '../data/genreTranslations'
 import { movieBackdrop } from '../data/moviePresentation'
@@ -158,18 +159,21 @@ watch(selectedDate, async (date, _, onCleanup) => {
     <template v-else>
       <p v-if="!matched.length" class="empty">{{ t('programme.noMovies') }}</p>
       <div v-else class="film-grid">
-        <RouterLink v-for="movie in matched.slice(0, visibleCount)" :key="movie.id" class="film"
-          :to="{ name: 'movie', params: { movieId: movie.id } }">
-          <div class="film-art">
-            <img v-if="movieBackdrop(movie) || movie.poster" :src="movieBackdrop(movie)?.src ?? movie.poster ?? undefined" alt="" loading="lazy" />
-            <span class="rating">{{ movie.ageRating }}</span>
-          </div>
-          <div class="film-copy">
-            <h2>{{ movie.title }}</h2>
-            <p>{{ translateGenres(movie.genre) }}</p>
-            <small>{{ movie.releaseYear }} · {{ t('featured.duration', { count: movie.duration }) }}</small>
-          </div>
-        </RouterLink>
+        <article v-for="movie in matched.slice(0, visibleCount)" :key="movie.id" class="film-item">
+          <FavoriteButton :movie-key="movie.id" :title="movie.title" overlay />
+          <RouterLink class="film"
+            :to="{ name: 'movie', params: { movieId: movie.id } }">
+            <div class="film-art">
+              <img v-if="movieBackdrop(movie) || movie.poster" :src="movieBackdrop(movie)?.src ?? movie.poster ?? undefined" alt="" loading="lazy" />
+              <span class="rating">{{ movie.ageRating }}</span>
+            </div>
+            <div class="film-copy">
+              <h2>{{ movie.title }}</h2>
+              <p>{{ translateGenres(movie.genre) }}</p>
+              <small>{{ movie.releaseYear }} · {{ t('featured.duration', { count: movie.duration }) }}</small>
+            </div>
+          </RouterLink>
+        </article>
       </div>
       <button v-if="visibleCount < matched.length" class="more" type="button" @click="visibleCount += 24">{{ t('programme.more') }}</button>
     </template>
@@ -197,6 +201,8 @@ button:disabled { opacity: .4; cursor: default; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid #c4b5fd; outline-offset: -3px; }
 .film-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.film-item { position: relative; }
+.film { display: block; height: 100%; }
 .film { overflow: hidden; border: 1px solid #44364f; border-radius: 14px; background: #19141f; text-decoration: none; }
 .film:hover { border-color: #b6a0ff; }
 .film-art { position: relative; aspect-ratio: 16 / 9; background: #2a2035; }

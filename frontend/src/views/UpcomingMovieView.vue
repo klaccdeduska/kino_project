@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import FavoriteButton from '../components/FavoriteButton.vue'
 import { upcomingArtwork, upcomingMovies } from '../data/upcomingMovies'
 import { translateGenres } from '../data/genreTranslations'
 import type { Locale } from '../i18n'
@@ -24,6 +25,7 @@ watch(() => props.slug, () => trailerDialog.value?.close())
   <main>
     <article v-if="movie">
       <div class="film-art">
+        <FavoriteButton :movie-key="movie.slug" :title="movie.title" overlay />
         <img :src="upcomingArtwork(movie.slug)" alt="" />
         <span class="age-rating">{{ movie.ageRating }}</span>
       </div>

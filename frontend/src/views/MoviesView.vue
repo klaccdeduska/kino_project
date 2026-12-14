@@ -5,6 +5,7 @@ import { catalogueRevision, getMovies, type CatalogMovie as Movie } from '../api
 import { movieBackdrop, movieTeaser } from '../data/moviePresentation'
 import CinemaDirectory from '../components/CinemaDirectory.vue'
 import UpcomingMovies from '../components/UpcomingMovies.vue'
+import FavoriteButton from '../components/FavoriteButton.vue'
 import GiftCards from '../components/GiftCards.vue'
 import ProgrammePreview from '../components/ProgrammePreview.vue'
 import { useI18n } from 'vue-i18n'
@@ -236,6 +237,7 @@ async function loadMovies() {
             <div class="featured-badges">
               <span>{{ featuredMovie.ageRating }}</span>
               <span>{{ featuredMovie.releaseYear }}</span>
+              <FavoriteButton :movie-key="featuredMovie.id" :title="featuredMovie.title" />
             </div>
             <p class="featured-description">
               {{ movieTeaser(featuredMovie) }}
@@ -296,6 +298,7 @@ async function loadMovies() {
       <div id="top-movies-track" ref="topMoviesTrack" class="top-movies-track" tabindex="0" role="region"
         aria-label="Top movies">
         <article v-for="movie in topMovies" :key="movie.id" class="top-movie-card">
+          <FavoriteButton :movie-key="movie.id" :title="movie.title" overlay />
           <div class="top-movie-image">
             <img v-if="getMovieBackdrop(movie)" :src="getMovieBackdrop(movie) ?? undefined"
               :style="{ objectPosition: getMovieBackdropPosition(movie) }" :alt="movie.title + ' scene'"
@@ -400,6 +403,7 @@ async function loadMovies() {
         class="movies-grid" tabindex="0" role="region" aria-label="Movie catalogue">
         <div v-for="(page, pageIndex) in moviePages" :key="pageIndex" class="movies-page">
           <article v-for="movie in page" :key="movie.id" class="movie-card">
+            <FavoriteButton :movie-key="movie.id" :title="movie.title" overlay />
             <img v-if="movie.poster" :src="movie.poster" :alt="movie.title + ' poster'" class="movie-poster" />
 
             <div v-else class="movie-poster poster-placeholder">No poster</div>
@@ -621,6 +625,7 @@ async function loadMovies() {
 
 .featured-badges {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 20px;

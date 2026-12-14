@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import FavoriteButton from '../components/FavoriteButton.vue'
 import { ApiError, getMovie, type Movie } from '../api'
 import MovieShowtimes from '../components/MovieShowtimes.vue'
 import MovieReviews from '../components/MovieReviews.vue'
@@ -170,7 +171,9 @@ watch(
             </div>
           </div>
           <div class="movie-copy">
-            <p class="movie-year">{{ movie.releaseYear }} <span>{{ movie.ageRating }}</span></p>
+            <p class="movie-year">{{ movie.releaseYear }} <span>{{ movie.ageRating }}</span>
+              <FavoriteButton :movie-key="movie.id" :title="movie.title" />
+            </p>
             <h1 id="movie-title">{{ movie.title }}</h1>
             <p v-if="ratingLabel" class="movie-rating"><span aria-hidden="true">★</span> {{ ratingLabel }}</p>
             <dl class="movie-meta">

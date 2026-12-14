@@ -4,6 +4,12 @@ export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    favorites: {
+      title: 'Favorites', add: 'Add {title} to favorites', remove: 'Remove {title} from favorites',
+      loading: 'Loading favorites…', empty: 'Tap the heart on a movie to save it here.',
+      guest: 'Guest favorites stay in this browser. Sign in for your separate account list.',
+      error: 'Could not sync favorites.', retry: 'Try again',
+    },
     gifts: {
       nav: 'Gift cards', title: 'Give the gift of cinema', card: 'Gift card', more: 'View cards',
       intro: 'Pick a gift card for a film fan. They choose the film and the showtime.',
@@ -339,6 +345,12 @@ const messages = {
     },
   },
   et: {
+    favorites: {
+      title: 'Lemmikud', add: 'Lisa {title} lemmikutesse', remove: 'Eemalda {title} lemmikutest',
+      loading: 'Laadin lemmikuid…', empty: 'Filmi salvestamiseks vajuta südamele.',
+      guest: 'Külalise lemmikud jäävad sellesse brauserisse. Oma konto lemmikute vaatamiseks logi sisse.',
+      error: 'Lemmikute sünkroonimine ebaõnnestus.', retry: 'Proovi uuesti',
+    },
     gifts: {
       nav: 'Kinkekaardid', title: 'Kingi kinoelamus', card: 'Kinkekaart', more: 'Vaata kinkekaarte',
       intro: 'Vali filmisõbrale kinkekaart. Filmi ja seansi valib kingisaaja ise.',
@@ -676,6 +688,12 @@ const messages = {
     },
   },
   ru: {
+    favorites: {
+      title: 'Избранное', add: 'Добавить «{title}» в избранное', remove: 'Убрать «{title}» из избранного',
+      loading: 'Загружаем избранное…', empty: 'Нажмите на сердечко у фильма, чтобы сохранить его здесь.',
+      guest: 'Гостевой список хранится в этом браузере. Войдите, чтобы открыть отдельный список аккаунта.',
+      error: 'Не удалось синхронизировать избранное.', retry: 'Попробовать снова',
+    },
     gifts: {
       nav: 'Подарочные карты', title: 'Подарите кино', card: 'Подарочная карта', more: 'Все карты',
       intro: 'Выберите номинал карты. Фильм и время сеанса получатель выберет сам.',
