@@ -123,10 +123,10 @@ export function startCheckout(booking: Booking, window?: CheckoutWindow) {
   const now = Date.now()
   const active =
     previous?.sessionId === booking.sessionId &&
-    previous.movieId === booking.movieId &&
-    previous.checkoutToken &&
-    previous.expiresAt > now &&
-    !window
+      previous.movieId === booking.movieId &&
+      previous.checkoutToken &&
+      previous.expiresAt > now &&
+      !window
       ? previous
       : null
   const expiresAt = active?.expiresAt ?? window?.expiresAt
@@ -212,7 +212,10 @@ export async function purchase(): Promise<Order> {
     )
     ticketCodes = result.ticketCodes
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) {
+    if (
+      error instanceof ApiError &&
+      (error.status === 401 || error.status === 403)
+    ) {
       throw error
     }
     if (error instanceof ApiError && error.status === 400) {

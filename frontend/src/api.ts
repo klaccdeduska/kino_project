@@ -227,7 +227,16 @@ async function postBooking(path: string, body?: object): Promise<Response> {
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (!response.ok) throw new ApiError(response.status)
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+
+    throw new ApiError(
+      response.status,
+      typeof data?.message === 'string'
+        ? data.message
+        : 'API request failed',
+    )
+  }
   return response
 }
 
@@ -319,15 +328,15 @@ export interface UserTicketOrder {
   cancelledAt: string | null
   seats: string[]
   totalCents: number | null
-tickets: Record<
-  string,
-  {
-    code: string | null
-    category?: 'adult' | 'child' | 'student' | 'senior'
-    seatType?: 'standard' | 'double' | 'vip'
-    priceCents?: number
-  }
->
+  tickets: Record<
+    string,
+    {
+      code: string | null
+      category?: 'adult' | 'child' | 'student' | 'senior'
+      seatType?: 'standard' | 'double' | 'vip'
+      priceCents?: number
+    }
+  >
 }
 
 export async function getMyTickets(): Promise<UserTicketOrder[]> {

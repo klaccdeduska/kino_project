@@ -5,6 +5,7 @@ import CheckoutCountdown from '../components/CheckoutCountdown.vue'
 import { ApiError } from '../api'
 import { formatSessionDate } from '../utils/session'
 import { useCheckoutTimer } from '../utils/checkoutTimer'
+import { useI18n } from 'vue-i18n'
 import {
   bookingState,
   calculateTotalCents,
@@ -17,6 +18,7 @@ import {
 } from '../booking/state'
 
 const router = useRouter()
+const { t } = useI18n()
 
 const draft = computed(() => {
   const selection = bookingState.value.draft
@@ -38,6 +40,7 @@ const totalCents = computed(() =>
 const submitting = ref(false)
 const error = ref('')
 const signInRequired = ref(false)
+const ageError = ref<'missing' | 'restricted' | null>(null)
 const seatTypeLabels = { vip: 'VIP', double: 'Double', standard: 'Standard' }
 
 function changeCategory(seat: string, event: Event) {
@@ -57,6 +60,7 @@ async function pay() {
   submitting.value = true
   error.value = ''
   signInRequired.value = false
+  ageError.value = null
 
   try {
     const selection = draft.value
@@ -73,6 +77,14 @@ async function pay() {
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
       signInRequired.value = true
+    } else if (err instanceof ApiError && err.status === 403) {
+      if (err.message === 'DATE_OF_BIRTH_REQUIRED') {
+        ageError.value = 'missing'
+      } else if (err.message === 'AGE_RESTRICTION') {
+        ageError.value = 'restricted'
+      } else {
+        error.value = t('ageRestriction.forbidden')
+      }
     } else {
       error.value =
         err instanceof Error ? err.message : 'Could not complete the purchase.'
@@ -134,13 +146,13 @@ async function pay() {
             <li v-for="seat in draft.seats" :key="seat">
               <span class="seat-marker" aria-hidden="true">{{
                 seat.split('-')[0]
-              }}</span>
+                }}</span>
               <div class="seat-info">
                 <strong>Row {{ seat.split('-')[0] }} · Seat
                   {{ seat.split('-')[1] }}</strong>
                 <span>{{
                   seatTypeLabels[getSeatType(seat, draft.seatLayout)]
-                }}</span>
+                  }}</span>
                 <select class="ticket-category" :aria-label="`Ticket category for seat ${seat}`"
                   :value="draft.categories?.[seat] ?? 'adult'" :disabled="submitting || !remainingSeconds"
                   @change="changeCategory(seat, $event)">
@@ -200,6 +212,19 @@ async function pay() {
               query: { sessionId: draft.sessionId },
             }">Choose your seats again</RouterLink>
           </p>
+          <div v-if="ageError && remainingSeconds" class="error-message" role="alert">
+            <template v-if="ageError === 'missing'">
+              <p>{{ t('ageRestriction.missing') }}</p>
+
+              <RouterLink class="profile-button" to="/account">
+                {{ t('ageRestriction.profile') }}
+              </RouterLink>
+            </template>
+
+            <template v-else>
+              <p>{{ t('ageRestriction.restricted') }}</p>
+            </template>
+          </div>
           <button class="pay-button" type="button" :disabled="submitting || draft.seats.length === 0 || !remainingSeconds
             " :aria-busy="submitting" @click="pay">
             {{ submitting ? 'Processing…' : 'Confirm demo payment' }}
@@ -613,6 +638,29 @@ footer {
   color: #b9b3c4;
   margin-bottom: 24px;
   line-height: 1.7;
+}
+
+.profile-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #c4b5fd;
+  color: #20152f;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.profile-button:hover {
+  background: #ddd6fe;
+}
+
+.profile-button:focus-visible {
+  outline: 3px solid #c4b5fd;
+  outline-offset: 4px;
 }
 
 @media (max-width: 900px) {

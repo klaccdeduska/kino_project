@@ -17,7 +17,7 @@ interface UserRow extends RowDataPacket {
   email: string;
   password_hash: string;
   name: string | null;
-  date_of_birth: Date | string | null;
+  date_of_birth: string | null;
   language: string;
   role: 'user' | 'admin' | 'owner';
   session_version: number;
@@ -32,7 +32,7 @@ export class AuthService {
   constructor(
     private readonly jwtService: JwtService,
     private readonly database: DatabaseService,
-  ) {}
+  ) { }
 
   async register(email: string, password: string) {
     const normalizedEmail = email.trim().toLowerCase();
@@ -80,7 +80,7 @@ export class AuthService {
     }
 
     const [users] = await this.database.pool.execute<UserRow[]>(
-      'SELECT id, email, password_hash, name, date_of_birth, language, role, session_version FROM users WHERE email = ?',
+      'SELECT id, email, password_hash, name, DATE_FORMAT(date_of_birth, "%Y-%m-%d") AS date_of_birth, language, role, session_version FROM users WHERE email = ?',
       [normalizedEmail],
     );
 
@@ -142,17 +142,37 @@ export class AuthService {
     }
 
     let dateOfBirth: string | null;
+
     if (body.dateOfBirth === undefined) {
-      dateOfBirth = current.date_of_birth
-        ? new Date(current.date_of_birth).toISOString().slice(0, 10)
-        : null;
+      dateOfBirth = current.date_of_birth;
     } else if (body.dateOfBirth === '') {
       dateOfBirth = null;
     } else {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(body.dateOfBirth)) {
-        throw new BadRequestException('A valid date of birth is required');
+      const value = body.dateOfBirth;
+
+      if (
+        typeof value !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(value)
+      ) {
+        throw new BadRequestException('Invalid date of birth');
       }
-      dateOfBirth = body.dateOfBirth;
+
+      const birthDate = new Date(`${value}T00:00:00Z`);
+
+      const today = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Europe/Tallinn',
+      }).format(new Date());
+
+      if (
+        Number.isNaN(birthDate.getTime()) ||
+        birthDate.toISOString().slice(0, 10) !== value ||
+        value < '1000-01-01' ||
+        value > today
+      ) {
+        throw new BadRequestException('Invalid date of birth');
+      }
+
+      dateOfBirth = value;
     }
 
     await this.database.pool.execute(
@@ -161,7 +181,7 @@ export class AuthService {
     );
 
     const [rows] = await this.database.pool.execute<UserRow[]>(
-      'SELECT id, email, name, date_of_birth, language, role FROM users WHERE id = ?',
+      'SELECT id, email, name, DATE_FORMAT(date_of_birth, "%Y-%m-%d") AS date_of_birth, language, role FROM users WHERE id = ?',
       [current.id],
     );
 
@@ -261,7 +281,7 @@ export class AuthService {
       throw new UnauthorizedException('Authentication required');
 
     const [rows] = await this.database.pool.execute<UserRow[]>(
-      'SELECT id, email, name, date_of_birth, language, role, session_version FROM users WHERE id = ?',
+      'SELECT id, email, name, DATE_FORMAT(date_of_birth, "%Y-%m-%d") AS date_of_birth, language, role, session_version FROM users WHERE id = ?',
       [payload.sub],
     );
 
@@ -279,9 +299,7 @@ export class AuthService {
       id: user.id,
       email: user.email,
       name: user.name,
-      dateOfBirth: user.date_of_birth
-        ? new Date(user.date_of_birth).toISOString().slice(0, 10)
-        : null,
+      dateOfBirth: user.date_of_birth,
       language: user.language,
       role: user.role,
     };

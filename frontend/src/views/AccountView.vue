@@ -7,6 +7,9 @@ import { setLocale } from '../i18n'
 const name = ref('')
 const email = ref('')
 const dateOfBirth = ref('')
+const today = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Tallinn',
+}).format(new Date())
 const language = ref<'et' | 'ru' | 'en'>('et')
 const message = ref('')
 const error = ref('')
@@ -81,7 +84,7 @@ async function saveProfile() {
 
       <label>
         {{ t('profile.dateOfBirth') }}
-        <input v-model="dateOfBirth" type="date" />
+        <input v-model="dateOfBirth" type="date" min="1000-01-01" :max="today" autocomplete="bday" />
       </label>
 
       <label>

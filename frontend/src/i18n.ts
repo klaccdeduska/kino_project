@@ -25,8 +25,16 @@ const messages = {
       closeTrailer: 'Close trailer',
       watchOnYouTube: 'Watch on YouTube',
     },
-    programme: { catalogueError: 'Could not load movies.', loadingMovies: 'Loading movies…',
-      noScreenings: 'No screenings match these filters on this date.', noMovies: 'No movies match your search.', more: 'Show more' },
+    programme: {
+      catalogueError: 'Could not load movies.', loadingMovies: 'Loading movies…',
+      noScreenings: 'No screenings match these filters on this date.', noMovies: 'No movies match your search.', more: 'Show more'
+    },
+    ageRestriction: {
+      missing: 'Please enter your date of birth in your profile to purchase tickets for this movie.',
+      restricted: 'You do not meet the minimum age requirement for this movie.',
+      profile: 'Go to profile',
+      forbidden: 'You are not allowed to purchase these tickets.',
+    },
     seatAvailability: {
       checking: 'Checking seats…',
       taken: 'Some of your selected seats are now taken. Choose different seats to continue.',
@@ -352,8 +360,16 @@ const messages = {
       closeTrailer: 'Sulge treiler',
       watchOnYouTube: 'Vaata YouTube’is',
     },
-    programme: { catalogueError: 'Filme ei õnnestunud laadida.', loadingMovies: 'Filmide laadimine…',
-      noScreenings: 'Sellel kuupäeval ei leitud valitud filtritele vastavaid seansse.', noMovies: 'Otsingule vastavaid filme ei leitud.', more: 'Näita rohkem' },
+    programme: {
+      catalogueError: 'Filme ei õnnestunud laadida.', loadingMovies: 'Filmide laadimine…',
+      noScreenings: 'Sellel kuupäeval ei leitud valitud filtritele vastavaid seansse.', noMovies: 'Otsingule vastavaid filme ei leitud.', more: 'Näita rohkem'
+    },
+    ageRestriction: {
+      missing: 'Selle filmi piletite ostmiseks sisesta oma profiilis sünnikuupäev.',
+      restricted: 'Sa ei vasta selle filmi vanusepiirangule.',
+      profile: 'Mine profiilile',
+      forbidden: 'Sul ei ole lubatud neid pileteid osta.',
+    },
     seatAvailability: {
       checking: 'Kontrollime kohti…',
       taken: 'Mõni valitud koht on nüüd hõivatud. Jätkamiseks vali teised kohad.',
@@ -681,8 +697,16 @@ const messages = {
       closeTrailer: 'Закрыть трейлер',
       watchOnYouTube: 'Смотреть на YouTube',
     },
-    programme: { catalogueError: 'Не удалось загрузить фильмы.', loadingMovies: 'Загрузка фильмов…',
-      noScreenings: 'На эту дату нет сеансов по выбранным фильтрам.', noMovies: 'По вашему запросу фильмы не найдены.', more: 'Показать ещё' },
+    programme: {
+      catalogueError: 'Не удалось загрузить фильмы.', loadingMovies: 'Загрузка фильмов…',
+      noScreenings: 'На эту дату нет сеансов по выбранным фильтрам.', noMovies: 'По вашему запросу фильмы не найдены.', more: 'Показать ещё'
+    },
+    ageRestriction: {
+      missing: 'Для покупки билетов на этот фильм укажите дату рождения в профиле.',
+      restricted: 'Ваш возраст не соответствует возрастному ограничению этого фильма.',
+      profile: 'Перейти в профиль',
+      forbidden: 'Покупка этих билетов недоступна.',
+    },
     seatAvailability: {
       checking: 'Проверяем места…',
       taken: 'Некоторые выбранные места уже заняты. Выбери другие места, чтобы продолжить.',

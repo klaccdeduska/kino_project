@@ -2,6 +2,7 @@ import { readPricing } from './ticket-pricing';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   GoneException,
   Injectable,
   NotFoundException,
@@ -410,6 +411,55 @@ o.total_cents AS totalCents,
     return issueCheckoutWindow(movieId, sessionId, session.timeUntilShowtimeMs, pricing);
   }
 
+  private async checkAgeRestriction(
+    connection: PoolConnection,
+    userId: number,
+    movieId: number,
+    sessionDate: string,
+  ) {
+    const [rows] = await connection.execute<RowDataPacket[]>(
+      `
+      SELECT
+        m.age_rating AS ageRating,
+        u.date_of_birth AS dateOfBirth,
+        TIMESTAMPDIFF(
+          YEAR,
+          u.date_of_birth,
+          ?
+        ) AS age
+      FROM users AS u
+      CROSS JOIN movies AS m
+      WHERE u.id = ? AND m.id = ?
+      FOR UPDATE
+      `,
+      [sessionDate, userId, movieId],
+    );
+
+    const result = rows[0];
+
+    if (!result) {
+      throw new NotFoundException('User or movie not found');
+    }
+
+    if (result.ageRating === 'All') {
+      return;
+    }
+
+    if (!result.dateOfBirth || result.age === null) {
+      throw new ForbiddenException('DATE_OF_BIRTH_REQUIRED');
+    }
+
+    const minimumAge = parseInt(result.ageRating, 10);
+
+    if (Number.isNaN(minimumAge)) {
+      throw new BadRequestException('Invalid age rating');
+    }
+
+    if (result.age < minimumAge) {
+      throw new ForbiddenException('AGE_RESTRICTION');
+    }
+  }
+
   async bookSeats(
     movieId: number,
     sessionId: number,
@@ -524,6 +574,14 @@ o.total_cents AS totalCents,
       } else {
         if (Date.now() >= expiresAt)
           throw new GoneException('Checkout time expired');
+
+        await this.checkAgeRestriction(
+          connection,
+          userId,
+          movieId,
+          session.date,
+        );
+
         if (booked.some(({ seat }) => selected.has(seat))) {
           throw new ConflictException('Some seats are already booked');
         }
