@@ -149,3 +149,14 @@ model Review {
   @@index([userId])
   @@map("reviews")
 }
+
+model TicketPricing {
+  id       Int @id
+  standard Int
+  vip      Int
+  child    Int
+  student  Int
+  senior   Int
+
+  @@map("ticket_pricing")
+}

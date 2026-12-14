@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import AdminPricing from '../components/AdminPricing.vue'
 import AdminAccounts from '../components/AdminAccounts.vue'
 import AdminMovies from '../components/AdminMovies.vue'
 import AdminSessions from '../components/AdminSessions.vue'
@@ -17,7 +18,7 @@ interface AdminOverview {
 
 const { t } = useI18n()
 const route = useRoute()
-const sections = ['overview', 'movies', 'screenings', 'ticketCheck', 'accounts'] as const
+const sections = ['overview', 'movies', 'screenings', 'pricing', 'ticketCheck', 'accounts'] as const
 const visibleSections = computed(() =>
   sections.filter(section => section !== 'accounts' || currentUser.value?.role === 'owner'),
 )
@@ -90,6 +91,7 @@ onMounted(async () => {
         <AdminMovies v-if="activeSection === 'movies'" @saved="onMovieSaved" />
         <AdminSessions v-else-if="activeSection === 'screenings'" :movies-version="moviesVersion"
           @changed="delta => { if (overview) overview.upcomingSessions += delta }" />
+        <AdminPricing v-else-if="activeSection === 'pricing'" />
         <AdminAccounts v-else-if="activeSection === 'accounts'" />
       </KeepAlive>
     </template>

@@ -1,3 +1,4 @@
+import { readPricing } from './ticket-pricing';
 import {
   BadRequestException,
   ConflictException,
@@ -405,7 +406,8 @@ o.total_cents AS totalCents,
       [sessionId, movieId],
     );
     if (!session) throw new NotFoundException('Session not found');
-    return issueCheckoutWindow(movieId, sessionId, session.timeUntilShowtimeMs);
+    const pricing = await readPricing(this.database.pool);
+    return issueCheckoutWindow(movieId, sessionId, session.timeUntilShowtimeMs, pricing);
   }
 
   async bookSeats(
@@ -462,7 +464,7 @@ o.total_cents AS totalCents,
       categoryBySeat[seat] = category;
     }
 
-    const expiresAt = verifyCheckoutWindow(movieId, sessionId, checkoutToken);
+    const { expiresAt, pricing } = verifyCheckoutWindow(movieId, sessionId, checkoutToken);
 
     return this.withBookingTransaction(async (connection) => {
       const [[session]] = await connection.query<BookingSessionRow[]>(
@@ -529,13 +531,6 @@ o.total_cents AS totalCents,
           Array.from(selected, (seat) => [seat, randomUUID()]),
         );
 
-        const discounts = {
-          adult: 0,
-          child: 200,
-          student: 100,
-          senior: 200,
-        } as const;
-
         const ticketSnapshot = Array.from(selected, (seat) => {
           const rowId = seat.split('-')[0];
           const row = layout.find((item) => item.id === rowId);
@@ -545,8 +540,8 @@ o.total_cents AS totalCents,
           }
 
           const category = categoryBySeat[seat] ?? 'adult';
-          const basePriceCents = row.category === 'vip' ? 1200 : 800;
-          const priceCents = basePriceCents - discounts[category];
+          const basePriceCents = row.category === 'vip' ? pricing.vip : pricing.standard;
+          const priceCents = basePriceCents - (category === 'adult' ? 0 : pricing[category]);
 
           return {
             seat,

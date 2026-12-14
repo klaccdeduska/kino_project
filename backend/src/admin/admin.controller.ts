@@ -1,4 +1,5 @@
-import { BadRequestException, Controller, Get, Header, Query, UseGuards } from '@nestjs/common';
+import { readPricing, validatePricing, type TicketPricing } from '../movies/ticket-pricing';
+import { BadRequestException, Body, Controller, Get, Header, Put, Query, UseGuards } from '@nestjs/common';
 import type { RowDataPacket } from 'mysql2';
 import { DatabaseService } from '../database/database.service';
 import { AdminGuard } from './admin.guard';
@@ -14,6 +15,26 @@ interface OverviewRow extends RowDataPacket {
 @UseGuards(AdminGuard)
 export class AdminController {
   constructor(private readonly database: DatabaseService) {}
+
+  @Get('pricing')
+  @Header('Cache-Control', 'no-store')
+  pricing() {
+    return readPricing(this.database.pool);
+  }
+
+  @Put('pricing')
+  async updatePricing(@Body() body: Partial<TicketPricing> | null) {
+    const pricing = validatePricing(body);
+    const { standard, vip, child, student, senior } = pricing;
+    await this.database.pool.execute(
+      `INSERT INTO ticket_pricing (id, standard, vip, child, student, senior)
+       VALUES (1, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE standard = VALUES(standard), vip = VALUES(vip),
+         child = VALUES(child), student = VALUES(student), senior = VALUES(senior)`,
+      [standard, vip, child, student, senior],
+    );
+    return pricing;
+  }
 
   @Get('overview')
   @Header('Cache-Control', 'no-store')

@@ -283,7 +283,7 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
           {{ checkoutError }}
         </p>
         <template v-if="remainingSeconds">
-          <SeatPicker :key="`${session.movieId}-${session.id}`" :rows="session.seatLayout"
+          <SeatPicker :key="`${session.movieId}-${session.id}`" :rows="session.seatLayout" :pricing="draft?.pricing"
             :occupied-seats="session.occupiedSeats" :checking-availability="checkingAvailability" :hall-name="session.cinemaName
               ? formatCinemaHall(session.hallName)
               : session.hallName

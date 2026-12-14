@@ -5,6 +5,7 @@ import {
   cancelBookedSeats,
   type CheckoutWindow,
   type HallRow,
+  type TicketPricing,
 } from '../api'
 
 export interface Booking {
@@ -32,6 +33,7 @@ export interface Order extends Booking {
 }
 
 interface CheckoutDraft extends Booking {
+  pricing?: TicketPricing
   expiresAt: number
   checkoutToken?: string
   orderId?: string
@@ -40,16 +42,15 @@ interface CheckoutDraft extends Booking {
 }
 
 export const ticketCategories = {
-  adult: { label: 'Adult', discountCents: 0 },
-  child: { label: 'Child', discountCents: 200 },
-  student: { label: 'Student', discountCents: 100 },
-  senior: { label: 'Senior', discountCents: 200 },
+  adult: { label: 'Adult' },
+  child: { label: 'Child' },
+  student: { label: 'Student' },
+  senior: { label: 'Senior' },
 } as const
 
 type TicketCategory = keyof typeof ticketCategories
 
-export const ticketPriceCents = 800
-export const vipTicketPriceCents = 1200
+export const defaultPricing: TicketPricing = { standard: 800, vip: 1200, child: 200, student: 100, senior: 200 }
 
 const storageKey = 'cinema-demo-bookings-v2'
 
@@ -74,20 +75,22 @@ export function getSeatPriceCents(
   seatId: string,
   category: TicketCategory = 'adult',
   seatLayout?: HallRow[],
+  pricing = defaultPricing,
 ): number {
   const isVip = getSeatType(seatId, seatLayout) === 'vip'
-  const basePrice = isVip ? vipTicketPriceCents : ticketPriceCents
-  return basePrice - ticketCategories[category].discountCents
+  const basePrice = isVip ? pricing.vip : pricing.standard
+  return basePrice - (category === 'adult' ? 0 : pricing[category])
 }
 
 export function calculateTotalCents(
   seats: string[],
   categories?: CheckoutDraft['categories'],
   seatLayout?: HallRow[],
+  pricing = defaultPricing,
 ): number {
   return seats.reduce(
     (total, seatId) =>
-      total + getSeatPriceCents(seatId, categories?.[seatId], seatLayout),
+      total + getSeatPriceCents(seatId, categories?.[seatId], seatLayout, pricing),
     0,
   )
 }
@@ -141,6 +144,7 @@ export function startCheckout(booking: Booking, window?: CheckoutWindow) {
       seats: [...booking.seats],
       expiresAt,
       checkoutToken,
+      pricing: active?.pricing ?? window?.pricing,
       orderId: sameSeats ? active?.orderId : undefined,
       cancellationToken: sameSeats ? active?.cancellationToken : undefined,
       categories: Object.fromEntries(
@@ -248,7 +252,7 @@ export async function purchase(): Promise<Order> {
         {
           category,
           code: ticketCodes[seat],
-          priceCents: getSeatPriceCents(seat, category, draft.seatLayout),
+          priceCents: getSeatPriceCents(seat, category, draft.seatLayout, draft.pricing),
         },
       ]
     }),
@@ -260,7 +264,7 @@ export async function purchase(): Promise<Order> {
     cancellationToken: token,
     purchasedAt: new Date().toISOString(),
     tickets,
-    totalCents: calculateTotalCents(draft.seats, categories, draft.seatLayout),
+    totalCents: calculateTotalCents(draft.seats, categories, draft.seatLayout, draft.pricing),
   }
 
   save({

@@ -78,7 +78,23 @@ export interface HallScreening {
   format: string
 }
 
+export type TicketPricing = Record<'standard' | 'vip' | 'child' | 'student' | 'senior', number>
+
+export const getAdminPricing = () => get<TicketPricing>('/admin/pricing')
+
+export async function saveAdminPricing(pricing: TicketPricing) {
+  const response = await fetch('/api/admin/pricing', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(pricing),
+  })
+  if (!response.ok) throw new ApiError(response.status)
+  return (await response.json()) as TicketPricing
+}
+
 export interface CheckoutWindow {
+  pricing?: TicketPricing
   expiresAt: number
   token: string
 }
@@ -228,6 +244,7 @@ export async function requestCheckoutWindow(
   }
   return {
     token: window.token,
+    pricing: window.pricing,
     expiresAt: requestedAt + window.expiresAt - window.serverNow,
   }
 }

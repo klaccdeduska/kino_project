@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { HallRow } from '../api'
+import type { HallRow, TicketPricing } from '../api'
 import { i18n } from '../i18n'
 import {
   calculateTotalCents,
   formatPrice,
-  ticketPriceCents,
-  vipTicketPriceCents,
+  defaultPricing,
 } from '../booking/state'
 
 const props = defineProps<{
   hallName: string
   rows: HallRow[]
+  pricing?: TicketPricing
   occupiedSeats: string[]
   initialSeats?: string[]
   checkingAvailability?: boolean
@@ -27,32 +27,33 @@ const categoryLabels: Record<HallRow['category'], string> = {
   vip: 'VIP',
 }
 
-const seatCategories = [
+const pricing = computed(() => props.pricing ?? defaultPricing)
+const seatCategories = computed(() => [
   {
     id: 'standard',
     title: 'Standard',
-    priceCents: ticketPriceCents,
+    priceCents: pricing.value.standard,
     priceNote: 'per person',
     description: 'A standard seat for one guest.',
   },
   {
     id: 'double',
     title: 'Double',
-    priceCents: ticketPriceCents * 2,
+    priceCents: pricing.value.standard * 2,
     priceNote: 'for two',
     description: 'A two-person sofa. Both seats are selected together.',
   },
   {
     id: 'vip',
     title: 'VIP',
-    priceCents: vipTicketPriceCents,
+    priceCents: pricing.value.vip,
     priceNote: 'per person',
     description: 'A reclining seat with a massage function.',
   },
-]
+])
 
 const availableSeatCategories = computed(() =>
-  seatCategories.filter((category) =>
+  seatCategories.value.filter((category) =>
     props.rows.some((row) => row.category === category.id),
   ),
 )
@@ -106,7 +107,7 @@ watch(
 )
 
 const totalCents = computed(() => {
-  return calculateTotalCents(selectedSeats.value, undefined, props.rows)
+  return calculateTotalCents(selectedSeats.value, undefined, props.rows, pricing.value)
 })
 
 function isGroupSelected(seatIds: string[]) {
@@ -123,7 +124,7 @@ const selectedGroups = computed(() => {
       if (isGroupSelected(group)) {
         const category = categoryLabels[row.category]
         const price = formatPrice(
-          calculateTotalCents(group, undefined, props.rows),
+          calculateTotalCents(group, undefined, props.rows, pricing.value),
         )
 
         result.push(`${group.join(' + ')} (${category}) — ${price}`)
@@ -162,7 +163,7 @@ function seatLabel(row: HallRow, seat: number) {
 
 function seatDescription(row: HallRow, seat: number) {
   const group = getSeatGroup(row, seat)
-  const price = formatPrice(calculateTotalCents(group, undefined, props.rows))
+  const price = formatPrice(calculateTotalCents(group, undefined, props.rows, pricing.value))
   const category = categoryLabels[row.category]
 
   let status = 'available'

@@ -31,6 +31,7 @@ const totalCents = computed(() =>
     draft.value?.seats ?? [],
     draft.value?.categories,
     draft.value?.seatLayout,
+    draft.value?.pricing,
   ),
 )
 
@@ -147,7 +148,7 @@ async function pay() {
                     {{ category.label }} ·
                     {{
                       formatPrice(
-                        getSeatPriceCents(seat, key, draft.seatLayout),
+                        getSeatPriceCents(seat, key, draft.seatLayout, draft.pricing),
                       )
                     }}
                   </option>
@@ -159,6 +160,7 @@ async function pay() {
                     seat,
                     draft.categories?.[seat],
                     draft.seatLayout,
+                    draft.pricing,
                   ),
                 )
               }}</strong>
