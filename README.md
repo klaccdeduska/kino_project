@@ -4,7 +4,7 @@
 
 ## English
 
-BUBLIKI is a student cinema web app. Browse the seeded catalogue of 126 films, sign in to book seats, and print demo tickets. MariaDB tracks booking and seat availability. My Tickets displays printable order details saved in the current browser. Demo checkout charges no money.
+BUBLIKI is a student cinema web app available in English, Estonian and Russian. Explore the seeded catalogue of 126 films, browse the seven-day programme and find showtimes by cinema and hall. The site also shows upcoming release previews and gift card details. Gift card sales are marked as coming soon.
 
 ### First run
 
@@ -21,11 +21,15 @@ Open [the site](http://localhost:5173). If PowerShell blocks npm, use `npm.cmd`.
 
 ### Try the demo
 
-Open a film, pick a future session and choose seats. Sign in to confirm the demo booking and view the printable tickets. The standard demo refresh starts tomorrow in Tallinn time and uses 30-day and 70-day windows. Run `npm run db:refresh-sessions` to refresh it, or `npm run db:schedule-expansion` to schedule one showing for each of 50 selected expansion films without an upcoming showing.
+Open a film, pick a future screening and choose seats and ticket categories. Sign in to confirm the demo booking. For age-restricted films, the app checks your profile date of birth against the screening date. My Tickets shows orders linked to your account, including when you sign in from another browser. Print tickets with individual admission QR codes, or cancel an eligible unused order before showtime. Demo checkout charges no money.
 
-Owners and administrators can manage films and screenings. The owner can also grant and revoke administrator access. Ticket admission uses a separate screen and staff key. [Admin panel](http://localhost:5173/admin) · [Ticket admission](http://localhost:5173/ticket-check) · [First owner and admin instructions](docs/README.md#admin-panel)
+Save catalogue films and upcoming releases to Favourites. Guest favourites stay in the current browser and signed-in favourites follow the account. Anyone can read reviews. Sign in to post a review with a star rating and an optional spoiler warning.
 
-[More commands, checks and troubleshooting](docs/README.md#english) · [SRS](SRS.md)
+The standard demo refresh starts tomorrow in Tallinn time and uses 30-day and 70-day windows. Run `npm run db:refresh-sessions` to refresh it, or `npm run db:schedule-expansion` to schedule one showing for each of 50 selected expansion films without an upcoming showing.
+
+Owners and administrators can manage films and screenings, set Standard and VIP ticket prices and category discounts, and view booking rankings by film, hall and start time. The owner can also grant and revoke administrator access. Check admission in the admin panel or use the separate ticket-check screen with a staff key. [Admin panel](http://localhost:5173/admin) · [Ticket admission](http://localhost:5173/ticket-check) · [First owner and admin instructions](docs/README.md#admin-panel)
+
+[More commands, checks and troubleshooting](docs/README.md#english) · [SRS (Markdown)](SRS.md) · [SRS (PDF)](SRS.pdf)
 
 ## Eesti
 
