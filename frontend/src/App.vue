@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import SiteHeader from './components/SiteHeader.vue'
 import SiteFooter from './components/SiteFooter.vue'
 
 const route = useRoute()
+const router = useRouter()
 const { t } = useI18n()
 const programmeRouteKey = computed(() =>
   route.name === 'showtimes' || route.name === 'movie-catalogue' ? route.name : undefined,
 )
 
-const backTo = computed(() => {
+const backFallback = computed(() => {
   if (route.path === '/' || route.name === 'cinema' || route.name === 'payment') return null
+  if (route.name === 'movie') return { name: 'movie-catalogue' }
   if (route.name === 'tickets') return '/my-tickets'
   if (route.name === 'upcoming-movie') {
     const fromHome = window.history.state?.upcomingFromHome === true
@@ -26,15 +28,24 @@ const backTo = computed(() => {
   }
   return '/'
 })
+function goBack() {
+  const previous = router.options.history.state.back
+  if (typeof previous === 'string' && previous.startsWith('/') &&
+      !previous.startsWith('//') && router.resolve(previous).matched.length) {
+    router.back()
+  } else if (backFallback.value) {
+    void router.replace(backFallback.value)
+  }
+}
 </script>
 
 <template>
   <SiteHeader />
   <div class="site-content">
-    <div v-if="backTo" class="site-back">
-      <RouterLink :to="backTo" replace>
+    <div v-if="backFallback" class="site-back">
+      <button type="button" @click="goBack">
         <span aria-hidden="true">←</span> {{ t('nav.back') }}
-      </RouterLink>
+      </button>
     </div>
     <RouterView v-slot="{ Component }">
       <KeepAlive include="MoviesView">
@@ -87,7 +98,7 @@ body {
   pointer-events: none;
 }
 
-.site-back a {
+.site-back button {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -103,11 +114,11 @@ body {
   cursor: pointer;
 }
 
-.site-back a:hover {
+.site-back button:hover {
   background: #2a2134;
 }
 
-.site-back a:focus-visible {
+.site-back button:focus-visible {
   outline: 2px solid #c4b5fd;
   outline-offset: 3px;
 }
