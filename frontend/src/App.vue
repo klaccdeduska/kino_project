@@ -69,6 +69,7 @@ body {
 }
 
 .site-content {
+  position: relative;
   flex: 1;
 }
 
@@ -78,7 +79,16 @@ body {
   padding: 16px 24px 0;
 }
 
+.site-content:has(> .movie-page > .movie-banner) > .site-back {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+  pointer-events: none;
+}
+
 .site-back a {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
