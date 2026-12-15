@@ -16,8 +16,8 @@ const cinemaClock = new Intl.DateTimeFormat('sv-SE', {
   hourCycle: 'h23',
 })
 
-export function isUpcomingSession(date: string, time: string) {
-  return `${date}T${time}` > cinemaClock.format(new Date()).replace(' ', 'T')
+export function isUpcomingSession(date: string, time: string, now = new Date()) {
+  return `${date}T${time.slice(0, 5)}` > cinemaClock.format(now).replace(' ', 'T')
 }
 
 export function getCinemaDate() {

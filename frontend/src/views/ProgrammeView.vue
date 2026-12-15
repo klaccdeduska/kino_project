@@ -1,18 +1,24 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import FavoriteButton from '../components/FavoriteButton.vue'
 import { getCinemas, getMovies, getProgramme, type CatalogMovie, type CinemaLocation, type Session } from '../api'
 import { translateGenres } from '../data/genreTranslations'
 import { movieBackdrop } from '../data/moviePresentation'
-import { formatCinemaLocation, getCinemaDate } from '../utils/session'
+import { formatCinemaLocation, getCinemaDate, isUpcomingSession } from '../utils/session'
 
 const props = defineProps<{ schedule?: boolean }>()
 const { t, locale } = useI18n()
 const movies = ref<CatalogMovie[]>([])
 const cinemas = ref<CinemaLocation[]>([])
 const sessions = ref<Session[]>([])
+const now = ref(new Date())
+let clock: ReturnType<typeof setInterval> | undefined
+
+function updateClock() {
+  now.value = new Date()
+}
 const cinema = ref('')
 const genre = ref('')
 const search = ref('')
@@ -56,6 +62,7 @@ const matched = computed(() => {
 })
 const movieMap = computed(() => new Map(matched.value.map((movie) => [movie.id, movie])))
 const screenings = computed(() => sessions.value.flatMap((session) => {
+  if (!isUpcomingSession(session.date, session.time, now.value)) return []
   const movie = movieMap.value.get(session.movieId)
   if (!movie || (cinema.value && String(session.cinemaId) !== cinema.value)) return []
   const backdrop = movieBackdrop(movie)
@@ -66,6 +73,9 @@ watch([genre, search], () => { visibleCount.value = 24 })
 onMounted(async () => {
   try {
     if (props.schedule) {
+      updateClock()
+      clock = setInterval(updateClock, 1000)
+      document.addEventListener('visibilitychange', updateClock)
       const [catalogue, locations] = await Promise.all([getMovies(), getCinemas()])
       movies.value = catalogue
       cinemas.value = locations
@@ -77,6 +87,11 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+})
+
+onUnmounted(() => {
+  clearInterval(clock)
+  document.removeEventListener('visibilitychange', updateClock)
 })
 
 watch(selectedDate, async (date, _, onCleanup) => {
