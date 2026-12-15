@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onActivated, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { catalogueRevision, getProgramme, type CatalogMovie, type Session } from '../api'
@@ -15,6 +15,7 @@ const failed = ref(false)
 let loadedKey = ''
 let requestKey = ''
 let request: AbortController | undefined
+let clock: ReturnType<typeof setInterval> | undefined
 
 const dateLabel = computed(() => new Intl.DateTimeFormat(locale.value, {
   weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC',
@@ -34,8 +35,10 @@ async function loadPreview() {
   const today = getCinemaDate()
   const key = `${today}:${catalogueRevision}`
   if (key === loadedKey) {
+    const hadScreenings = sessions.value.length > 0
     sessions.value = sessions.value.filter(({ date, time }) => isUpcomingSession(date, time))
-    return
+    if (sessions.value.length || !hadScreenings) return
+    loadedKey = ''
   }
   if (request && requestKey === key) return
 
@@ -47,12 +50,27 @@ async function loadPreview() {
   loading.value = true
   failed.value = false
   try {
-    const upcoming = await getProgramme(today, controller.signal)
-    if (controller.signal.aborted) return
-    sessions.value = upcoming
+    const day = new Date(today + 'T00:00:00Z')
+    for (let offset = 0; offset < 7; offset++, day.setUTCDate(day.getUTCDate() + 1)) {
+      const candidate = day.toISOString().slice(0, 10)
+      const result = await getProgramme(candidate, controller.signal)
+      if (controller.signal.aborted) return
+      const upcoming = result.filter(({ date, time }) => isUpcomingSession(date, time))
+      if (upcoming.length) {
+        date.value = candidate
+        sessions.value = upcoming
+        loadedKey = key
+        return
+      }
+    }
+    sessions.value = []
     loadedKey = key
   } catch {
-    if (!controller.signal.aborted) failed.value = true
+    if (!controller.signal.aborted) {
+      failed.value = true
+      loadedKey = key
+      sessions.value = []
+    }
   } finally {
     if (!controller.signal.aborted) {
       request = undefined
@@ -61,9 +79,26 @@ async function loadPreview() {
   }
 }
 
-onMounted(loadPreview)
-onActivated(loadPreview)
-onBeforeUnmount(() => request?.abort())
+function startPreview() {
+  if (clock !== undefined) return
+  if (failed.value) loadedKey = ''
+  void loadPreview()
+  clock = setInterval(loadPreview, 1000)
+  document.addEventListener('visibilitychange', loadPreview)
+}
+
+function stopPreview() {
+  clearInterval(clock)
+  clock = undefined
+  document.removeEventListener('visibilitychange', loadPreview)
+  request?.abort()
+  request = undefined
+}
+
+onMounted(startPreview)
+onActivated(startPreview)
+onDeactivated(stopPreview)
+onBeforeUnmount(stopPreview)
 </script>
 
 <template>
@@ -80,7 +115,7 @@ onBeforeUnmount(() => request?.abort())
 
     <p v-if="loading" role="status">{{ t('showtimes.loading') }}</p>
     <p v-else-if="failed" role="status">{{ t('showtimes.error') }}</p>
-    <p v-else-if="!screenings.length" role="status">{{ t('catalog.noShowtimesToday') }}</p>
+    <p v-else-if="!screenings.length" role="status">{{ t('catalog.noUpcomingShowtimes') }}</p>
     <ul v-else>
       <li v-for="{ session, movie, artwork, position } in screenings" :key="session.id">
         <img v-if="artwork" class="screening-artwork" :src="artwork" alt=""

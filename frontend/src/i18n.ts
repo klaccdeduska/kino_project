@@ -62,7 +62,7 @@ const messages = {
       showAll: 'Show all',
       showAllMovies: 'Show all movies',
       fullProgramme: 'Full programme',
-      noShowtimesToday: 'No more screenings today. See the full programme for other dates.',
+      noUpcomingShowtimes: 'No screenings in the next seven days.',
     },
     featured: {
       label: 'Featured movie',
@@ -402,7 +402,7 @@ const messages = {
       showAll: 'Näita kõiki',
       showAllMovies: 'Näita kõiki filme',
       fullProgramme: 'Kogu kinokava',
-      noShowtimesToday: 'Täna rohkem seansse ei ole. Teised kuupäevad leiad kinokavast.',
+      noUpcomingShowtimes: 'Täna rohkem seansse ei ole. Teised kuupäevad leiad kinokavast.',
       filterGenres: 'Filtreeri žanri järgi',
     },
     featured: {
@@ -745,7 +745,7 @@ const messages = {
       showAll: 'Показать все',
       showAllMovies: 'Показать все фильмы',
       fullProgramme: 'Вся афиша',
-      noShowtimesToday: 'На сегодня сеансов больше нет. Другие даты есть в полной афише.',
+      noUpcomingShowtimes: 'На сегодня сеансов больше нет. Другие даты есть в полной афише.',
       filterGenres: 'Фильтр по жанрам',
     },
     featured: {
