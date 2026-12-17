@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { getCinemas, type CinemaLocation } from '../api'
-import { cinemaImages } from '../data/cinemaImages'
+import CinemaCover from './CinemaCover.vue'
 import { formatCinemaHall, formatCinemaLocation } from '../utils/session'
 
 const { t } = useI18n()
@@ -24,149 +24,233 @@ async function loadCinemas() {
   }
 }
 
+const city = ref('')
+const cities = computed(() => [
+  ...new Set(cinemas.value.map((cinema) => cinema.city)),
+])
+const visibleCinemas = computed(() =>
+  cinemas.value.filter((item) => !city.value || item.city === city.value),
+)
+
 onMounted(loadCinemas)
 </script>
 
 <template>
-  <component :is="standalone ? 'main' : 'section'" id="cinemas" class="directory" aria-labelledby="cinemas-title">
-    <component :is="standalone ? 'h1' : 'h2'" id="cinemas-title" class="directory-title">
+  <component
+    :is="standalone ? 'main' : 'section'"
+    id="cinemas"
+    class="directory"
+    aria-labelledby="cinemas-title"
+  >
+    <component
+      :is="standalone ? 'h1' : 'h2'"
+      id="cinemas-title"
+      class="directory-title"
+    >
       {{ t('cinemaDirectory.title') }}
     </component>
+    <p v-if="standalone" class="subtitle">{{ t('cinemaDirectory.intro') }}</p>
     <p v-if="loading" role="status">{{ t('cinemaDirectory.loading') }}</p>
     <div v-else-if="failed">
       <p role="alert">{{ t('cinemaDirectory.error') }}</p>
-      <button type="button" class="retry" @click="loadCinemas">
+      <button type="button" @click="loadCinemas">
         {{ t('cinemaDirectory.retry') }}
       </button>
     </div>
-    <div v-else class="cinema-grid">
-      <article v-for="cinema in cinemas" :key="cinema.id" class="cinema-card">
-        <img
-          v-if="cinemaImages[cinema.id]"
-          class="cinema-image"
-          :src="cinemaImages[cinema.id]"
-          alt=""
-          width="900"
-          height="507"
-          loading="lazy"
-          decoding="async"
-        />
-        <div class="cinema-card-content">
-          <p>{{ cinema.city }}</p>
-          <component :is="standalone ? 'h2' : 'h3'" class="cinema-name">
+    <p v-else-if="!cinemas.length" role="status">
+      {{ t('cinemaDirectory.empty') }}
+    </p>
+    <template v-else>
+      <div
+        v-if="standalone && cities.length > 1"
+        class="cities"
+        role="group"
+        :aria-label="t('cinemaDirectory.city')"
+      >
+        <button
+          v-for="name in ['', ...cities]"
+          :key="name"
+          type="button"
+          :aria-pressed="city === name"
+          @click="city = name"
+        >
+          {{ name || t('cinemaDirectory.cities') }}
+        </button>
+      </div>
+      <div class="cinema-grid">
+        <article
+          v-for="cinema in visibleCinemas"
+          :key="cinema.id"
+          class="cinema-card"
+          :aria-label="formatCinemaLocation({ cinemaName: cinema.name })"
+        >
+          <RouterLink
+            class="cover-link"
+            :to="{ name: 'cinema', params: { cinemaId: cinema.id } }"
+          >
+            <CinemaCover :cinema="cinema" :lazy="!standalone" />
+          </RouterLink>
+          <div class="cinema-card-content">
+            <ul :aria-label="t('cinemaDirectory.halls')">
+              <li v-for="hall in cinema.halls" :key="hall.id">
+                <RouterLink
+                  :to="{
+                    name: 'cinema',
+                    params: { cinemaId: cinema.id },
+                    hash: '#hall-' + hall.id,
+                  }"
+                >
+                  {{ formatCinemaHall(hall.name) }}
+                </RouterLink>
+              </li>
+            </ul>
             <RouterLink
+              class="schedule"
               :to="{ name: 'cinema', params: { cinemaId: cinema.id } }"
             >
-              {{ formatCinemaLocation({ cinemaName: cinema.name }) }}
+              {{ t('cinemaDirectory.schedule') }}
+              <span aria-hidden="true">→</span>
             </RouterLink>
-          </component>
-          <ul :aria-label="t('cinemaDirectory.halls')">
-            <li v-for="hall in cinema.halls" :key="hall.id">
-              <RouterLink
-                :to="{
-                  name: 'cinema',
-                  params: { cinemaId: cinema.id },
-                  hash: `#hall-${hall.id}`,
-                }"
-              >
-                {{ formatCinemaHall(hall.name) }}
-              </RouterLink>
-            </li>
-          </ul>
-        </div>
-      </article>
-    </div>
+          </div>
+        </article>
+      </div>
+    </template>
   </component>
 </template>
 
 <style scoped>
 .directory {
   max-width: 1200px;
-  margin: 0 auto;
-  padding: clamp(32px, 6vw, 72px) 24px;
+  margin: auto;
+  padding: 28px 24px 70px;
+  color: #f7f4ff;
 }
-
 section.directory {
-  padding-inline: 0;
+  padding: 48px 0;
 }
-
 .directory-title {
-  margin: 0 0 20px;
-  font-size: clamp(1.45rem, 3vw, 2rem);
+  margin: 0 0 12px;
+  font-size: clamp(30px, 4vw, 46px);
+  letter-spacing: -0.035em;
 }
-
-.cinema-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 16px;
+section .directory-title {
+  font-size: clamp(24px, 3vw, 32px);
+  margin-bottom: 20px;
 }
-
-.cinema-card {
-  overflow: hidden;
-  border: 1px solid #443751;
-  border-radius: 14px;
-  background: #1b1622;
+.subtitle {
+  margin: 0 0 22px;
+  color: #bfb6d0;
+  line-height: 1.5;
 }
-
-.cinema-image {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-}
-
-.cinema-card-content {
-  padding: 22px;
-}
-.cinema-card p {
-  margin: 0 0 8px;
-  color: #c8b7d9;
-}
-
-.cinema-name {
-  margin: 0 0 16px;
-  font-size: 1.17em;
-}
-
-a {
-  color: #e9dcff;
-}
-a:hover {
-  color: #fff;
-}
-
+.cities,
 ul {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
-
-li a,
-.retry {
-  display: inline-block;
-  padding: 8px 10px;
-  border: 1px solid #51445d;
-  border-radius: 8px;
-  background: #272030;
-  color: #e9dcff;
-  font: inherit;
-  font-size: 0.875rem;
+.cities {
+  margin-bottom: 26px;
+}
+.cinema-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+}
+.cinema-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  border: 1px solid #3b3349;
+  background: #19161f;
+  overflow: hidden;
+  max-width: 550px;
+}
+.cover-link {
+  display: block;
+}
+.cinema-card-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 18px 22px 22px;
+}
+a {
   text-decoration: none;
 }
-
-li a:hover,
-.retry:hover {
-  background: #382944;
+ul {
+  padding: 16px 0 0;
+  margin: 0 0 20px;
+  border-top: 1px solid #ffffff19;
+  list-style: none;
 }
-.retry {
+li a,
+button,
+.schedule {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #25202f;
+  color: #e6dcfc;
+  border-radius: 10px;
+  padding: 8px 12px;
+  min-height: 38px;
+  border: 1px solid #483e59;
+  font: inherit;
+  font-size: 13px;
   cursor: pointer;
 }
+button {
+  min-height: 42px;
+  border-radius: 24px;
+  padding-inline: 18px;
+  font-size: 14px;
+}
+.schedule {
+  margin-top: auto;
+  gap: 12px;
+  min-height: 46px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.schedule span {
+  font-size: 20px;
+}
+li a:hover,
+button:hover {
+  border-color: #b39ae4;
+}
+button[aria-pressed='true'],
+.schedule {
+  color: #22162e;
+  background: #c4b5fd;
+  border-color: transparent;
+}
+.schedule:hover {
+  background: #d6cbff;
+}
+.cinema-card:focus-within,
+.cinema-card:hover {
+  border-color: #937cb4;
+}
 :is(a, button):focus-visible {
-  outline: 2px solid #c4b5fd;
-  outline-offset: 3px;
+  outline: 3px solid #e6d9ff;
+  outline-offset: 2px;
+}
+.cover-link:focus-visible {
+  outline-offset: -4px;
+}
+@media (max-width: 640px) {
+  main.directory {
+    padding: 18px 14px 40px;
+  }
+  button {
+    padding-inline: 13px;
+  }
+  li a {
+    min-height: 44px;
+  }
+  .cinema-card {
+    max-width: none;
+  }
 }
 </style>
