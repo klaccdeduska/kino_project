@@ -20,6 +20,19 @@ export function isUpcomingSession(date: string, time: string, now = new Date()) 
   return `${date}T${time.slice(0, 5)}` > cinemaClock.format(now).replace(' ', 'T')
 }
 
+export function cancellationDeadline(date: string, time: string) {
+  // Sessions are stored in Tallinn wall time. Subtract elapsed hours in UTC.
+  const wall = Date.parse(`${date}T${time.slice(0, 5)}:00Z`)
+  let start = wall
+  for (let i = 0; i < 2; i++) {
+    const local = cinemaClock.format(start).replace(' ', 'T')
+    start += wall - Date.parse(`${local}:00Z`)
+  }
+  const deadline = start - 3 * 3600000
+  const [day, clock] = cinemaClock.format(deadline).split(' ')
+  return { deadline, label: `${formatSessionDate(day!)} ${clock}` }
+}
+
 export function getCinemaDate() {
   return cinemaClock.format(new Date()).slice(0, 10)
 }

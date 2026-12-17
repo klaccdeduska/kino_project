@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CancellationNotice from '../components/CancellationNotice.vue'
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import CheckoutCountdown from '../components/CheckoutCountdown.vue'
@@ -225,6 +226,7 @@ async function pay() {
               <p>{{ t('ageRestriction.restricted') }}</p>
             </template>
           </div>
+          <CancellationNotice :date="draft.date" :time="draft.time" />
           <button class="pay-button" type="button" :disabled="submitting || draft.seats.length === 0 || !remainingSeconds
             " :aria-busy="submitting" @click="pay">
             {{ submitting ? 'Processing…' : 'Confirm demo payment' }}

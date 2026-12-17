@@ -305,7 +305,7 @@ function clearSelection() {
         {{
           checkingAvailability
             ? i18n.global.t('seatAvailability.checking')
-            : 'Continue to payment'
+            : i18n.global.t('cancel.next')
         }}
       </button>
     </div>

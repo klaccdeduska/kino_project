@@ -16,6 +16,8 @@ import {
   type Booking,
 } from '../booking/state'
 
+const upcomingRoute = { path: '/upcoming', name: 'upcoming', component: { template: '<main />' } }
+
 function occupiedSeats(sessionId: number) {
   return bookingState.value.orders
     .filter((order) => order.sessionId === sessionId && !order.cancelledAt)
@@ -66,6 +68,7 @@ describe('Localized site navigation', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
+        upcomingRoute,
         { path: '/', name: 'movies', component: page },
         { path: '/my-tickets', name: 'my-tickets', component: page },
         { path: '/cinemas', name: 'cinemas', component: page },
@@ -77,7 +80,7 @@ describe('Localized site navigation', () => {
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/cinemas')
 
-    await wrapper.get('.site-back a').trigger('click')
+    await wrapper.get('.site-back button').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/')
     expect(wrapper.find('.site-back').exists()).toBe(false)
@@ -91,7 +94,10 @@ describe('Localized site navigation', () => {
   ])('shows %s labels', (locale, navigation, movies, signIn, signUp) => {
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: '/', component: { template: '<p>Movies</p>' } }],
+      routes: [
+        upcomingRoute,
+        { path: '/', component: { template: '<p>Movies</p>' } },
+      ],
     })
     i18n.global.locale.value = locale as Locale
 
@@ -107,7 +113,10 @@ describe('Localized site navigation', () => {
   it('switches the header language and stores the selection', async () => {
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: '/', component: { template: '<p>Movies</p>' } }],
+      routes: [
+        upcomingRoute,
+        { path: '/', component: { template: '<p>Movies</p>' } },
+      ],
     })
     const wrapper = mount(SiteHeader, { global: { plugins: [router, i18n] } })
     await flushPromises()
@@ -169,13 +178,14 @@ describe('Demo booking', () => {
       sessionId: 10,
       hallId: 2,
       hallName: 'Hall 2',
-      date: '2026-10-21',
+      date: '2099-10-21',
       time: '18:00',
       seats: ['A-1', 'A-2'],
     })
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
+        upcomingRoute,
         { path: '/', component: { template: '<p>Movies</p>' } },
         { path: '/payment', component: PaymentView },
         {
@@ -189,7 +199,7 @@ describe('Demo booking', () => {
     await router.push('/payment')
     const wrapper = mount(App, { global: { plugins: [router, i18n] } })
     expect(wrapper.text()).toContain('16.00 €')
-    expect(wrapper.text()).toContain('21.10.2026 — 18:00 · Hall 2')
+    expect(wrapper.text()).toContain('21.10.2099 — 18:00 · Hall 2')
     await wrapper
       .get('[aria-label="Ticket category for seat A-1"]')
       .setValue('child')
@@ -211,7 +221,7 @@ describe('Demo booking', () => {
     expect(new Set(qrImages).size).toBe(2)
     for (const ticket of wrapper.findAll('article')) {
       expect(ticket.text()).toContain('Hall 2')
-      expect(ticket.text()).toContain('21.10.2026 — 18:00')
+      expect(ticket.text()).toContain('21.10.2099 — 18:00')
     }
     const confirmationPath = router.currentRoute.value.fullPath
     wrapper.unmount()
@@ -238,17 +248,18 @@ describe('Demo booking', () => {
       sessionId: 10,
       hallId: 2,
       hallName: 'Hall 2',
-      date: '2026-10-21',
+      date: '2099-10-21',
       time: '18:00',
       seats: ['A-1'],
     })
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({ ok: false, status: 404 }),
+      vi.fn().mockResolvedValue({ ok: false, status: 404, json: async () => ({}) }),
     )
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
+        upcomingRoute,
         { path: '/payment', component: PaymentView },
         {
           path: '/booking/:movieId',
@@ -258,7 +269,7 @@ describe('Demo booking', () => {
       ],
     })
     await router.push('/payment')
-    const wrapper = mount(PaymentView, { global: { plugins: [router] } })
+    const wrapper = mount(PaymentView, { global: { plugins: [router, i18n] } })
     await wrapper.get('button').trigger('click')
     await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toContain(
@@ -276,13 +287,14 @@ describe('Demo booking', () => {
       sessionId: 10,
       hallId: 2,
       hallName: 'Hall 2',
-      date: '2026-10-21',
+      date: '2099-10-21',
       time: '18:00',
       seats: ['A-1'],
     }
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
+        upcomingRoute,
         { path: '/payment', component: PaymentView },
         {
           path: '/booking/:movieId',
@@ -297,7 +309,7 @@ describe('Demo booking', () => {
     startTestCheckout(booking)
     vi.setSystemTime(start + 14 * 60_000)
     startCheckout({ ...booking, seats: ['A-2'] })
-    const wrapper = mount(PaymentView, { global: { plugins: [router] } })
+    const wrapper = mount(PaymentView, { global: { plugins: [router, i18n] } })
     try {
       expect(wrapper.get('[role="timer"]').text()).toContain('1:00')
       await vi.advanceTimersByTimeAsync(60_000)
@@ -354,6 +366,7 @@ describe('Demo booking', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
+        upcomingRoute,
         { path: '/', component: { template: '<p>Movies</p>' } },
         { path: '/booking/:movieId', name: 'booking', component: BookingView },
         { path: '/payment', name: 'payment', component: PaymentView },
@@ -375,7 +388,7 @@ describe('Demo booking', () => {
       await wrapper.get('[aria-label^="Row A, seat 1,"]').trigger('click')
       const checkout = wrapper
         .findAll('button')
-        .find((button) => button.text() === 'Continue to payment')!
+        .find((button) => button.text() === i18n.global.t('cancel.next'))!
       occupiedSeats = ['A-1', 'A-3']
       await checkout.trigger('click')
       await flushPromises()
@@ -412,7 +425,7 @@ describe('Demo booking', () => {
     expect(wrapper.get('h2').text()).toBe('Hall 2')
     const checkout = wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Continue to payment')!
+      .find((button) => button.text() === i18n.global.t('cancel.next'))!
     expect(checkout.attributes('disabled')).toBeDefined()
     await wrapper.get('[aria-label^="Row A, seat 1,"]').trigger('click')
     await checkout.trigger('click')
@@ -429,7 +442,7 @@ describe('Demo booking', () => {
       sessionId: 10,
       hallId: 2,
       hallName: 'Hall 2',
-      date: '2026-10-21',
+      date: '2099-10-21',
       time: '18:00',
       seats: ['A-1', 'A-2'],
     })
@@ -466,6 +479,7 @@ describe('Demo booking', () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       ok: false,
       status: 409,
+      json: async () => ({}),
     } as Response)
     await expect(purchase()).rejects.toThrow('already booked')
     expect(bookingState.value.orders).toHaveLength(1)
@@ -486,12 +500,13 @@ describe('Demo booking', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
+        upcomingRoute,
         { path: '/tickets/:orderId', name: 'tickets', component: TicketsView },
         { path: '/my-tickets', component: { template: '<p>My tickets</p>' } },
       ],
     })
     await router.push(`/tickets/${order.id}?sessionId=${order.sessionId}`)
-    const wrapper = mount(TicketsView, { global: { plugins: [router] } })
+    const wrapper = mount(TicketsView, { global: { plugins: [router, i18n] } })
     await flushPromises()
     const request = vi.mocked(fetch)
     request.mockRejectedValueOnce(new Error('Network error'))
@@ -521,7 +536,7 @@ describe('Demo booking', () => {
         credentials: 'include',
       }),
     )
-    expect(wrapper.get('[role="status"]').text()).toContain('Booking cancelled')
+    expect(wrapper.get('[role="status"]').text()).toContain(i18n.global.t('cancel.done'))
     expect(wrapper.find('.ticket-qr').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -540,6 +555,7 @@ describe('Demo booking', () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       ok: false,
       status: 410,
+      json: async () => ({}),
     } as Response)
     await expect(purchase()).rejects.toThrow('Checkout time expired')
     expect(bookingState.value.draft?.expiresAt).toBe(0)

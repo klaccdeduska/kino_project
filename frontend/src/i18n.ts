@@ -4,6 +4,17 @@ export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    cancel: {
+      next: 'Continue to booking',
+      until: 'Cancel by {time} (Tallinn time), 3 hours before showtime.',
+      closed: 'Cancellation is closed. Bookings must be cancelled at least 3 hours before showtime.',
+      title: 'Cancel booking',
+      warning: 'All tickets will be cancelled and seats released. This cannot be undone.',
+      keep: 'Keep tickets',
+      confirm: 'Confirm cancellation',
+      pending: 'Cancelling…',
+      done: 'Booking cancelled',
+    },
     favorites: {
       title: 'Favorites', add: 'Add {title} to favorites', remove: 'Remove {title} from favorites',
       loading: 'Loading favorites…', empty: 'Tap the heart on a movie to save it here.',
@@ -345,6 +356,17 @@ const messages = {
     },
   },
   et: {
+    cancel: {
+      next: 'Jätka broneerimist',
+      until: 'Broneeringu saab tühistada kuni {time} (Tallinna aja järgi), 3 tundi enne seanssi.',
+      closed: 'Tühistamise tähtaeg on möödas. Broneeringu saab tühistada vähemalt 3 tundi enne seanssi.',
+      title: 'Tühista broneering',
+      warning: 'Kõik piletid tühistatakse ja kohad vabastatakse. Seda ei saa tagasi võtta.',
+      keep: 'Jäta piletid alles',
+      confirm: 'Kinnita tühistamine',
+      pending: 'Tühistamine…',
+      done: 'Broneering tühistatud',
+    },
     favorites: {
       title: 'Lemmikud', add: 'Lisa {title} lemmikutesse', remove: 'Eemalda {title} lemmikutest',
       loading: 'Laadin lemmikuid…', empty: 'Filmi salvestamiseks vajuta südamele.',
@@ -688,6 +710,17 @@ const messages = {
     },
   },
   ru: {
+    cancel: {
+      next: 'Перейти к бронированию',
+      until: 'Отменить заказ можно до {time} по Таллину, за 3 часа до начала сеанса.',
+      closed: 'Отмена недоступна. Отменить заказ можно не позднее чем за 3 часа до сеанса.',
+      title: 'Отменить бронирование',
+      warning: 'Все билеты в заказе будут отменены, а места освободятся. Вернуть билеты после отмены нельзя.',
+      keep: 'Оставить билеты',
+      confirm: 'Подтвердить отмену',
+      pending: 'Отменяем…',
+      done: 'Бронирование отменено',
+    },
     favorites: {
       title: 'Избранное', add: 'Добавить «{title}» в избранное', remove: 'Убрать «{title}» из избранного',
       loading: 'Загружаем избранное…', empty: 'Нажмите на сердечко у фильма, чтобы сохранить его здесь.',

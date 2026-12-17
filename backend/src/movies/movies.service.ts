@@ -693,12 +693,12 @@ o.total_cents AS totalCents,
       }
       if (order.cancelledAt) return;
 
-      const [[upcoming]] = await connection.execute<RowDataPacket[]>(
-        'SELECT id FROM sessions WHERE id = ? AND starts_at > NOW()',
+      const [[cancellable]] = await connection.execute<RowDataPacket[]>(
+        'SELECT id FROM sessions WHERE id = ? AND UNIX_TIMESTAMP(starts_at) >= UNIX_TIMESTAMP(NOW(6)) + 10800',
         [sessionId],
       );
-      if (!upcoming)
-        throw new ConflictException('This session has already started');
+      if (!cancellable)
+        throw new ConflictException('Cancellation closes 3 hours before showtime');
 
       const [[usedTicket]] = await connection.execute<RowDataPacket[]>(
         'SELECT seat FROM booked_seats WHERE session_id = ? AND order_id = ? AND admitted_at IS NOT NULL LIMIT 1',

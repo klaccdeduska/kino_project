@@ -4,7 +4,11 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ApiError, cancelMyTicketOrder } from '../api'
 import { useTicketOrder } from '../composables/useTicketOrder'
-import { formatSessionDate, isUpcomingSession } from '../utils/session'
+import { formatSessionDate, cancellationDeadline } from '../utils/session'
+import CancellationNotice from '../components/CancellationNotice.vue'
+import { i18n } from '../i18n'
+
+const t = i18n.global.t
 import { formatPrice, ticketCategories } from '../booking/state'
 
 const { order, loading, error, needsLogin, reload } = useTicketOrder()
@@ -12,15 +16,6 @@ const { order, loading, error, needsLogin, reload } = useTicketOrder()
 const confirmingCancellation = ref(false)
 const cancelling = ref(false)
 const cancellationError = ref('')
-
-const canCancel = computed(() => {
-  const current = order.value
-  return Boolean(
-    current &&
-    !current.cancelledAt &&
-    isUpcomingSession(current.date, current.time),
-  )
-})
 
 function dismissCancellation() {
   confirmingCancellation.value = false
@@ -31,7 +26,11 @@ watch(order, dismissCancellation)
 
 async function confirmCancellation() {
   const current = order.value
-  if (!current || cancelling.value || !canCancel.value) return
+  if (!current || cancelling.value || current.cancelledAt) return
+  if (Date.now() > cancellationDeadline(current.date, current.time).deadline) {
+    cancellationError.value = t('cancel.closed')
+    return
+  }
 
   cancelling.value = true
   cancellationError.value = ''
@@ -54,7 +53,7 @@ async function confirmCancellation() {
           cancellationError.value = 'Booking not found.'
           break
         case 409:
-          cancellationError.value = 'This session has already started.'
+          cancellationError.value = t('cancel.closed')
           break
         case 422:
           cancellationError.value = 'A ticket has already been used.'
@@ -133,7 +132,7 @@ function printTickets() {
 
       <section v-else-if="order?.cancelledAt" class="save-panel" role="status">
         <div>
-          <h1>Booking cancelled</h1>
+          <h1>{{ t('cancel.done') }}</h1>
           <p>
             {{ order.movieTitle }} · {{ formatSessionDate(order.date) }} ·
             {{ order.time }}
@@ -174,26 +173,30 @@ function printTickets() {
             <p class="order-total">{{ formatPrice(order.totalCents) }}</p>
           </div>
         </section>
-        <section v-if="canCancel" class="save-panel print-action" aria-labelledby="cancel-title">
-          <div>
-            <h2 id="cancel-title">Cancel booking</h2>
-            <p v-if="confirmingCancellation">
-              This will cancel all tickets in this order and release the seats.
-            </p>
-            <p v-if="cancellationError" role="alert">{{ cancellationError }}</p>
-          </div>
-          <div v-if="confirmingCancellation" class="cancellation-actions">
-            <button type="button" class="secondary-button" :disabled="cancelling" @click="dismissCancellation">
-              Keep tickets
-            </button>
-            <button type="button" class="secondary-button" :disabled="cancelling" @click="confirmCancellation">
-              {{ cancelling ? 'Cancelling…' : 'Confirm cancellation' }}
-            </button>
-          </div>
-          <button v-else type="button" class="secondary-button" @click="confirmingCancellation = true">
-            Cancel booking
-          </button>
-        </section>
+        <div class="print-action">
+          <p v-if="cancellationError" role="alert">{{ cancellationError }}</p>
+          <CancellationNotice :date="order.date" :time="order.time">
+            <section class="save-panel" aria-labelledby="cancel-title">
+              <div>
+                <h2 id="cancel-title">{{ t('cancel.title') }}</h2>
+                <p v-if="confirmingCancellation">
+                  {{ t('cancel.warning') }}
+                </p>
+              </div>
+              <div v-if="confirmingCancellation" class="cancellation-actions">
+                <button type="button" class="secondary-button" :disabled="cancelling" @click="dismissCancellation">
+                  {{ t('cancel.keep') }}
+                </button>
+                <button type="button" class="secondary-button" :disabled="cancelling" @click="confirmCancellation">
+                  {{ cancelling ? t('cancel.pending') : t('cancel.confirm') }}
+                </button>
+              </div>
+              <button v-else type="button" class="secondary-button" @click="confirmingCancellation = true">
+                {{ t('cancel.title') }}
+              </button>
+            </section>
+          </CancellationNotice>
+        </div>
 
         <div class="section-heading print-action">
           <h2>Your tickets</h2>

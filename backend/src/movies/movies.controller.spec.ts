@@ -2,11 +2,15 @@ import { NotFoundException } from '@nestjs/common';
 import { MoviesController } from './movies.controller';
 import type { DatabaseService } from '../database/database.service';
 import { MoviesService } from './movies.service';
+import type { AuthService } from '../auth/auth.service';
+
+jest.mock('../auth/auth.service', () => ({ AuthService: class {} }));
 
 describe('Upcoming sessions', () => {
   const query = jest.fn();
   const database = { pool: { query } } as unknown as DatabaseService;
-  const controller = new MoviesController(new MoviesService(database));
+  const auth = { me: jest.fn() } as unknown as AuthService;
+  const controller = new MoviesController(new MoviesService(database), auth);
   beforeEach(() => jest.resetAllMocks());
 
   it('returns upcoming-session availability as booleans in one catalog query', async () => {
