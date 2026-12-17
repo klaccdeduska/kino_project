@@ -525,6 +525,9 @@ describe('Demo booking', () => {
     const request = vi.mocked(fetch)
     request.mockRejectedValueOnce(new Error('Network error'))
 
+    expect(wrapper.get('[aria-labelledby="cancel-title"]').text()).toContain(
+      i18n.global.t('cancel.until', { time: '01.12.2099 15:00' }),
+    )
     await wrapper.get('button.secondary-button').trigger('click')
     const confirmButton = () =>
       wrapper.findAll('.cancellation-actions button')[1]!

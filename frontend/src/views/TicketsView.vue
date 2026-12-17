@@ -175,10 +175,11 @@ function printTickets() {
         </section>
         <div class="print-action">
           <p v-if="cancellationError" role="alert">{{ cancellationError }}</p>
-          <CancellationNotice :date="order.date" :time="order.time">
+          <CancellationNotice v-slot="{ deadline }" :date="order.date" :time="order.time">
             <section class="save-panel" aria-labelledby="cancel-title">
               <div>
                 <h2 id="cancel-title">{{ t('cancel.title') }}</h2>
+                <p>{{ t('cancel.until', { time: deadline }) }}</p>
                 <p v-if="confirmingCancellation">
                   {{ t('cancel.warning') }}
                 </p>

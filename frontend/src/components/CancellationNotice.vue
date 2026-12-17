@@ -21,7 +21,7 @@ onUnmounted(() => window.clearTimeout(timer))
   <div v-if="showNotice" class="deadline" :class="{ closed: !open }" role="status">
     {{ i18n.global.t(open ? 'cancel.until' : 'cancel.closed', { time: limit.label }) }}
   </div>
-  <slot v-if="open" />
+  <slot v-if="open" :deadline="limit.label" />
 </template>
 
 <style scoped>
