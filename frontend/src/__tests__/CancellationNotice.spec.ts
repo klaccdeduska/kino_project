@@ -8,13 +8,17 @@ it('allows exactly three hours and closes without reloading', async () => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-12-17T13:00:00Z'))
   const wrapper = mount(CancellationNotice, {
-    props: { date: '2026-12-17', time: '18:00' },
+    props: { date: '2026-12-17', time: '18:00', showNotice: true },
     slots: { default: '<button>Cancel</button>' },
   })
   try {
     expect(wrapper.text()).toContain('17.12.2026 15:00')
+    await wrapper.setProps({ showNotice: false })
+    expect(wrapper.find('.deadline').exists()).toBe(false)
     expect(wrapper.find('button').exists()).toBe(true)
     await vi.advanceTimersByTimeAsync(1)
+    expect(wrapper.find('.deadline').exists()).toBe(false)
+    await wrapper.setProps({ showNotice: true })
     expect(wrapper.text()).toContain(i18n.global.t('cancel.closed'))
     expect(wrapper.find('button').exists()).toBe(false)
   } finally {

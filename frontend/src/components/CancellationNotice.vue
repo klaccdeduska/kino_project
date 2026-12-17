@@ -3,7 +3,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { cancellationDeadline } from '../utils/session'
 import { i18n } from '../i18n'
 
-const props = defineProps<{ date: string; time: string }>()
+const props = defineProps<{ date: string; time: string; showNotice?: boolean }>()
 const limit = computed(() => cancellationDeadline(props.date, props.time))
 const open = ref(false)
 let timer: number | undefined
@@ -18,7 +18,7 @@ onUnmounted(() => window.clearTimeout(timer))
 </script>
 
 <template>
-  <div class="deadline" :class="{ closed: !open }" role="status">
+  <div v-if="showNotice" class="deadline" :class="{ closed: !open }" role="status">
     {{ i18n.global.t(open ? 'cancel.until' : 'cancel.closed', { time: limit.label }) }}
   </div>
   <slot v-if="open" />

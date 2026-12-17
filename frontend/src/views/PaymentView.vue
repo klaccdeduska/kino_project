@@ -226,7 +226,7 @@ async function pay() {
               <p>{{ t('ageRestriction.restricted') }}</p>
             </template>
           </div>
-          <CancellationNotice :date="draft.date" :time="draft.time" />
+          <CancellationNotice show-notice :date="draft.date" :time="draft.time" />
           <button class="pay-button" type="button" :disabled="submitting || draft.seats.length === 0 || !remainingSeconds
             " :aria-busy="submitting" @click="pay">
             {{ submitting ? 'Processing…' : 'Confirm demo payment' }}

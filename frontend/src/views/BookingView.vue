@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import CancellationNotice from '../components/CancellationNotice.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
@@ -284,7 +283,6 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
           {{ checkoutError }}
         </p>
         <template v-if="remainingSeconds">
-          <CancellationNotice :date="session.date" :time="session.time" />
           <SeatPicker :key="`${session.movieId}-${session.id}`" :rows="session.seatLayout" :pricing="draft?.pricing"
             :occupied-seats="session.occupiedSeats" :checking-availability="checkingAvailability" :hall-name="session.cinemaName
               ? formatCinemaHall(session.hallName)
