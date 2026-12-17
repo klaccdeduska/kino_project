@@ -112,6 +112,9 @@ interface StoredTicket {
 }
 
 interface UserTicketRow extends RowDataPacket {
+  poster: string | null;
+  cinemaName: string | null;
+  cinemaCity: string | null;
   orderId: string;
   sessionId: number;
   movieId: number;
@@ -268,8 +271,11 @@ export class MoviesService {
         o.session_id AS sessionId,
         s.movie_id AS movieId,
         m.title AS movieTitle,
+        m.poster_url AS poster,
+        c.name AS cinemaName,
+        c.city AS cinemaCity,
         s.hall_id AS hallId,
-        h.name AS hallName,
+        COALESCE(h.display_name, h.name) AS hallName,
         DATE_FORMAT(s.starts_at, '%Y-%m-%d') AS date,
         DATE_FORMAT(s.starts_at, '%H:%i') AS time,
         o.created_at AS purchasedAt,
@@ -282,6 +288,7 @@ o.total_cents AS totalCents,
       JOIN sessions AS s ON s.id = o.session_id
       JOIN movies AS m ON m.id = s.movie_id
       JOIN halls AS h ON h.id = s.hall_id
+      LEFT JOIN cinemas AS c ON c.id = h.cinema_id
       LEFT JOIN booked_seats AS b
         ON b.session_id = o.session_id
         AND b.order_id = o.order_id
@@ -298,6 +305,9 @@ o.total_cents AS totalCents,
         sessionId: number;
         movieId: number;
         movieTitle: string;
+        poster: string | null;
+        cinemaName: string | null;
+        cinemaCity: string | null;
         hallId: number;
         hallName: string;
         date: string;
@@ -333,6 +343,9 @@ o.total_cents AS totalCents,
           sessionId: row.sessionId,
           movieId: row.movieId,
           movieTitle: row.movieTitle,
+          poster: row.poster,
+          cinemaName: row.cinemaName,
+          cinemaCity: row.cinemaCity,
           hallId: row.hallId,
           hallName: row.hallName,
           date: row.date,

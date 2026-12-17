@@ -16,18 +16,14 @@ defineProps<{
 
 <style scoped>
 .countdown {
-  position: fixed;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
-  z-index: 5;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 6px 10px;
-  border: 1px solid #c4b5fd;
+  border: 1px solid #514668;
   border-radius: 8px;
-  background: #c4b5fd;
-  color: #20152f;
+  background: #201b2b;
+  color: #d7cbff;
   font-size: 12px;
   font-weight: 700;
   box-shadow: 0 4px 16px #0006;
@@ -44,16 +40,16 @@ defineProps<{
 }
 
 .countdown.urgent strong {
-  color: #7f1d1d;
+  color: #ffa6a6;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 650px) {
   .countdown {
     position: static;
     justify-content: space-between;
     width: 100%;
     min-height: 48px;
-    margin-bottom: 16px;
+
     padding: 12px 14px;
     font-size: 14px;
     box-shadow: none;

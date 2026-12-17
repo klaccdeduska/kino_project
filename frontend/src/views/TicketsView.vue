@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import BookingSteps from '../components/BookingSteps.vue'
 import qrcode from 'qrcode-generator'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ApiError, cancelMyTicketOrder } from '../api'
 import { useTicketOrder } from '../composables/useTicketOrder'
-import { formatSessionDate, formatCinemaHall, cancellationDeadline } from '../utils/session'
+import { formatSessionDate, formatCinemaLocation, formatCinemaHall, cancellationDeadline } from '../utils/session'
 import CancellationNotice from '../components/CancellationNotice.vue'
 import { i18n } from '../i18n'
 
@@ -101,6 +102,20 @@ const tickets = computed(() => {
   })
 })
 
+const qrDialog = ref<HTMLDialogElement>()
+const enlarged = ref<{ image: string; seat: string }>()
+const posterFailed = ref(false)
+
+function showCode(image: string, seat: string) {
+  enlarged.value = { image, seat }
+  qrDialog.value?.showModal()
+}
+watch(order, () => {
+  if (qrDialog.value?.open) qrDialog.value.close()
+  enlarged.value = undefined
+  posterFailed.value = false
+})
+
 function printTickets() {
   window.print()
 }
@@ -144,16 +159,11 @@ function printTickets() {
         <RouterLink class="primary-button print-action" to="/my-tickets">{{ t('checkout.my') }}</RouterLink>
       </section>
       <template v-else-if="order">
-        <nav class="steps print-action" :aria-label="t('checkout.progress')">
-          <span class="step complete"><b>✓</b> {{ t('checkout.choose') }}</span>
-          <span class="step complete"><b>✓</b> {{ t('checkout.payment') }}</span>
-          <span class="step active" aria-current="step"><b>03</b> {{ t('checkout.tickets') }}</span>
-        </nav>
+        <BookingSteps :step="3" />
 
         <section class="success-heading" aria-labelledby="confirmation-title">
           <span class="success-icon" aria-hidden="true">✓</span>
           <div>
-            <p class="eyebrow">{{ t('checkout.success') }}</p>
             <h1 id="confirmation-title">{{ t('checkout.bought') }}</h1>
             <p>{{ t('checkout.paid') }}</p>
           </div>
@@ -173,12 +183,71 @@ function printTickets() {
             <p class="order-total">{{ formatPrice(order.totalCents) }}</p>
           </div>
         </section>
+
+        <div class="section-heading print-action">
+          <h2>{{ t('checkout.tickets') }}</h2>
+          <span>{{ t('checkout.perSeat') }}</span>
+        </div>
+        <div class="ticket-list">
+          <article v-for="(
+{ seat, reference, qrImage, legacy, category, seatType, priceCents },
+    index
+) in tickets" :key="reference" class="ticket"
+            :aria-label="`${t('checkout.ticket')} ${index + 1}, ${t('checkout.row')} ${seat.split('-')[0]}, ${t('checkout.single')} ${seat.split('-')[1]}`">
+            <div class="ticket-main">
+              <div class="ticket-heading">
+                <span class="eyebrow">BUBLIKI CINEMA</span>
+                <span v-if="seatType" class="category-badge">
+                  {{ seatType }}
+                </span>
+              </div>
+              <div class="film">
+                <img v-if="order.poster && !posterFailed" class="poster" :src="order.poster" alt="" width="78" height="114" @error="posterFailed = true" />
+                <div>
+                  <h2>{{ order.movieTitle }}</h2>
+                  <p class="session-line">{{ formatSessionDate(order.date) }} — {{ order.time }}</p>
+                  <p class="seat-line">{{ formatCinemaLocation(order) }}</p>
+                </div>
+              </div>
+              <div class="ticket-details">
+                <div><small>{{ t('checkout.row') }}</small><b>{{ seat.split('-')[0] }}</b></div>
+                <div><small>{{ t('checkout.seat') }}</small><b>{{ seat.split('-')[1] }}</b></div>
+                <strong v-if="priceCents !== null" class="ticket-price">
+                  <span v-if="category">{{ category }} · </span>
+                  {{ formatPrice(priceCents) }}
+                </strong>
+              </div>
+              <p class="ticket-reference">{{ t('checkout.ticket') }}: {{ reference }}</p>
+              <small v-if="legacy">{{ t('checkout.legacy') }}</small>
+            </div>
+            <div class="ticket-stub">
+              <button v-if="qrImage" type="button" class="qr-open" :aria-label="t('checkout.enlarge') + ' · ' + seat"
+                @click="showCode(qrImage, seat)">
+                <img class="ticket-qr" :src="qrImage" :alt="t('checkout.qr', { number: index + 1 })" width="148" height="148" />
+                <span class="print-action">{{ t('checkout.enlarge') }}</span>
+              </button>
+              <strong class="seat-number">{{ seat.replace('-', '') }}</strong>
+              <span class="ticket-count">{{ String(index + 1).padStart(2, '0') }} /
+                {{ String(order.seats.length).padStart(2, '0') }}</span>
+            </div>
+          </article>
+        </div>
+
+        <section class="save-panel print-action" aria-labelledby="save-title">
+          <div>
+            <h2 id="save-title">{{ t('checkout.save') }}</h2>
+            <p>{{ t('checkout.saveHint') }}</p>
+          </div>
+          <button type="button" class="primary-button" @click="printTickets">
+            {{ t('checkout.print') }}
+          </button>
+        </section>
         <div class="print-action">
           <p v-if="cancellationError" role="alert">{{ cancellationError }}</p>
           <CancellationNotice v-slot="{ deadline }" :date="order.date" :time="order.time">
-            <section class="save-panel" aria-labelledby="cancel-title">
+            <section class="save-panel manage" aria-labelledby="cancel-title">
               <div>
-                <h2 id="cancel-title">{{ t('cancel.title') }}</h2>
+                <h2 id="cancel-title">{{ t('checkout.manage') }}</h2>
                 <p>{{ t('cancel.until', { time: deadline }) }}</p>
                 <p v-if="confirmingCancellation">
                   {{ t('cancel.warning') }}
@@ -199,63 +268,16 @@ function printTickets() {
           </CancellationNotice>
         </div>
 
-        <div class="section-heading print-action">
-          <h2>{{ t('checkout.tickets') }}</h2>
-          <span>{{ t('checkout.perSeat') }}</span>
-        </div>
-        <div class="ticket-list">
-          <article v-for="(
-{ seat, reference, qrImage, legacy, category, seatType, priceCents },
-    index
-) in tickets" :key="reference" class="ticket"
-            :aria-label="`${t('checkout.ticket')} ${index + 1}, ${t('checkout.row')} ${seat.split('-')[0]}, ${t('checkout.single')} ${seat.split('-')[1]}`">
-            <div class="ticket-main">
-              <div class="ticket-heading">
-                <span class="eyebrow">BUBLIKI CINEMA</span>
-                <span v-if="seatType" class="category-badge">
-                  {{ seatType }}
-                </span>
-              </div>
-              <h2>{{ order.movieTitle }}</h2>
-              <p class="session-line">
-                {{ formatSessionDate(order.date) }} — {{ order.time }}
-              </p>
-              <p class="seat-line">
-                {{ formatCinemaHall(order.hallName) }} · {{ t('checkout.row') }} {{ seat.split('-')[0] }} · {{ t('checkout.seat') }}
-                {{ seat.split('-')[1] }}
-              </p>
-              <p class="ticket-reference">{{ t('checkout.ticket') }}: {{ reference }}</p>
-              <small v-if="legacy">{{ t('checkout.legacy') }}</small>
-            </div>
-            <div class="ticket-stub">
-              <span class="stub-label">{{ t('checkout.yourSeat') }}</span>
-              <strong class="seat-number">{{ seat.split('-')[0]
-              }}<span>{{ seat.split('-')[1] }}</span></strong>
-              <span class="stub-hall">{{ formatCinemaHall(order.hallName) }}</span>
-              <strong v-if="priceCents !== null" class="ticket-price">
-                <span v-if="category">{{ category }} · </span>
-                {{ formatPrice(priceCents) }}
-              </strong>
-              <img v-if="qrImage" class="ticket-qr" :src="qrImage" :alt="t('checkout.qr', { number: index + 1 })" width="120"
-                height="120" />
-              <span class="ticket-count">{{ String(index + 1).padStart(2, '0') }} /
-                {{ String(order.seats.length).padStart(2, '0') }}</span>
-            </div>
-          </article>
-        </div>
 
-        <section class="save-panel print-action" aria-labelledby="save-title">
-          <div>
-            <h2 id="save-title">{{ t('checkout.save') }}</h2>
-            <p>{{ t('checkout.saveHint') }}</p>
+        <dialog ref="qrDialog" class="print-action" aria-labelledby="qr-title" @close="enlarged = undefined"
+          @click.self="qrDialog?.close()">
+          <div v-if="enlarged">
+            <h2 id="qr-title">{{ order.movieTitle }} · {{ enlarged.seat }}</h2>
+            <img :src="enlarged.image" :alt="t('checkout.ticket') + ' ' + enlarged.seat" />
+            <p>{{ t('checkout.present') }}</p>
+            <button type="button" class="primary-button" @click="qrDialog?.close()">{{ t('checkout.close') }}</button>
           </div>
-          <button type="button" class="primary-button" @click="printTickets">
-            {{ t('checkout.print') }}
-          </button>
-        </section>
-        <p class="browser-note print-action">
-          {{ t('checkout.account') }}
-        </p>
+        </dialog>
       </template>
 
       <section v-else class="empty-state">
@@ -275,7 +297,7 @@ function printTickets() {
 <style scoped>
 .tickets-page {
   min-height: 100vh;
-  padding: 28px 24px 40px;
+  padding: 0 24px 40px;
   background:
     radial-gradient(ellipse at 80% 0%, #39275540, transparent 55%), #0d0d0f;
   color: #f2f2f3;
@@ -304,56 +326,11 @@ function printTickets() {
   border-color: #b6a0ff;
 }
 
-.steps {
-  display: flex;
-  justify-content: center;
-  gap: 44px;
-  padding: 30px 0;
-}
-
-.step {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #93909f;
-  font-size: 12px;
-}
-
-.step b {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid #383440;
-  border-radius: 50%;
-  font-size: 10px;
-}
-
-.step.active {
-  color: #e5dcff;
-}
-
-.step.active b {
-  color: #171320;
-  background: #c4b5fd;
-  border-color: #c4b5fd;
-  box-shadow: 0 0 20px #b6a0ff25;
-}
-
-.step.complete {
-  color: #c4b5fd;
-}
-
-.step.complete b {
-  border-color: #786393;
-  background: #b6a0ff12;
-}
-
 .success-heading {
   display: flex;
   align-items: center;
   gap: 24px;
-  margin: 20px 0 32px;
+  margin: 0 0 18px;
 }
 
 .success-icon {
@@ -379,13 +356,13 @@ function printTickets() {
 
 h1 {
   margin: 0;
-  font-size: clamp(30px, 5vw, 46px);
+  font-size: clamp(26px, 3vw, 34px);
   line-height: 1.15;
   letter-spacing: -1.5px;
 }
 
 .success-heading div>p:last-child {
-  margin: 14px 0 0;
+  margin: 6px 0 0;
   color: #aaa6b4;
   font-size: 14px;
   line-height: 1.7;
@@ -395,7 +372,7 @@ h1 {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(70px, 0.6fr) minmax(130px, 1fr);
   gap: 24px;
-  padding: 24px 28px;
+  padding: 14px 22px;
   background: #19161f;
   border: 1px solid #3a3348;
   border-radius: 16px;
@@ -428,7 +405,7 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin: 34px 0 18px;
+  margin: 24px 0 14px;
 }
 
 .section-heading h2 {
@@ -448,7 +425,7 @@ h1 {
 
 .ticket {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 200px;
+  grid-template-columns: minmax(0, 1fr) 220px;
   overflow: hidden;
   border: 1px solid #4b3b62;
   border-radius: 20px;
@@ -481,7 +458,7 @@ h1 {
 }
 
 .ticket h2 {
-  margin: 22px 0 14px;
+  margin: 0 0 10px;
   font-size: clamp(22px, 3vw, 29px);
   overflow-wrap: anywhere;
 }
@@ -493,13 +470,14 @@ h1 {
 }
 
 .seat-line {
+  margin: 0;
   color: #c1b5ce;
   font-size: 14px;
   line-height: 1.7;
 }
 
 .ticket-reference {
-  margin: 24px 0 10px;
+  margin: 14px 0 0;
   color: #a99db8;
   font: 11px/1.7 monospace;
   overflow-wrap: anywhere;
@@ -522,39 +500,21 @@ h1 {
   background: #b6a0ff08;
 }
 
-.stub-label {
-  color: #b6a0ff;
-  font-size: 9px;
-  letter-spacing: 3px;
-}
-
-.seat-number {
-  color: #d7c6ff;
-  font-size: 48px;
-  line-height: 1;
-  letter-spacing: -3px;
-}
-
-.seat-number span {
-  margin-left: 7px;
-  color: #f3edf9;
-}
-
-.stub-hall {
-  color: #c0b2d1;
-  font-size: 12px;
-}
-
-.ticket-price {
-  font-size: 13px;
-}
-
-.ticket-qr {
-  display: block;
-  justify-self: center;
-  image-rendering: pixelated;
-}
-
+.film { display: flex; gap: 18px; align-items: center; margin: 18px 0; overflow-wrap: anywhere; }
+.poster { object-fit: cover; border-radius: 10px; flex: none; }
+.ticket-details { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid #ffffff20; }
+.ticket-details small { display: block; font-size: 13px; color: #c5bbd6; }
+.ticket-details b { font-size: 24px; }
+.ticket-price { margin-left: auto; font-size: 15px; }
+.ticket-price span { color: #d7c6ff; font-weight: 400; }
+.seat-number { font-size: 24px; color: #dccaff; }
+.qr-open { display: grid; gap: 10px; background: none; border: 0; color: #dbcaff; font: inherit; font-size: 13px; cursor: zoom-in; }
+.ticket-qr, dialog img { display: block; image-rendering: pixelated; border-radius: 8px; }
+dialog { width: min(94vw, 470px); border: none; border-radius: 18px; padding: 0; background: #1c1824; color: white; text-align: center; }
+dialog::backdrop { background: #07050de6; }
+dialog div { padding: 18px; }
+dialog h2 { font-size: 20px; overflow-wrap: anywhere; margin: 0 0 16px; }
+dialog img { width: min(100%, 55dvh); margin: auto; }
 .ticket-count {
   color: #a99db8;
   font: 11px monospace;
@@ -566,13 +526,15 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  margin-top: 28px;
+  margin-top: 18px;
   padding: 26px 28px;
   border: 1px solid #39323f;
   border-radius: 16px;
   background: #17151c;
 }
 
+.manage { background: transparent; }
+.manage > .secondary-button, .cancellation-actions button:last-child { color: #ffb4c0; border-color: #864757; }
 .save-panel h2 {
   margin: 0 0 10px;
   font-size: 18px;
@@ -634,16 +596,11 @@ button:focus-visible {
   outline-offset: 4px;
 }
 
-.browser-note,
 footer {
   color: #9990a6;
   font-size: 12px;
   text-align: center;
   line-height: 1.8;
-}
-
-.browser-note {
-  margin: 20px 0 0;
 }
 
 footer {
@@ -677,20 +634,6 @@ footer {
     padding: 18px 14px 30px;
   }
 
-  .steps {
-    gap: 16px;
-  }
-
-  .step {
-    gap: 6px;
-    font-size: 10px;
-  }
-
-  .step b {
-    width: 24px;
-    height: 24px;
-  }
-
   .back-button {
     padding: 10px 12px;
     font-size: 12px;
@@ -712,11 +655,6 @@ footer {
     font-size: 29px;
   }
 
-  .success-heading .eyebrow {
-    font-size: 8px;
-    letter-spacing: 1.5px;
-  }
-
   .order-summary {
     grid-template-columns: 1fr 1fr;
     gap: 20px;
@@ -727,8 +665,10 @@ footer {
     grid-column: 1 / -1;
   }
 
-  .section-heading span {
-    font-size: 10px;
+  .section-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
 
   .ticket {
@@ -739,36 +679,12 @@ footer {
     padding: 22px;
   }
 
-  .ticket-stub {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    padding: 20px 22px;
-    border-left: 0;
-    border-top: 2px dashed #5b486e;
-  }
-
-  .seat-number {
-    grid-column: 1;
-    grid-row: 2 / 4;
-    font-size: 38px;
-  }
-
-  .stub-hall,
-  .ticket-price,
-  .ticket-count {
-    grid-column: 2;
-    text-align: right;
-  }
-
-  .stub-hall {
-    grid-row: 1;
-  }
-
-  .ticket-qr {
-    grid-column: 1 / -1;
-  }
-
+  .film { gap: 12px; }
+  .poster { width: 58px; height: 86px; }
+  .ticket-details { gap: 12px; }
+  .ticket-price { font-size: 13px; }
+  .ticket-stub { padding: 18px; border-left: none; border-top: 2px dashed #5b486e; }
+  .ticket-qr { width: 176px; height: 176px; }
   .save-panel {
     flex-direction: column;
     align-items: stretch;
@@ -789,7 +705,7 @@ footer {
 }
 
 @media print {
-  .print-action {
+  .poster, .print-action {
     display: none !important;
   }
 
@@ -830,10 +746,12 @@ footer {
   }
 
   .ticket {
-    grid-template-columns: minmax(0, 1fr) 150px;
+    grid-template-columns: minmax(0, 1fr) 170px;
     border-radius: 8px;
   }
 
+  .ticket-qr { width: 136px; height: 136px; }
+  .qr-open { padding: 0; }
   .ticket-main {
     padding: 20px;
   }

@@ -10,6 +10,7 @@ import {
 } from '../api'
 
 export interface Booking {
+  poster?: string | null
   movieId: number
   movieTitle: string
   sessionId: number

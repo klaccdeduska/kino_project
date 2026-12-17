@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BookingSteps from '../components/BookingSteps.vue'
 import CancellationNotice from '../components/CancellationNotice.vue'
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -38,6 +39,13 @@ const totalCents = computed(() =>
   ),
 )
 
+const fullPrice = computed(() => {
+  const selection = draft.value
+  return selection
+    ? calculateTotalCents(selection.seats, undefined, selection.seatLayout, selection.pricing)
+    : 0
+})
+const posterFailed = ref(false)
 const submitting = ref(false)
 const error = ref('')
 const signInRequired = ref(false)
@@ -98,26 +106,17 @@ async function pay() {
 <template>
   <main class="payment-page">
     <div class="payment-shell">
-      <nav v-if="draft" class="topbar" :aria-label="t('checkout.navigation')">
-        <RouterLink class="back-button" :to="{
+      <BookingSteps :step="2">
+        <CheckoutCountdown v-if="draft && remainingSeconds" :time="remainingTime" :urgent="remainingSeconds <= 60" />
+      </BookingSteps>
+
+      <div class="page-heading">
+        <h1>{{ t('checkout.title') }}</h1>
+        <RouterLink v-if="draft" class="back-button" :to="{
           name: 'booking',
           params: { movieId: draft.movieId },
           query: { sessionId: draft.sessionId },
         }">← {{ t('checkout.back') }}</RouterLink>
-      </nav>
-
-      <CheckoutCountdown v-if="draft && remainingSeconds" :time="remainingTime" :urgent="remainingSeconds <= 60" />
-
-      <nav class="steps" :aria-label="t('checkout.progress')">
-        <span class="step complete"><b>✓</b> {{ t('checkout.choose') }}</span>
-        <span class="step active" aria-current="step"><b>02</b> {{ t('checkout.payment') }}</span>
-        <span class="step"><b>03</b> {{ t('checkout.tickets') }}</span>
-      </nav>
-
-      <div class="page-heading">
-        <p class="eyebrow">{{ t('checkout.intro') }}</p>
-        <h1>{{ t('checkout.title') }}</h1>
-        <p>{{ t('checkout.review') }}</p>
       </div>
 
       <p v-if="error" class="error-message" role="alert">{{ error }}</p>
@@ -129,23 +128,19 @@ async function pay() {
       <div v-if="draft" class="payment-layout">
         <section class="booking-card" aria-labelledby="booking-title">
           <div class="card-heading">
-            <span class="eyebrow">{{ t('checkout.booking') }}</span><span class="badge">{{ formatCinemaLocation(draft) }}</span>
+            <img v-if="draft.poster && !posterFailed" :src="draft.poster" alt="" width="76" height="110" @error="posterFailed = true" />
+            <div>
+              <h2 id="booking-title">{{ draft.movieTitle }}</h2>
+              <p class="session-line">{{ formatSessionDate(draft.date) }} — {{ draft.time }} · {{ formatCinemaLocation(draft) }}</p>
+            </div>
           </div>
-          <h2 id="booking-title">{{ draft.movieTitle }}</h2>
-          <p class="session-line">
-            {{ formatSessionDate(draft.date) }} — {{ draft.time }} ·
-            {{ formatCinemaLocation(draft) }}
-          </p>
-
           <div class="seats-heading">
             <h3>{{ t('checkout.seats') }}</h3>
             <span>{{ t('checkout.quantity') }}: {{ draft.seats.length }}</span>
           </div>
           <ul class="seat-list">
             <li v-for="seat in draft.seats" :key="seat">
-              <span class="seat-marker" aria-hidden="true">{{
-                seat.split('-')[0]
-                }}</span>
+              <span class="seat-marker" aria-hidden="true">{{ seat.replace('-', '') }}</span>
               <div class="seat-info">
                 <strong>{{ t('checkout.row') }} {{ seat.split('-')[0] }} · {{ t('checkout.seat') }}
                   {{ seat.split('-')[1] }}</strong>
@@ -177,31 +172,19 @@ async function pay() {
               }}</strong>
             </li>
           </ul>
-          <p class="edit-note">
-            {{ t('checkout.different') }}
-            <RouterLink :to="{
-              name: 'booking',
-              params: { movieId: draft.movieId },
-              query: { sessionId: draft.sessionId },
-            }">{{ t('checkout.change') }} →</RouterLink>
-          </p>
+
         </section>
 
         <aside class="summary-card" aria-labelledby="summary-title">
-          <p class="eyebrow">{{ t('checkout.details') }}</p>
           <h2 id="summary-title">{{ t('checkout.summary') }}</h2>
           <div class="summary-line">
-            <span>{{ t('checkout.quantity') }}: {{ draft.seats.length }}</span><span>{{ formatPrice(totalCents) }}</span>
+            <span>{{ t('checkout.quantity') }}: {{ draft.seats.length }}</span><span>{{ formatPrice(fullPrice) }}</span>
+          </div>
+          <div v-if="fullPrice > totalCents" class="summary-line discount">
+            <span>{{ t('checkout.savings') }}</span><span>−{{ formatPrice(fullPrice - totalCents) }}</span>
           </div>
           <div class="total">
             <span>{{ t('checkout.total') }}</span><strong>{{ formatPrice(totalCents) }}</strong>
-          </div>
-          <div class="demo-notice">
-            <span class="demo-icon" aria-hidden="true">✦</span>
-            <div>
-              <strong>{{ t('checkout.demo') }}</strong>
-              <p>{{ t('checkout.noMoney') }}</p>
-            </div>
           </div>
           <p v-if="!remainingSeconds" class="error-message" role="alert">
             {{ t('checkout.expired') }}
@@ -230,7 +213,7 @@ async function pay() {
             {{ submitting ? t('checkout.processing') : t('checkout.pay') }}
           </button>
           <p class="confirmation-note">
-            {{ t('checkout.ready') }}
+            {{ t('checkout.noMoney') }}
           </p>
         </aside>
       </div>
@@ -241,9 +224,7 @@ async function pay() {
         <p>{{ t('checkout.noSelection') }}</p>
         <RouterLink class="back-button" to="/">{{ t('checkout.browse') }} →</RouterLink>
       </section>
-      <footer>
-        {{ t('checkout.footer') }}
-      </footer>
+
     </div>
   </main>
 </template>
@@ -251,7 +232,7 @@ async function pay() {
 <style scoped>
 .payment-page {
   min-height: 100vh;
-  padding: 28px 24px 40px;
+  padding: 0 24px 40px;
   background:
     radial-gradient(ellipse at 80% 0%, #39275540, transparent 55%), #0d0d0f;
   color: #f2f2f3;
@@ -262,14 +243,7 @@ async function pay() {
   margin: auto;
 }
 
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 16px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid #ffffff12;
-}
+
 
 .back-button {
   display: inline-flex;
@@ -290,75 +264,17 @@ async function pay() {
   border-color: #b6a0ff;
 }
 
-.steps {
-  display: flex;
-  justify-content: center;
-  gap: 44px;
-  padding: 30px 0;
-}
-
-.step {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #93909f;
-  font-size: 12px;
-}
-
-.step b {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid #383440;
-  border-radius: 50%;
-  font-size: 10px;
-}
-
-.step.active {
-  color: #e5dcff;
-}
-
-.step.active b {
-  color: #171320;
-  background: #c4b5fd;
-  border-color: #c4b5fd;
-  box-shadow: 0 0 20px #b6a0ff25;
-}
-
-.step.complete {
-  color: #c4b5fd;
-}
-
-.step.complete b {
-  border-color: #786393;
-  background: #b6a0ff12;
-}
-
 .page-heading {
-  margin: 16px 0 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
 }
-
-.eyebrow {
-  margin: 0 0 10px;
-  color: #b6a0ff;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 2px;
-}
-
-h1 {
-  margin: 0;
-  font-size: clamp(30px, 5vw, 48px);
-  line-height: 1.15;
-  letter-spacing: -1.5px;
-}
-
-.page-heading>p:last-child {
-  margin: 14px 0 0;
-  color: #aaa6b4;
-  font-size: 14px;
-  line-height: 1.7;
+h1 { margin: 0; font-size: clamp(26px, 3vw, 34px); letter-spacing: -.03em; }
+@media (min-width: 901px) and (min-height: 640px) {
+  .summary-card { position: sticky; top: 20px; }
 }
 
 .payment-layout {
@@ -382,38 +298,10 @@ h1 {
   background: linear-gradient(135deg, #211b2c, #17161c 65%);
 }
 
-.card-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.card-heading .eyebrow {
-  margin: 0;
-}
-
-.badge {
-  padding: 7px 12px;
-  border: 1px solid #645078;
-  border-radius: 8px;
-  color: #d6c7f0;
-  font-size: 11px;
-}
-
-h2 {
-  margin: 22px 0 12px;
-  font-size: 25px;
-  overflow-wrap: anywhere;
-}
-
-.session-line {
-  margin: 0;
-  color: #bbb2c9;
-  font-size: 13px;
-  line-height: 1.8;
-}
-
+.card-heading { display: flex; align-items: center; gap: 18px; overflow-wrap: anywhere; }
+.card-heading img { flex: none; object-fit: cover; border-radius: 10px; }
+h2 { margin: 0; font-size: clamp(20px, 2vw, 25px); }
+.session-line { margin: 10px 0 0; color: #cec4df; font-size: 14px; line-height: 1.65; }
 .seats-heading {
   display: flex;
   justify-content: space-between;
@@ -435,7 +323,7 @@ h2 {
 
 .seat-list {
   padding: 0;
-  margin: 18px 0 0;
+  margin: 4px 0 0;
   list-style: none;
 }
 
@@ -480,7 +368,8 @@ h2 {
 .ticket-category {
   max-width: 100%;
   margin-top: 6px;
-  padding: 6px;
+  padding: 10px;
+  min-height: 44px;
   border: 1px solid #645078;
   border-radius: 6px;
   background: #241c30;
@@ -488,30 +377,13 @@ h2 {
   font: inherit;
 }
 
-.edit-note {
-  margin: 24px 0 0;
-  color: #a99dbb;
-  font-size: 12px;
-  line-height: 1.8;
-}
-
-.edit-note a {
-  display: inline-block;
-  color: #d1bfff;
-  margin-left: 4px;
-  text-underline-offset: 4px;
-}
-
-.summary-card h2 {
-  margin-top: 12px;
-  font-size: 22px;
-}
-
+.seat-list li:last-child { padding-bottom: 0; border-bottom: none; }
+.summary-card h2 { font-size: 22px; }
 .summary-line {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 28px;
+  margin-top: 16px;
   color: #bcb3c8;
   font-size: 14px;
 }
@@ -534,33 +406,8 @@ h2 {
   white-space: nowrap;
 }
 
-.demo-notice {
-  display: flex;
-  gap: 12px;
-  margin: 26px 0 22px;
-  padding: 16px;
-  background: #b6a0ff0b;
-  border: 1px solid #4a3c5f;
-  border-radius: 12px;
-}
-
-.demo-icon {
-  color: #c4b5fd;
-}
-
-.demo-notice strong {
-  font-size: 12px;
-  line-height: 1.6;
-  color: #dcd0ee;
-}
-
-.demo-notice p {
-  margin: 7px 0 0;
-  color: #aaa0b8;
-  font-size: 12px;
-  line-height: 1.7;
-}
-
+.summary-line.discount { color: #8ce9c7; }
+.total { margin-bottom: 22px; }
 .pay-button {
   width: 100%;
   min-height: 52px;
@@ -599,17 +446,11 @@ button:focus-visible {
   margin: 14px 0 0;
   text-align: center;
   color: #a69bb8;
-  font-size: 11px;
-  line-height: 1.7;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
-footer {
-  margin-top: 30px;
-  color: #9994a5;
-  font-size: 12px;
-  text-align: center;
-  line-height: 1.8;
-}
+
 
 .error-message {
   margin-bottom: 24px;
@@ -672,14 +513,7 @@ footer {
     min-width: 0;
   }
 
-  .card-heading {
-    flex-wrap: wrap;
-  }
 
-  .badge,
-  .session-line {
-    overflow-wrap: anywhere;
-  }
 }
 
 @media (max-width: 600px) {
@@ -691,29 +525,8 @@ footer {
     gap: 16px;
   }
 
-  .steps {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: start;
-    gap: 8px;
-    padding: 20px 0;
-  }
-
-  .step {
-    min-width: 0;
-    flex-direction: column;
-    gap: 8px;
-    font-size: 12px;
-    line-height: 1.4;
-    text-align: center;
-  }
-
-  .step b {
-    width: 30px;
-    height: 30px;
-    flex-shrink: 0;
-  }
-
+  .card-heading img { width: 58px; height: 86px; }
+  .card-heading { gap: 12px; }
   .back-button {
     justify-content: center;
     min-height: 44px;
@@ -754,10 +567,7 @@ footer {
   }
 
   .seat-price {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: end;
-    font-size: 16px;
+    display: none;
   }
 
   .pay-button {

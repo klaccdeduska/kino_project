@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BookingSteps from '../components/BookingSteps.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
@@ -49,6 +50,7 @@ function saveSelection(seats: string[], checkoutWindow?: CheckoutWindow) {
       {
         movieId: session.value.movieId,
         movieTitle: movieTitle.value,
+        poster: poster.value,
         sessionId: session.value.id,
         hallId: session.value.hallId,
         hallName: session.value.hallName,
@@ -225,14 +227,10 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
 <template>
   <main class="booking-page">
     <div class="booking-shell">
-      <CheckoutCountdown v-if="!loading && !error && session && remainingSeconds" :time="remainingTime"
+      <BookingSteps :step="1">
+        <CheckoutCountdown v-if="!loading && !error && session && remainingSeconds" :time="remainingTime"
         :urgent="remainingSeconds <= 60" />
-
-      <nav class="booking-steps" :aria-label="t('checkout.progress')">
-        <span class="step active" aria-current="step"><b>01</b> {{ t('checkout.choose') }}</span>
-        <span class="step"><b>02</b> {{ t('checkout.payment') }}</span>
-        <span class="step"><b>03</b> {{ t('checkout.tickets') }}</span>
-      </nav>
+      </BookingSteps>
 
       <h1>{{ t('checkout.pick') }}</h1>
 
@@ -346,42 +344,6 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
 .back-button:focus-visible {
   outline: 3px solid #c4b5fd;
   outline-offset: 4px;
-}
-
-.booking-steps {
-  display: flex;
-  justify-content: center;
-  gap: 44px;
-  padding: 30px 0;
-}
-
-.step {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #93909f;
-  font-size: 12px;
-}
-
-.step b {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid #383440;
-  border-radius: 50%;
-  font-size: 10px;
-}
-
-.step.active {
-  color: #e5dcff;
-}
-
-.step.active b {
-  color: #171320;
-  background: #c4b5fd;
-  border-color: #c4b5fd;
-  box-shadow: 0 0 20px #b6a0ff25;
 }
 
 h1 {
@@ -512,29 +474,6 @@ h1 {
 @media (max-width: 600px) {
   .booking-page {
     padding: 18px 12px 32px;
-  }
-
-  .booking-steps {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: start;
-    gap: 8px;
-    padding: 20px 0;
-  }
-
-  .step {
-    min-width: 0;
-    flex-direction: column;
-    gap: 8px;
-    font-size: 12px;
-    line-height: 1.4;
-    text-align: center;
-  }
-
-  .step b {
-    width: 30px;
-    height: 30px;
-    flex-shrink: 0;
   }
 
   .back-button {

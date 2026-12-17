@@ -319,6 +319,9 @@ export async function cancelBookedSeats(
 }
 
 export interface UserTicketOrder {
+  poster?: string | null
+  cinemaName?: string | null
+  cinemaCity?: string | null
   id: string
   sessionId: number
   movieId: number

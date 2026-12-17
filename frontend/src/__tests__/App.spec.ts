@@ -221,6 +221,8 @@ describe('Demo booking', () => {
       .get('[aria-label="Ticket category for seat A-2"]')
       .setValue('student')
     expect(wrapper.get('.total').text()).toContain('13.00 €')
+    expect(wrapper.get('.discount').text()).toContain('−3.00 €')
+    expect(wrapper.get('.summary-line').text()).toContain('16.00 €')
     await wrapper.get('.pay-button').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Tickets purchased!')
@@ -229,7 +231,7 @@ describe('Demo booking', () => {
     expect(wrapper.findAll('article')[1]?.text()).toMatch(/Student ·\s+7\.00 €/)
     expect(bookingState.value.orders[0]?.totalCents).toBe(1300)
     const qrImages = wrapper
-      .findAll('article img')
+      .findAll('article .ticket-qr')
       .map((img) => img.attributes('src'))
     expect(qrImages).toHaveLength(2)
     expect(new Set(qrImages).size).toBe(2)
@@ -244,7 +246,7 @@ describe('Demo booking', () => {
     await flushPromises()
     expect(reopened.findAll('article')).toHaveLength(2)
     expect(
-      reopened.findAll('article img').map((img) => img.attributes('src')),
+      reopened.findAll('article .ticket-qr').map((img) => img.attributes('src')),
     ).toEqual(qrImages)
     expect(reopened.get('article').text()).toContain('Hall 2')
     expect(reopened.get('article').text()).toMatch(/Child ·\s+6\.00 €/)
