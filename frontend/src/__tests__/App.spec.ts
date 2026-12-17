@@ -360,7 +360,7 @@ describe('Demo booking', () => {
           ok: true,
           json: async () =>
             url === '/api/movies/1'
-              ? { title: 'Test movie', duration: 100 }
+              ? { title: 'Test movie', duration: 100, ageRating: '12+', poster: '/test.jpg' }
               : {
                   id: 10,
                   movieId: 1,
@@ -392,6 +392,12 @@ describe('Demo booking', () => {
     try {
       await flushPromises()
       expect(wrapper.get('[role="timer"]').text()).toContain('15:00')
+      expect(wrapper.get('.session-card img').attributes('src')).toBe('/test.jpg')
+      expect(wrapper.get('.session-title').text()).toContain('12+')
+      expect(wrapper.get('.showtime').text()).toContain('18:00–19:40')
+      expect(wrapper.get('.showtime').text()).toContain('100 min')
+      await wrapper.get('.session-card img').trigger('error')
+      expect(wrapper.find('.session-card img').exists()).toBe(false)
       expect(
         wrapper.get('[aria-label^="Row A, seat 3,"]').attributes('disabled'),
       ).toBeDefined()
@@ -426,6 +432,28 @@ describe('Demo booking', () => {
       wrapper.unmount()
       vi.useRealTimers()
     }
+  })
+
+  it('removes one seat or a complete sofa directly from the summary', async () => {
+    const wrapper = mount(SeatPicker, {
+      props: {
+        hallName: 'Hall 2',
+        rows: [
+          { id: 'B', category: 'standard', seatCount: 2 },
+          { id: 'C', category: 'double', seatCount: 2 },
+        ],
+        initialSeats: ['B-1', 'B-2', 'C-1', 'C-2'],
+        occupiedSeats: [],
+      },
+    })
+    await wrapper.get('[aria-label="Remove B-1 from selection"]').trigger('click')
+    expect(wrapper.get('.seat').attributes('aria-pressed')).toBe('false')
+    expect(wrapper.get('.summary-heading').text()).toContain('24.00 €')
+    await wrapper.get('[aria-label="Remove C-1 + C-2 from selection"]').trigger('click')
+    expect(wrapper.get('.summary-heading').text()).toContain('8.00 €')
+    await wrapper.get('.checkout-button').trigger('click')
+    expect(wrapper.emitted('checkout')).toEqual([[['B-2']]])
+    wrapper.unmount()
   })
 
   it('requires seats and emits the selection', async () => {

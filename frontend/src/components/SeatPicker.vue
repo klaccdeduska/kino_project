@@ -111,7 +111,7 @@ function isGroupSelected(seatIds: string[]) {
 }
 
 const selectedGroups = computed(() => {
-  const result: string[] = []
+  const result: { ids: string[]; label: string }[] = []
 
   for (const row of props.rows) {
     for (let seat = 1; seat <= getGroupCount(row); seat++) {
@@ -123,7 +123,7 @@ const selectedGroups = computed(() => {
           calculateTotalCents(group, undefined, props.rows, pricing.value),
         )
 
-        result.push(`${group.join(' + ')} (${category}) — ${price}`)
+        result.push({ ids: group, label: `${group.join(' + ')} (${category}) — ${price}` })
       }
     }
   }
@@ -182,7 +182,29 @@ function clearSelection() {
 
 <template>
   <section class="seat-picker" :aria-label="t('checkout.selection')">
-    <h2>{{ hallName }}</h2>
+    <header class="hall-heading">
+      <h2>{{ hallName }}</h2>
+      <div class="seat-legend" :aria-label="t('checkout.status')">
+        <span class="legend-item">
+          <span class="legend-dot legend-dot--selected" aria-hidden="true">✓</span>
+          {{ t('checkout.selected') }}
+        </span>
+
+        <span class="legend-item">
+          <span class="legend-dot legend-dot--occupied" aria-hidden="true">×</span>
+          {{ t('checkout.occupied') }}
+        </span>
+      </div>
+    </header>
+    <section class="seat-categories" :aria-label="t('checkout.types')">
+      <article v-for="category in availableSeatCategories" :key="category.id" class="category-card">
+        <span class="legend-dot" :class="`legend-dot--${category.id}`" aria-hidden="true"></span>
+        <h3>{{ category.title }}</h3>
+        <strong>{{ formatPrice(category.priceCents) }}</strong>
+        <span class="price-note">{{ category.priceNote }}</span>
+        <p>{{ category.description }}</p>
+      </article>
+    </section>
     <p class="hall-hint">{{ t('checkout.hint') }}</p>
 
     <div class="hall-scroll" tabindex="0" role="region" :aria-label="t('checkout.map')">
@@ -199,6 +221,7 @@ function clearSelection() {
                 `seat--${row.category}`,
                 {
                   'seat--selected': isGroupSelected(getSeatGroup(row, seat)),
+                  'seat--occupied': isGroupOccupied(getSeatGroup(row, seat)),
                 },
               ]" :disabled="checkingAvailability ||
                 isGroupOccupied(getSeatGroup(row, seat))
@@ -239,55 +262,25 @@ function clearSelection() {
       </div>
     </div>
 
-    <section class="seat-categories" :aria-label="t('checkout.types')">
-      <article v-for="category in availableSeatCategories" :key="category.id" class="category-card">
-        <div class="category-heading">
-          <span class="legend-dot" :class="`legend-dot--${category.id}`" aria-hidden="true"></span>
-
-          <h3>{{ category.title }}</h3>
-        </div>
-
-        <p class="category-price">
-          {{ formatPrice(category.priceCents) }}
-          <span>{{ category.priceNote }}</span>
-        </p>
-
-        <p class="category-description">
-          {{ category.description }}
-        </p>
-      </article>
-    </section>
-
-    <div class="seat-legend" :aria-label="t('checkout.status')">
-      <span class="legend-item">
-        <span class="legend-dot legend-dot--selected" aria-hidden="true">✓</span>
-        {{ t('checkout.selected') }}
-      </span>
-
-      <span class="legend-item">
-        <span class="legend-dot legend-dot--occupied" aria-hidden="true">×</span>
-        {{ t('checkout.occupied') }}
-      </span>
-    </div>
-
-    <hr />
-
     <section class="selection-summary" :aria-label="t('checkout.chosen')" aria-live="polite">
-      <h2>{{ t('checkout.yourChoice') }}</h2>
+      <div class="summary-heading">
+        <h2>{{ t('checkout.yourChoice') }}</h2>
+        <span>{{ t('checkout.quantity') }}: {{ selectedSeats.length }}</span>
+        <strong>{{ t('checkout.total') }}: {{ formatPrice(totalCents) }}</strong>
+      </div>
 
       <ul v-if="selectedGroups.length">
-        <li v-for="group in selectedGroups" :key="group">
-          {{ group }}
+        <li v-for="group in selectedGroups" :key="group.ids.join('+')">
+          <span>{{ group.label }}</span>
+          <button type="button" class="remove-seat" :disabled="checkingAvailability"
+            :aria-label="t('checkout.removeSeat', { seats: group.ids.join(' + ') })"
+            @click="toggleGroup(group.ids)">
+            <span aria-hidden="true">×</span>
+          </button>
         </li>
       </ul>
 
       <p v-else>{{ t('checkout.none') }}</p>
-
-      <p>{{ t('checkout.quantity') }}: {{ selectedSeats.length }}</p>
-
-      <p>
-        <strong>{{ t('checkout.total') }}: {{ formatPrice(totalCents) }}</strong>
-      </p>
     </section>
 
     <div class="selection-actions">
@@ -317,13 +310,27 @@ function clearSelection() {
   box-shadow: 0 20px 70px #0003;
 }
 
-.seat-picker>h2 {
-  margin: 0 0 8px;
+.hall-heading, .summary-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.summary-heading span {
+  color: #c4bdcf;
+  font-size: 14px;
+}
+
+.summary-heading strong { margin-left: auto; }
+
+.hall-heading h2 {
+  margin: 0 auto 0 0;
   font-size: 22px;
 }
 
 .hall-hint {
-  margin: 0 0 20px;
+  margin: 14px 0 10px;
   color: #aaa6b4;
   font-size: 13px;
   line-height: 1.6;
@@ -337,18 +344,19 @@ function clearSelection() {
 }
 
 .selection-summary {
-  padding: 22px;
-  margin-bottom: 20px;
+  padding: 18px;
+  margin: 18px 0 14px;
   border: 1px solid #4b3d62;
   border-radius: 14px;
   background: #c4b5fd09;
 }
 
 .selection-summary h2 {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 18px;
 }
 
+.selection-summary p, .selection-summary ul { margin: 12px 0 0; }
 .selection-summary p {
   color: #beb8cb;
   font-size: 14px;
@@ -368,7 +376,10 @@ function clearSelection() {
 }
 
 .selection-summary li {
-  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 12px;
   color: #e5dcff;
   background: #b6a0ff15;
   border: 1px solid #b6a0ff40;
@@ -376,6 +387,31 @@ function clearSelection() {
   font-size: 12px;
   line-height: 1.6;
 }
+
+.remove-seat {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #c4b5fd;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.selection-summary li:hover .remove-seat:not(:disabled),
+.remove-seat:focus-visible {
+  color: #fff;
+  background: #c4b5fd24;
+}
+
+.remove-seat:focus-visible { outline: 2px solid #c4b5fd; }
+.remove-seat:disabled { opacity: .45; cursor: wait; }
 
 .selection-actions button {
   min-height: 48px;
@@ -424,11 +460,7 @@ function clearSelection() {
   outline-offset: 4px;
 }
 
-.seat-picker hr {
-  margin: 24px 0;
-  border: 0;
-  border-top: 1px solid #39323f;
-}
+
 
 .hall-scroll {
   min-width: 0;
@@ -450,13 +482,14 @@ function clearSelection() {
 
 /* Screen */
 .screen {
-  margin: 40px 32px 0;
+  margin: 20px 32px 0;
   text-align: center;
 }
 
 .screen-curve {
   height: 30px;
-  border-bottom: 4px solid #7dd3fc;
+  border-bottom: 3px solid #c9b9ff;
+  filter: drop-shadow(0 3px 6px #b6a0ff90);
   border-radius: 0 0 50% 50%;
 }
 
@@ -472,7 +505,7 @@ function clearSelection() {
 .seats-grid {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
 }
 
 .seat-row {
@@ -492,13 +525,14 @@ function clearSelection() {
 
 .row-seats {
   display: flex;
+  justify-content: center;
   gap: 10px;
 }
 
 /* Chairs */
 .seat {
-  --chair-fill: #e2e8f0;
-  --chair-edge: #64748b;
+  --chair-fill: #c8c0de;
+  --chair-edge: #847997;
   --chair-text: #0f172a;
 
   position: relative;
@@ -513,7 +547,7 @@ function clearSelection() {
   color: var(--chair-text);
   cursor: pointer;
   appearance: none;
-  transition: transform 150ms ease;
+  transition: transform 150ms ease, filter 150ms ease;
 }
 
 .seat::before,
@@ -579,8 +613,8 @@ function clearSelection() {
 }
 
 .seat--double {
-  --chair-fill: #ede9fe;
-  --chair-edge: #7c3aed;
+  --chair-fill: #c1abff;
+  --chair-edge: #8563c9;
   --chair-text: #4c1d95;
 
   flex-basis: 106px;
@@ -597,85 +631,71 @@ function clearSelection() {
 }
 
 .seat--vip {
-  --chair-fill: #fef3c7;
-  --chair-edge: #a16207;
+  --chair-fill: #ffdb92;
+  --chair-edge: #b8873c;
   --chair-text: #713f12;
 }
 
 .seat--selected {
-  --chair-fill: #7cffaa;
-  --chair-edge: #14532d;
+  --chair-fill: #8ce9c7;
+  --chair-edge: #3ca98a;
   --chair-text: #000000;
 }
 
-.seat:disabled {
-  --chair-fill: #fee2e2;
-  --chair-edge: #dc2626;
-  --chair-text: #991b1b;
+.seat--occupied {
+  --chair-fill: #302e39;
+  --chair-edge: #494553;
+  --chair-text: #a29cae;
 
   cursor: not-allowed;
 }
 
 .seat:not(:disabled):hover {
   transform: translateY(-3px);
+  filter: brightness(1.14);
 }
 
 .seat:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid #d8caff;
   outline-offset: 4px;
 }
 
 /* Category descriptions */
 .seat-categories {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 12px;
-  margin-top: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  margin-top: 16px;
 }
-
 .category-card {
-  padding: 16px;
-  border: 1px solid #3e374b;
-  background: #201d28;
-  border-radius: 12px;
-}
-
-.category-heading {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.category-heading h3 {
-  margin: 0;
-  font-size: 16px;
-}
-
-.category-price {
-  margin: 12px 0 8px;
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.category-price span {
-  color: #aaa2b8;
-  font-size: 12px;
-  font-weight: 400;
-}
-
-.category-description {
-  color: #bcb4cb;
-  margin: 0;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #ffffff06;
+  border: 1px solid #ffffff12;
   font-size: 14px;
-  line-height: 1.5;
 }
+.category-card h3 {
+  font-size: inherit;
+  margin: 0 auto 0 0;
+}
+.category-card p, .price-note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #c0bacd;
+}
+.category-card p { margin: 0; flex-basis: 100%; }
+.category-card strong { white-space: nowrap; }
 
 /* Seat status */
 .seat-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 20px;
-  margin-block: 20px;
+  color: #d3cede;
   font-size: 14px;
 }
 
@@ -699,30 +719,30 @@ function clearSelection() {
 }
 
 .legend-dot--standard {
-  border-color: #64748b;
-  background: #e2e8f0;
+  border-color: #847997;
+  background: #c8c0de;
 }
 
 .legend-dot--double {
-  border-color: #7c3aed;
-  background: #ede9fe;
+  border-color: #8563c9;
+  background: #c1abff;
 }
 
 .legend-dot--vip {
-  border-color: #a16207;
-  background: #fef3c7;
+  border-color: #b8873c;
+  background: #ffdb92;
 }
 
 .legend-dot--selected {
-  border-color: #14532d;
-  background: #15803d;
-  color: white;
+  border-color: #3ca98a;
+  background: #8ce9c7;
+  color: #10251e;
 }
 
 .legend-dot--occupied {
-  border-color: #dc2626;
-  background: #fee2e2;
-  color: #991b1b;
+  border-color: #494553;
+  background: #302e39;
+  color: #a29cae;
 }
 
 .selection-actions {
@@ -756,7 +776,7 @@ function clearSelection() {
     border-radius: 16px;
   }
 
-  .seat-picker>h2 {
+  .hall-heading h2 {
     font-size: 20px;
     overflow-wrap: anywhere;
   }
@@ -835,7 +855,7 @@ function clearSelection() {
   }
 
   .category-card {
-    padding: 14px;
+    padding: 10px;
   }
 
   .selection-summary {

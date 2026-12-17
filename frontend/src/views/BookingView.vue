@@ -34,6 +34,8 @@ function formatLanguages(value: string) {
 const route = useRoute()
 const router = useRouter()
 const movieTitle = ref('')
+const poster = ref<string | null>(null)
+const ageRating = ref('')
 const movieDuration = ref(0)
 const checkoutError = ref('')
 const startingCheckout = ref(false)
@@ -190,6 +192,8 @@ async function loadSession() {
     ) {
       session.value = data
       movieTitle.value = movie.title
+      poster.value = movie.poster
+      ageRating.value = movie.ageRating
       movieDuration.value = movie.duration
       if (!draft.value?.checkoutToken)
         await beginCheckout(draft.value?.seats ?? [])
@@ -230,11 +234,7 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
         <span class="step"><b>03</b> {{ t('checkout.tickets') }}</span>
       </nav>
 
-      <div class="page-heading">
-        <p class="eyebrow">{{ t('checkout.comfort') }}</p>
-        <h1>{{ t('checkout.pick') }}</h1>
-        <p>{{ t('checkout.pickHint') }}</p>
-      </div>
+      <h1>{{ t('checkout.pick') }}</h1>
 
       <section v-if="loading" class="state-card" role="status">
         <span class="state-icon" aria-hidden="true">◌</span>
@@ -249,44 +249,32 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
 
       <template v-else-if="session">
         <section class="session-card" :aria-label="t('checkout.session')">
-          <div class="session-title">
-            <span class="format-badge">{{ session.format }}</span>
-            <div>
-              <p class="eyebrow">{{ t('checkout.watching') }}</p>
+          <img v-if="poster" :src="poster" alt="" width="76" height="110" @error="poster = null" />
+          <div class="session-info">
+            <div class="session-title">
               <h2>{{ movieTitle }}</h2>
+              <span v-if="ageRating">{{ ageRating }}</span>
+              <span>{{ session.format }}</span>
             </div>
+            <p class="showtime">
+              <time :datetime="session.date">{{ formatSessionDate(session.date) }}</time>
+              <span>{{ session.time }}–{{ getSessionEndTime(session.time, movieDuration) }}
+                <small v-if="endsNextDay(session.time, movieDuration)">{{ t('checkout.tomorrow') }}</small>
+              </span>
+              <small>{{ t('featured.duration', { count: movieDuration }) }}</small>
+            </p>
+            <p :title="describeCinemaHall(session.hallName)">{{ formatCinemaLocation(session) }}</p>
           </div>
-          <dl class="session-details">
-            <div>
-              <dt>{{ t('checkout.date') }}</dt>
-              <dd>{{ formatSessionDate(session.date) }}</dd>
-            </div>
-            <div>
-              <dt>{{ t('checkout.time', { duration: movieDuration }) }}</dt>
-              <dd>
-                {{ session.time }}–{{
-                  getSessionEndTime(session.time, movieDuration)
-                }}<small v-if="endsNextDay(session.time, movieDuration)">
-                  {{ t('checkout.tomorrow') }}</small>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ t('checkout.hall') }}</dt>
-              <dd>{{ formatCinemaLocation(session) }}</dd>
-              <dd v-if="
-                session.cinemaName && describeCinemaHall(session.hallName)
-              " class="hall-description">
-                {{ describeCinemaHall(session.hallName) }}
-              </dd>
-            </div>
+          <dl class="languages">
             <div>
               <dt>{{ t('checkout.language') }}</dt>
               <dd>{{ formatLanguages(session.language) }}</dd>
             </div>
+            <div>
+              <dt>{{ t('checkout.subtitles') }}</dt>
+              <dd>{{ session.subtitles ? formatLanguages(session.subtitles) : t('checkout.unknown') }}</dd>
+            </div>
           </dl>
-          <p class="subtitles">
-            {{ t('checkout.subtitles') }} <span>{{ session.subtitles ? formatLanguages(session.subtitles) : t('checkout.unknown') }}</span>
-          </p>
         </section>
 
         <p v-if="checkoutError" class="checkout-error" role="alert">
@@ -319,14 +307,9 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
 </template>
 
 <style scoped>
-.hall-description {
-  color: #b6b0bd;
-  line-height: 1.4;
-}
-
 .booking-page {
   min-height: 100vh;
-  padding: 28px 24px 40px;
+  padding: 0 24px 40px;
   background:
     radial-gradient(ellipse at 80% 0%, #39275540, transparent 55%), #0d0d0f;
   color: #f2f2f3;
@@ -401,100 +384,79 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
   box-shadow: 0 0 20px #b6a0ff25;
 }
 
-.page-heading {
-  margin: 16px 0 30px;
-}
-
-.eyebrow {
-  margin: 0 0 10px;
-  color: #b6a0ff;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 2px;
-}
-
 h1 {
-  margin: 0;
-  font-size: clamp(30px, 5vw, 48px);
-  line-height: 1.15;
-  letter-spacing: -1.5px;
-}
-
-.page-heading>p:last-child {
-  margin: 14px 0 0;
-  color: #aaa6b4;
-  font-size: 14px;
-  line-height: 1.7;
+  margin: 0 0 18px;
+  font-size: clamp(26px, 3vw, 34px);
+  letter-spacing: -.03em;
 }
 
 .session-card {
-  margin-bottom: 24px;
-  padding: 26px;
-  border: 1px solid #3a3348;
-  border-radius: 20px;
-  background: linear-gradient(110deg, #211b2c, #18171e);
-}
-
-.session-title {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
+  padding: 16px 22px 16px 16px;
+  margin-bottom: 18px;
+  background: linear-gradient(110deg, #251e34, #19171f 78%);
+  border: 1px solid #413650;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
 }
 
-.format-badge {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  min-width: 54px;
-  height: 62px;
-  padding: 8px;
-  color: #d2c0ff;
-  border: 1px solid #6d548b;
-  border-radius: 12px;
-  background: #b6a0ff12;
-  font-weight: 700;
+.session-card img {
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 4px 16px #0005;
+}
+
+.session-info { flex: 1; min-width: 0; }
+.session-title, .showtime {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
 }
 
 .session-title h2 {
   margin: 0;
-  font-size: clamp(20px, 3vw, 26px);
+  font-size: clamp(19px, 2vw, 24px);
+  line-height: 1.2;
 }
 
-.session-details {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin: 24px 0 0;
-  padding-top: 22px;
-  border-top: 1px solid #ffffff12;
-}
-
-.session-details dt,
-.subtitles {
-  color: #aaa6b4;
+.session-title span {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #c4b5fd18;
+  color: #d7caff;
   font-size: 12px;
+  font-weight: 700;
 }
 
-.session-details dd {
+.session-info p {
   margin: 8px 0 0;
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #c9c3d6;
+}
+
+.session-info .showtime {
   font-weight: 600;
+  color: #f4efff;
+  font-variant-numeric: tabular-nums;
 }
 
-.session-details small {
-  color: #c4b5fd;
-  font-size: 10px;
+.showtime span { color: #cebcff; }
+.showtime small { color: #bcb3cc; font-weight: 400; }
+.languages {
+  max-width: 34%;
+  margin: 0;
+  padding-left: 24px;
+  border-left: 1px solid #ffffff20;
+  display: grid;
+  gap: 10px;
 }
-
-.subtitles {
-  margin: 20px 0 0;
-  line-height: 1.6;
-}
-
-.subtitles span {
-  margin-left: 10px;
-  color: #d0cbd9;
-}
+.languages dt { font-size: 12px; color: #bcb3cc; }
+.languages dd { margin: 3px 0 0; font-size: 14px; }
 
 .booking-note {
   margin-top: 24px;
@@ -534,20 +496,16 @@ h1 {
   border-radius: 12px;
 }
 
-@media (max-width: 900px) {
-  .session-details {
+@media (max-width: 760px) {
+  .session-card { flex-wrap: wrap; gap: 14px; padding: 14px; }
+  .session-card img { width: 60px; height: 90px; }
+  .languages {
+    flex-basis: 100%;
+    max-width: none;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .session-title>div,
-  .session-details>div {
-    min-width: 0;
-  }
-
-  .session-title h2,
-  .session-details dd,
-  .subtitles {
-    overflow-wrap: anywhere;
+    border: 0;
+    border-top: 1px solid #ffffff18;
+    padding: 12px 0 0;
   }
 }
 
@@ -577,32 +535,6 @@ h1 {
     width: 30px;
     height: 30px;
     flex-shrink: 0;
-  }
-
-  .session-card {
-    padding: 18px 16px;
-    border-radius: 16px;
-  }
-
-  .session-title {
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  .session-title h2 {
-    font-size: 22px;
-    line-height: 1.3;
-  }
-
-  .session-details {
-    gap: 16px;
-    margin-top: 20px;
-    padding-top: 18px;
-  }
-
-  .session-details dd {
-    font-size: 14px;
-    line-height: 1.5;
   }
 
   .back-button {
