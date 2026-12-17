@@ -90,6 +90,8 @@ interface BookedSeatRow extends RowDataPacket {
 }
 
 interface AdmissionRow extends RowDataPacket {
+  opensAt: string;
+  ticketSnapshot: StoredTicket[] | string | null;
   seat: string;
   movieTitle: string;
   hallName: string;
@@ -747,7 +749,14 @@ o.total_cents AS totalCents,
       'SELECT session_id AS sessionId FROM booked_seats WHERE ticket_code = ?',
       [code],
     );
-    if (!location) throw new NotFoundException('Ticket not found or cancelled');
+    if (!location) {
+      const [[cancelled]] = await this.database.pool.execute<RowDataPacket[]>(
+        `SELECT 1 FROM booking_orders WHERE cancelled_at IS NOT NULL
+         AND JSON_CONTAINS(ticket_snapshot, JSON_OBJECT('code', ?)) LIMIT 1`,
+        [code],
+      );
+      throw new NotFoundException(cancelled ? 'Ticket cancelled' : 'Ticket not found');
+    }
 
     return this.withBookingTransaction(async (connection) => {
       await connection.execute(
@@ -755,7 +764,8 @@ o.total_cents AS totalCents,
         [location.sessionId],
       );
       const [[ticket]] = await connection.execute<AdmissionRow[]>(
-        `SELECT b.seat, m.title AS movieTitle,
+        `SELECT b.seat, m.title AS movieTitle, o.ticket_snapshot AS ticketSnapshot,
+                DATE_FORMAT(s.starts_at - INTERVAL 30 MINUTE, '%d.%m.%Y %H:%i') AS opensAt,
                 COALESCE(h.display_name, h.name) AS hallName,
                 c.name AS cinemaName, c.city AS cinemaCity,
                 DATE_FORMAT(s.starts_at, '%d.%m.%Y %H:%i') AS sessionTime,
@@ -763,6 +773,7 @@ o.total_cents AS totalCents,
                 NOW() >= s.starts_at - INTERVAL 30 MINUTE AS admissionOpen,
                 NOW() >= DATE_ADD(s.starts_at, INTERVAL m.duration MINUTE) AS admissionClosed
          FROM booked_seats b
+         LEFT JOIN booking_orders o ON o.session_id = b.session_id AND o.order_id = b.order_id
          JOIN sessions s ON s.id = b.session_id
          JOIN movies m ON m.id = s.movie_id
          JOIN halls h ON h.id = s.hall_id
@@ -773,7 +784,10 @@ o.total_cents AS totalCents,
       if (!ticket) throw new NotFoundException('Ticket not found or cancelled');
       if (ticket.admittedAt) throw new ConflictException('Ticket already used');
       if (!ticket.admissionOpen)
-        throw new GoneException('Admission opens 30 minutes before showtime');
+        throw new GoneException({
+          message: 'Admission opens 30 minutes before showtime',
+          opensAt: ticket.opensAt,
+        });
       if (ticket.admissionClosed)
         throw new GoneException('The screening has ended');
 
@@ -781,6 +795,11 @@ o.total_cents AS totalCents,
         'UPDATE booked_seats SET admitted_at = NOW() WHERE ticket_code = ?',
         [code],
       );
+      const snapshot: StoredTicket[] | null =
+        typeof ticket.ticketSnapshot === 'string'
+          ? JSON.parse(ticket.ticketSnapshot)
+          : ticket.ticketSnapshot;
+      const details = snapshot?.find((item) => item.seat === ticket.seat);
       const {
         movieTitle,
         hallName,
@@ -790,6 +809,8 @@ o.total_cents AS totalCents,
         seat,
       } = ticket;
       return {
+        category: details?.category,
+        seatType: details?.seatType,
         movieTitle,
         hallName,
         cinemaName,

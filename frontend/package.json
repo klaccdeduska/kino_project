@@ -17,6 +17,7 @@
     "format:check": "prettier --check src e2e \"*.ts\" eslint.config.mjs"
   },
   "dependencies": {
+    "jsqr": "^1.4.0",
     "qrcode-generator": "^2.0.4",
     "vue": "^3.5.42",
     "vue-i18n": "^11.4.24",

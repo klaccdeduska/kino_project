@@ -100,6 +100,8 @@ export interface CheckoutWindow {
 }
 
 export interface TicketAdmission {
+  category?: string
+  seatType?: string
   movieTitle: string
   hallName: string
   cinemaName?: string | null
@@ -109,7 +111,7 @@ export interface TicketAdmission {
 }
 
 export class ApiError extends Error {
-  constructor(readonly status: number, message = 'API request failed') {
+  constructor(readonly status: number, message = 'API request failed', readonly opensAt?: string) {
     super(message)
   }
 }
@@ -290,13 +292,14 @@ export async function admitTicket(
     },
     body: JSON.stringify({ code }),
   })
-  if (response.status === 410) {
+  if (response.status === 410 || response.status === 404) {
     const body = await response.json().catch(() => null)
     if (
+      body?.message === 'Ticket cancelled' ||
       body?.message === 'Admission opens 30 minutes before showtime' ||
       body?.message === 'The screening has ended'
     ) {
-      throw new ApiError(response.status, body.message)
+      throw new ApiError(response.status, body.message, body.opensAt)
     }
   }
   if (!response.ok) throw new ApiError(response.status)

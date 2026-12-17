@@ -25,7 +25,7 @@ const port = Number(process.env.TICKET_TEST_PORT);
       'CREATE TABLE movies (id INT, title TEXT, duration INT)',
       'CREATE TABLE halls (id INT, display_name TEXT, name TEXT, cinema_id INT)',
       'CREATE TABLE cinemas (id INT, name TEXT, city TEXT)',
-      'CREATE TABLE booking_orders (session_id INT, order_id CHAR(36), user_id INT, cancellation_token_hash TEXT, cancelled_at DATETIME)',
+      'CREATE TABLE booking_orders (session_id INT, order_id CHAR(36), user_id INT, cancellation_token_hash TEXT, cancelled_at DATETIME, ticket_snapshot JSON)',
       'CREATE TABLE booked_seats (session_id INT, order_id CHAR(36), seat TEXT, ticket_code CHAR(36), admitted_at DATETIME)',
       "INSERT INTO movies VALUES (1,'Demo',90)",
       "INSERT INTO halls VALUES (1,NULL,'Hall',NULL)",
@@ -40,9 +40,15 @@ const port = Number(process.env.TICKET_TEST_PORT);
   beforeEach(async () => {
     await pool.query('DELETE FROM booking_orders');
     await pool.query('DELETE FROM booked_seats');
-    await pool.execute('INSERT INTO booking_orders VALUES (1,?,7,NULL,NULL)', [
-      order,
-    ]);
+    await pool.execute(
+      'INSERT INTO booking_orders VALUES (1,?,7,NULL,NULL,?)',
+      [
+        order,
+        JSON.stringify([
+          { code, seat: 'A-1', category: 'student', seatType: 'vip' },
+        ]),
+      ],
+    );
     await pool.execute("INSERT INTO booked_seats VALUES (1,?,'A-1',?,NULL)", [
       order,
       code,
@@ -51,6 +57,14 @@ const port = Number(process.env.TICKET_TEST_PORT);
 
   it('admits exactly once across two simultaneous scanners', async () => {
     const results = await Promise.allSettled([scan(), scan()]);
+    expect(results).toContainEqual(
+      expect.objectContaining({
+        value: expect.objectContaining({
+          category: 'student',
+          seatType: 'vip',
+        }),
+      }),
+    );
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(results).toContainEqual(
       expect.objectContaining({
@@ -88,7 +102,10 @@ const port = Number(process.env.TICKET_TEST_PORT);
       'UPDATE sessions SET starts_at = NOW() + INTERVAL 181 MINUTE',
     );
     await cancel();
-    await expect(scan()).rejects.toMatchObject({ status: 404 });
+    await expect(scan()).rejects.toMatchObject({
+      status: 404,
+      message: 'Ticket cancelled',
+    });
     expect((await pool.query('SELECT * FROM booked_seats'))[0]).toEqual([]);
     await cancel();
   });
