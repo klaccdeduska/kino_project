@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { i18n } from '../i18n'
+const t = i18n.global.t
 defineProps<{
   time: string
   urgent: boolean
@@ -7,7 +9,7 @@ defineProps<{
 
 <template>
   <div class="countdown" :class="{ urgent }" role="timer">
-    <span>Time left to confirm</span>
+    <span>{{ t('checkout.timer') }}</span>
     <strong>{{ time }}</strong>
   </div>
 </template>

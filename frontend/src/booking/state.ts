@@ -1,3 +1,4 @@
+import { i18n } from '../i18n'
 import { ref } from 'vue'
 import {
   ApiError,
@@ -14,6 +15,8 @@ export interface Booking {
   sessionId: number
   hallId: number
   hallName: string
+  cinemaName?: string | null
+  cinemaCity?: string | null
   date: string
   time: string
   seats: string[]
@@ -42,10 +45,10 @@ interface CheckoutDraft extends Booking {
 }
 
 export const ticketCategories = {
-  adult: { label: 'Adult' },
-  child: { label: 'Child' },
-  student: { label: 'Student' },
-  senior: { label: 'Senior' },
+  adult: true,
+  child: true,
+  student: true,
+  senior: true,
 } as const
 
 type TicketCategory = keyof typeof ticketCategories
@@ -132,7 +135,7 @@ export function startCheckout(booking: Booking, window?: CheckoutWindow) {
   const expiresAt = active?.expiresAt ?? window?.expiresAt
   const checkoutToken = active?.checkoutToken ?? window?.token
   if (!expiresAt || !checkoutToken)
-    throw new Error('Checkout time expired. Please choose your seats again.')
+    throw new Error(i18n.global.t('checkout.timeout'))
   const sameSeats =
     active?.seats.length === booking.seats.length &&
     booking.seats.every((seat) => active.seats.includes(seat))
@@ -176,7 +179,7 @@ export async function purchase(): Promise<Order> {
   const draft = bookingState.value.draft
 
   if (!draft || draft.seats.length === 0) {
-    throw new Error('Please choose your seats first.')
+    throw new Error(i18n.global.t('checkout.first'))
   }
 
   const {
@@ -188,7 +191,7 @@ export async function purchase(): Promise<Order> {
     ...booking
   } = draft
   if (!checkoutToken || !(expiresAt > Date.now())) {
-    throw new Error('Checkout time expired. Please choose your seats again.')
+    throw new Error(i18n.global.t('checkout.timeout'))
   }
 
   const id = orderId && cancellationToken ? orderId : crypto.randomUUID()
@@ -219,32 +222,32 @@ export async function purchase(): Promise<Order> {
       throw error
     }
     if (error instanceof ApiError && error.status === 400) {
-      throw new Error('The server rejected this booking. Go back and choose your seats again.')
+      throw new Error(i18n.global.t('checkout.rejected'))
     }
     if (error instanceof ApiError && error.status === 410) {
       const current = bookingState.value.draft
       if (current?.orderId === id) {
         save({ ...bookingState.value, draft: { ...current, expiresAt: 0 } })
       }
-      throw new Error('Checkout time expired. Please choose your seats again.')
+      throw new Error(i18n.global.t('checkout.timeout'))
     }
     if (error instanceof ApiError && error.status === 409) {
       throw new Error(
-        'Some seats are already booked. Go back to choose your seats again.',
+        i18n.global.t('checkout.taken'),
       )
     }
     if (error instanceof ApiError && error.status === 404) {
       throw new Error(
-        'Session is no longer available. Please choose another session.',
+        i18n.global.t('checkout.ended'),
       )
     }
     if (error instanceof ApiError && error.status >= 500) {
-      throw new Error('The server could not confirm your booking. Please try again later.')
+      throw new Error(i18n.global.t('checkout.server'))
     }
     if (error instanceof TypeError) {
-      throw new Error('Could not connect to the booking server. Check your connection and try again.')
+      throw new Error(i18n.global.t('checkout.network'))
     }
-    throw new Error('The booking could not be confirmed. Please try again.')
+    throw new Error(i18n.global.t('checkout.failed'))
   }
 
   const tickets = Object.fromEntries(

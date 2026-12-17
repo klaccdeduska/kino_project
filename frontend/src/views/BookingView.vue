@@ -23,6 +23,14 @@ import {
   endsNextDay,
 } from '../utils/session'
 
+const t = i18n.global.t
+function formatLanguages(value: string) {
+  return value.split(',').map(item => {
+    const key = `showtimes.languages.${item.trim().toLowerCase()}`
+    return i18n.global.te(key) ? t(key) : item.trim()
+  }).join(', ')
+}
+
 const route = useRoute()
 const router = useRouter()
 const movieTitle = ref('')
@@ -41,7 +49,9 @@ function saveSelection(seats: string[], checkoutWindow?: CheckoutWindow) {
         movieTitle: movieTitle.value,
         sessionId: session.value.id,
         hallId: session.value.hallId,
-        hallName: formatCinemaLocation(session.value),
+        hallName: session.value.hallName,
+        cinemaName: session.value.cinemaName,
+        cinemaCity: session.value.cinemaCity,
         date: session.value.date,
         time: session.value.time,
         seats,
@@ -54,7 +64,7 @@ function saveSelection(seats: string[], checkoutWindow?: CheckoutWindow) {
     return true
   } catch {
     checkoutError.value =
-      'Could not save your selection. Please allow browser storage and try again.'
+      t('checkout.storage')
     return false
   }
 }
@@ -75,8 +85,8 @@ async function beginCheckout(seats: string[] = []) {
     if (session.value === current) {
       checkoutError.value =
         err instanceof ApiError && err.status === 404
-          ? 'Session is no longer available. Please choose another session.'
-          : 'Could not start checkout. Please try again.'
+          ? t('checkout.ended')
+          : t('checkout.startError')
     }
   } finally {
     if (session.value === current) startingCheckout.value = false
@@ -154,7 +164,7 @@ async function loadSession() {
 
   try {
     if (typeof sessionId !== 'string' || sessionId.trim() === '') {
-      error.value = 'Please choose a session from the movie list.'
+      error.value = t('checkout.chooseSession')
       return
     }
 
@@ -164,14 +174,14 @@ async function loadSession() {
           error instanceof ApiError &&
           (error.status === 400 || error.status === 404)
         ) {
-          throw new Error('Session not found. Please choose another session.')
+          throw new Error(t('checkout.notFound'))
         }
 
-        throw new Error('Could not load the session.')
+        throw new Error(t('checkout.loadSession'))
       },
     )
     const movie = await getMovie(movieId).catch(() => {
-      throw new Error('Could not load the movie.')
+      throw new Error(t('checkout.loadMovie'))
     })
 
     if (
@@ -191,7 +201,7 @@ async function loadSession() {
       route.query.sessionId === sessionId
     ) {
       error.value =
-        err instanceof Error ? err.message : 'Could not load the session.'
+        err instanceof Error ? err.message : t('checkout.loadSession')
     }
   } finally {
     if (
@@ -214,54 +224,54 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
       <CheckoutCountdown v-if="!loading && !error && session && remainingSeconds" :time="remainingTime"
         :urgent="remainingSeconds <= 60" />
 
-      <nav class="booking-steps" aria-label="Booking progress">
-        <span class="step active" aria-current="step"><b>01</b> Choose seats</span>
-        <span class="step"><b>02</b> Payment</span>
-        <span class="step"><b>03</b> Your tickets</span>
+      <nav class="booking-steps" :aria-label="t('checkout.progress')">
+        <span class="step active" aria-current="step"><b>01</b> {{ t('checkout.choose') }}</span>
+        <span class="step"><b>02</b> {{ t('checkout.payment') }}</span>
+        <span class="step"><b>03</b> {{ t('checkout.tickets') }}</span>
       </nav>
 
       <div class="page-heading">
-        <p class="eyebrow">MAKE YOURSELF COMFORTABLE</p>
-        <h1>Your movie. Your seat.</h1>
-        <p>Find your favourite spot and settle in for the big screen.</p>
+        <p class="eyebrow">{{ t('checkout.comfort') }}</p>
+        <h1>{{ t('checkout.pick') }}</h1>
+        <p>{{ t('checkout.pickHint') }}</p>
       </div>
 
       <section v-if="loading" class="state-card" role="status">
         <span class="state-icon" aria-hidden="true">◌</span>
-        <h2>Getting the hall ready</h2>
-        <p>Loading your session…</p>
+        <h2>{{ t('checkout.preparing') }}</h2>
+        <p>{{ t('checkout.loading') }}</p>
       </section>
       <section v-else-if="error" class="state-card" role="alert">
-        <h2>This session is unavailable</h2>
+        <h2>{{ t('checkout.unavailable') }}</h2>
         <p>{{ error }}</p>
-        <RouterLink to="/" class="back-button">Choose another session →</RouterLink>
+        <RouterLink to="/" class="back-button">{{ t('checkout.another') }} →</RouterLink>
       </section>
 
       <template v-else-if="session">
-        <section class="session-card" aria-label="Your session">
+        <section class="session-card" :aria-label="t('checkout.session')">
           <div class="session-title">
             <span class="format-badge">{{ session.format }}</span>
             <div>
-              <p class="eyebrow">YOU'RE WATCHING</p>
+              <p class="eyebrow">{{ t('checkout.watching') }}</p>
               <h2>{{ movieTitle }}</h2>
             </div>
           </div>
           <dl class="session-details">
             <div>
-              <dt>Date</dt>
+              <dt>{{ t('checkout.date') }}</dt>
               <dd>{{ formatSessionDate(session.date) }}</dd>
             </div>
             <div>
-              <dt>Time · {{ movieDuration }} min</dt>
+              <dt>{{ t('checkout.time', { duration: movieDuration }) }}</dt>
               <dd>
                 {{ session.time }}–{{
                   getSessionEndTime(session.time, movieDuration)
                 }}<small v-if="endsNextDay(session.time, movieDuration)">
-                  +1 day</small>
+                  {{ t('checkout.tomorrow') }}</small>
               </dd>
             </div>
             <div>
-              <dt>Hall</dt>
+              <dt>{{ t('checkout.hall') }}</dt>
               <dd>{{ formatCinemaLocation(session) }}</dd>
               <dd v-if="
                 session.cinemaName && describeCinemaHall(session.hallName)
@@ -270,12 +280,12 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
               </dd>
             </div>
             <div>
-              <dt>Language</dt>
-              <dd>{{ session.language }}</dd>
+              <dt>{{ t('checkout.language') }}</dt>
+              <dd>{{ formatLanguages(session.language) }}</dd>
             </div>
           </dl>
           <p class="subtitles">
-            Subtitles <span>{{ session.subtitles ?? 'Not specified' }}</span>
+            {{ t('checkout.subtitles') }} <span>{{ session.subtitles ? formatLanguages(session.subtitles) : t('checkout.unknown') }}</span>
           </p>
         </section>
 
@@ -284,28 +294,24 @@ watch(() => [route.params.movieId, route.query.sessionId], loadSession, {
         </p>
         <template v-if="remainingSeconds">
           <SeatPicker :key="`${session.movieId}-${session.id}`" :rows="session.seatLayout" :pricing="draft?.pricing"
-            :occupied-seats="session.occupiedSeats" :checking-availability="checkingAvailability" :hall-name="session.cinemaName
-              ? formatCinemaHall(session.hallName)
-              : session.hallName
-              " :initial-seats="draft?.seats" @checkout="checkout" />
+            :occupied-seats="session.occupiedSeats" :checking-availability="checkingAvailability" :hall-name="formatCinemaHall(session.hallName)" :initial-seats="draft?.seats" @checkout="checkout" />
         </template>
         <section v-else class="state-card">
           <p v-if="draft?.checkoutToken && !startingCheckout" role="alert">
-            Checkout time expired.
+            {{ t('checkout.expired') }}
           </p>
           <button type="button" class="back-button" :disabled="startingCheckout" @click="beginCheckout()">
             {{
               startingCheckout
-                ? 'Starting checkout…'
+                ? t('checkout.starting')
                 : draft?.checkoutToken
-                  ? 'Choose your seats again'
-                  : 'Start choosing seats'
+                  ? t('checkout.again')
+                  : t('checkout.start')
             }}
           </button>
         </section>
         <footer class="booking-note">
-          <span aria-hidden="true">✦</span> Demo booking · No real payment ·
-          Tickets saved in this browser
+          <span aria-hidden="true">✦</span> {{ t('checkout.footer') }}
         </footer>
       </template>
     </div>

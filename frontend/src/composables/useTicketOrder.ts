@@ -46,7 +46,7 @@ export function useTicketOrder() {
         typeof sessionId !== 'string' ||
         !/^[1-9]\d*$/.test(sessionId)
       ) {
-        error.value = 'Open this booking from My tickets.'
+        error.value = 'checkout.open'
         loading.value = false
         return
       }
@@ -66,9 +66,9 @@ export function useTicketOrder() {
           requestError instanceof ApiError &&
           requestError.status === 404
         ) {
-          error.value = 'Booking not found.'
+          error.value = 'checkout.missingBooking'
         } else {
-          error.value = 'Could not load your tickets. Please try again.'
+          error.value = 'checkout.loadOrder'
         }
       } finally {
         if (!stale) loading.value = false

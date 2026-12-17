@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ApiError, getMyTickets, type UserTicketOrder } from '../api'
 import { currentUser } from '../stores/auth'
-import { formatSessionDate, isUpcomingSession } from '../utils/session'
+import { formatSessionDate, formatCinemaHall, isUpcomingSession } from '../utils/session'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -109,7 +109,7 @@ const past = computed(() =>
 
               <h3>{{ order.movieTitle }}</h3>
               <p>{{ formatSessionDate(order.date) }} · {{ order.time }}</p>
-              <p>{{ order.hallName }} · {{ order.seats.join(', ') }}</p>
+              <p>{{ formatCinemaHall(order.hallName) }} · {{ order.seats.join(', ') }}</p>
 
               <RouterLink class="ticket-link" :to="{
                 name: 'tickets',
@@ -141,7 +141,7 @@ const past = computed(() =>
 
               <h3>{{ order.movieTitle }}</h3>
               <p>{{ formatSessionDate(order.date) }} · {{ order.time }}</p>
-              <p>{{ order.hallName }} · {{ order.seats.join(', ') }}</p>
+              <p>{{ formatCinemaHall(order.hallName) }} · {{ order.seats.join(', ') }}</p>
 
               <RouterLink class="ticket-link" :to="{
                 name: 'tickets',

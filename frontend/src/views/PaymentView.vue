@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import CheckoutCountdown from '../components/CheckoutCountdown.vue'
 import { ApiError } from '../api'
-import { formatSessionDate } from '../utils/session'
+import { formatSessionDate, formatCinemaLocation } from '../utils/session'
 import { useCheckoutTimer } from '../utils/checkoutTimer'
 import { useI18n } from 'vue-i18n'
 import {
@@ -42,7 +42,6 @@ const submitting = ref(false)
 const error = ref('')
 const signInRequired = ref(false)
 const ageError = ref<'missing' | 'restricted' | null>(null)
-const seatTypeLabels = { vip: 'VIP', double: 'Double', standard: 'Standard' }
 
 function changeCategory(seat: string, event: Event) {
   const select = event.currentTarget as HTMLSelectElement
@@ -50,7 +49,7 @@ function changeCategory(seat: string, event: Event) {
     setTicketCategory(seat, select.value)
     error.value = ''
   } catch {
-    error.value = 'Could not save the ticket category. Please try again.'
+    error.value = t('checkout.saveCategory')
   }
   select.value = draft.value?.categories?.[seat] ?? 'adult'
 }
@@ -65,7 +64,7 @@ async function pay() {
 
   try {
     const selection = draft.value
-    if (!selection) throw new Error('Please choose your seats first.')
+    if (!selection) throw new Error(t('checkout.first'))
     updateTime()
     if (!remainingSeconds.value) return
     const order = await purchase()
@@ -88,7 +87,7 @@ async function pay() {
       }
     } else {
       error.value =
-        err instanceof Error ? err.message : 'Could not complete the purchase.'
+        err instanceof Error ? err.message : t('checkout.purchaseError')
     }
   } finally {
     submitting.value = false
@@ -99,49 +98,48 @@ async function pay() {
 <template>
   <main class="payment-page">
     <div class="payment-shell">
-      <nav v-if="draft" class="topbar" aria-label="Checkout navigation">
+      <nav v-if="draft" class="topbar" :aria-label="t('checkout.navigation')">
         <RouterLink class="back-button" :to="{
           name: 'booking',
           params: { movieId: draft.movieId },
           query: { sessionId: draft.sessionId },
-        }">← Back to seats</RouterLink>
+        }">← {{ t('checkout.back') }}</RouterLink>
       </nav>
 
       <CheckoutCountdown v-if="draft && remainingSeconds" :time="remainingTime" :urgent="remainingSeconds <= 60" />
 
-      <nav class="steps" aria-label="Booking progress">
-        <span class="step complete"><b>✓</b> Choose seats</span>
-        <span class="step active" aria-current="step"><b>02</b> Payment</span>
-        <span class="step"><b>03</b> Your tickets</span>
+      <nav class="steps" :aria-label="t('checkout.progress')">
+        <span class="step complete"><b>✓</b> {{ t('checkout.choose') }}</span>
+        <span class="step active" aria-current="step"><b>02</b> {{ t('checkout.payment') }}</span>
+        <span class="step"><b>03</b> {{ t('checkout.tickets') }}</span>
       </nav>
 
       <div class="page-heading">
-        <p class="eyebrow">ONE STEP CLOSER TO THE BIG SCREEN</p>
-        <h1>Make it a movie night.</h1>
-        <p>Review your seats and confirm your booking.</p>
+        <p class="eyebrow">{{ t('checkout.intro') }}</p>
+        <h1>{{ t('checkout.title') }}</h1>
+        <p>{{ t('checkout.review') }}</p>
       </div>
 
       <p v-if="error" class="error-message" role="alert">{{ error }}</p>
       <p v-if="signInRequired && remainingSeconds" class="error-message" role="alert">
-        Sign in to confirm your booking.
-        <RouterLink :to="{ name: 'login', query: { next: 'payment' } }">Sign in</RouterLink>
+        {{ t('checkout.loginPrompt') }}
+        <RouterLink :to="{ name: 'login', query: { next: 'payment' } }">{{ t('checkout.login') }}</RouterLink>
       </p>
 
       <div v-if="draft" class="payment-layout">
         <section class="booking-card" aria-labelledby="booking-title">
           <div class="card-heading">
-            <span class="eyebrow">YOUR BOOKING</span><span class="badge">{{ draft.hallName }}</span>
+            <span class="eyebrow">{{ t('checkout.booking') }}</span><span class="badge">{{ formatCinemaLocation(draft) }}</span>
           </div>
           <h2 id="booking-title">{{ draft.movieTitle }}</h2>
           <p class="session-line">
             {{ formatSessionDate(draft.date) }} — {{ draft.time }} ·
-            {{ draft.hallName }}
+            {{ formatCinemaLocation(draft) }}
           </p>
 
           <div class="seats-heading">
-            <h3>Your seats</h3>
-            <span>{{ draft.seats.length }}
-              {{ draft.seats.length === 1 ? 'ticket' : 'tickets' }}</span>
+            <h3>{{ t('checkout.seats') }}</h3>
+            <span>{{ t('checkout.quantity') }}: {{ draft.seats.length }}</span>
           </div>
           <ul class="seat-list">
             <li v-for="seat in draft.seats" :key="seat">
@@ -149,16 +147,16 @@ async function pay() {
                 seat.split('-')[0]
                 }}</span>
               <div class="seat-info">
-                <strong>Row {{ seat.split('-')[0] }} · Seat
+                <strong>{{ t('checkout.row') }} {{ seat.split('-')[0] }} · {{ t('checkout.seat') }}
                   {{ seat.split('-')[1] }}</strong>
                 <span>{{
-                  seatTypeLabels[getSeatType(seat, draft.seatLayout)]
+                  t('checkout.' + getSeatType(seat, draft.seatLayout))
                   }}</span>
-                <select class="ticket-category" :aria-label="`Ticket category for seat ${seat}`"
+                <select class="ticket-category" :aria-label="t('checkout.category', { seat })"
                   :value="draft.categories?.[seat] ?? 'adult'" :disabled="submitting || !remainingSeconds"
                   @change="changeCategory(seat, $event)">
-                  <option v-for="(category, key) in ticketCategories" :key="key" :value="key">
-                    {{ category.label }} ·
+                  <option v-for="(_, key) in ticketCategories" :key="key" :value="key">
+                    {{ t('checkout.' + key) }} ·
                     {{
                       formatPrice(
                         getSeatPriceCents(seat, key, draft.seatLayout, draft.pricing),
@@ -180,38 +178,38 @@ async function pay() {
             </li>
           </ul>
           <p class="edit-note">
-            Want a different view?
+            {{ t('checkout.different') }}
             <RouterLink :to="{
               name: 'booking',
               params: { movieId: draft.movieId },
               query: { sessionId: draft.sessionId },
-            }">Change your seats →</RouterLink>
+            }">{{ t('checkout.change') }} →</RouterLink>
           </p>
         </section>
 
         <aside class="summary-card" aria-labelledby="summary-title">
-          <p class="eyebrow">THE FINAL DETAILS</p>
-          <h2 id="summary-title">Order summary</h2>
+          <p class="eyebrow">{{ t('checkout.details') }}</p>
+          <h2 id="summary-title">{{ t('checkout.summary') }}</h2>
           <div class="summary-line">
-            <span>Tickets: {{ draft.seats.length }}</span><span>{{ formatPrice(totalCents) }}</span>
+            <span>{{ t('checkout.quantity') }}: {{ draft.seats.length }}</span><span>{{ formatPrice(totalCents) }}</span>
           </div>
           <div class="total">
-            <span>Total</span><strong>{{ formatPrice(totalCents) }}</strong>
+            <span>{{ t('checkout.total') }}</span><strong>{{ formatPrice(totalCents) }}</strong>
           </div>
           <div class="demo-notice">
             <span class="demo-icon" aria-hidden="true">✦</span>
             <div>
-              <strong>Just a demo. Enjoy the experience.</strong>
-              <p>No money will be charged and no card details are required.</p>
+              <strong>{{ t('checkout.demo') }}</strong>
+              <p>{{ t('checkout.noMoney') }}</p>
             </div>
           </div>
           <p v-if="!remainingSeconds" class="error-message" role="alert">
-            Checkout time expired.
+            {{ t('checkout.expired') }}
             <RouterLink :to="{
               name: 'booking',
               params: { movieId: draft.movieId },
               query: { sessionId: draft.sessionId },
-            }">Choose your seats again</RouterLink>
+            }">{{ t('checkout.again') }}</RouterLink>
           </p>
           <div v-if="ageError && remainingSeconds" class="error-message" role="alert">
             <template v-if="ageError === 'missing'">
@@ -229,22 +227,22 @@ async function pay() {
           <CancellationNotice show-notice :date="draft.date" :time="draft.time" />
           <button class="pay-button" type="button" :disabled="submitting || draft.seats.length === 0 || !remainingSeconds
             " :aria-busy="submitting" @click="pay">
-            {{ submitting ? 'Processing…' : 'Confirm demo payment' }}
+            {{ submitting ? t('checkout.processing') : t('checkout.pay') }}
           </button>
           <p class="confirmation-note">
-            Your tickets will be ready on the next page.
+            {{ t('checkout.ready') }}
           </p>
         </aside>
       </div>
 
       <section v-else class="empty-state">
         <span aria-hidden="true">✦</span>
-        <h2>Your movie night starts with a seat.</h2>
-        <p>No seats selected. Choose a movie and session to continue.</p>
-        <RouterLink class="back-button" to="/">Browse movies →</RouterLink>
+        <h2>{{ t('checkout.empty') }}</h2>
+        <p>{{ t('checkout.noSelection') }}</p>
+        <RouterLink class="back-button" to="/">{{ t('checkout.browse') }} →</RouterLink>
       </section>
       <footer>
-        Demo booking · No real payment · Tickets saved in this browser
+        {{ t('checkout.footer') }}
       </footer>
     </div>
   </main>

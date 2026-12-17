@@ -1,9 +1,11 @@
 import { createI18n } from 'vue-i18n'
+import { checkoutMessages } from './booking/messages'
 
 export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    checkout: checkoutMessages.en,
     cancel: {
       next: 'Continue to booking',
       until: 'Cancel by {time} (Tallinn time), 3 hours before showtime.',
@@ -356,6 +358,7 @@ const messages = {
     },
   },
   et: {
+    checkout: checkoutMessages.et,
     cancel: {
       next: 'Jätka broneerimist',
       until: 'Broneeringu saab tühistada kuni {time} (Tallinna aja järgi), 3 tundi enne seanssi.',
@@ -710,6 +713,7 @@ const messages = {
     },
   },
   ru: {
+    checkout: checkoutMessages.ru,
     cancel: {
       next: 'Перейти к бронированию',
       until: 'Отменить заказ можно до {time} по Таллину, за 3 часа до начала сеанса.',

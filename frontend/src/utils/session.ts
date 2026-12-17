@@ -77,7 +77,7 @@ export function formatCinemaLocation(location: {
   return [
     cinemaName ? t('cinemaName', { name }) : null,
     cinemaCity,
-    cinemaName && hallName ? formatCinemaHall(hallName) : hallName,
+    hallName ? formatCinemaHall(hallName) : null,
   ]
     .filter(Boolean)
     .join(' · ')

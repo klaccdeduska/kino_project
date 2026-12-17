@@ -4,12 +4,12 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ApiError, cancelMyTicketOrder } from '../api'
 import { useTicketOrder } from '../composables/useTicketOrder'
-import { formatSessionDate, cancellationDeadline } from '../utils/session'
+import { formatSessionDate, formatCinemaHall, cancellationDeadline } from '../utils/session'
 import CancellationNotice from '../components/CancellationNotice.vue'
 import { i18n } from '../i18n'
 
 const t = i18n.global.t
-import { formatPrice, ticketCategories } from '../booking/state'
+import { formatPrice } from '../booking/state'
 
 const { order, loading, error, needsLogin, reload } = useTicketOrder()
 
@@ -47,22 +47,22 @@ async function confirmCancellation() {
     if (requestError instanceof ApiError) {
       switch (requestError.status) {
         case 401:
-          cancellationError.value = 'Please sign in again.'
+          cancellationError.value = t('checkout.signAgain')
           break
         case 404:
-          cancellationError.value = 'Booking not found.'
+          cancellationError.value = t('checkout.missingBooking')
           break
         case 409:
           cancellationError.value = t('cancel.closed')
           break
         case 422:
-          cancellationError.value = 'A ticket has already been used.'
+          cancellationError.value = t('checkout.used')
           break
         default:
-          cancellationError.value = 'Could not cancel the booking.'
+          cancellationError.value = t('checkout.cancelError')
       }
     } else {
-      cancellationError.value = 'Could not cancel the booking.'
+      cancellationError.value = t('checkout.cancelError')
     }
   } finally {
     cancelling.value = false
@@ -91,10 +91,10 @@ const tickets = computed(() => {
       qrImage,
       legacy: !code,
       category: ticket?.category
-        ? ticketCategories[ticket.category].label
+        ? t('checkout.' + ticket.category)
         : null,
       seatType: ticket?.seatType
-        ? { standard: 'Standard', double: 'Double', vip: 'VIP' }[ticket.seatType]
+        ? t('checkout.' + ticket.seatType)
         : null,
       priceCents: ticket?.priceCents ?? null,
     }
@@ -110,23 +110,23 @@ function printTickets() {
   <main class="tickets-page">
     <div class="tickets-shell">
       <section v-if="loading" class="empty-state" role="status">
-        <p>Loading your tickets...</p>
+        <p>{{ t('checkout.ticketLoading') }}</p>
       </section>
 
       <section v-else-if="needsLogin" class="empty-state">
-        <h1>Sign in to view your tickets</h1>
+        <h1>{{ t('checkout.loginTickets') }}</h1>
         <RouterLink class="primary-button" to="/login">
-          Sign in
+          {{ t('checkout.login') }}
         </RouterLink>
       </section>
 
       <section v-else-if="error" class="empty-state" role="alert">
-        <p>{{ error }}</p>
+        <p>{{ t(error) }}</p>
         <button type="button" class="primary-button" @click="reload">
-          Try again
+          {{ t('checkout.retry') }}
         </button>
         <RouterLink class="back-button" to="/my-tickets">
-          My tickets
+          {{ t('checkout.my') }}
         </RouterLink>
       </section>
 
@@ -138,38 +138,38 @@ function printTickets() {
             {{ order.time }}
           </p>
           <p v-if="order.seats.length">
-            {{ order.hallName }} · {{ order.seats.join(', ') }}
+            {{ formatCinemaHall(order.hallName) }} · {{ order.seats.join(', ') }}
           </p>
         </div>
-        <RouterLink class="primary-button print-action" to="/my-tickets">My tickets</RouterLink>
+        <RouterLink class="primary-button print-action" to="/my-tickets">{{ t('checkout.my') }}</RouterLink>
       </section>
       <template v-else-if="order">
-        <nav class="steps print-action" aria-label="Booking progress">
-          <span class="step complete"><b>✓</b> Choose seats</span>
-          <span class="step complete"><b>✓</b> Payment</span>
-          <span class="step active" aria-current="step"><b>03</b> Your tickets</span>
+        <nav class="steps print-action" :aria-label="t('checkout.progress')">
+          <span class="step complete"><b>✓</b> {{ t('checkout.choose') }}</span>
+          <span class="step complete"><b>✓</b> {{ t('checkout.payment') }}</span>
+          <span class="step active" aria-current="step"><b>03</b> {{ t('checkout.tickets') }}</span>
         </nav>
 
         <section class="success-heading" aria-labelledby="confirmation-title">
           <span class="success-icon" aria-hidden="true">✓</span>
           <div>
-            <p class="eyebrow">YOUR MOVIE NIGHT IS READY</p>
-            <h1 id="confirmation-title">Tickets purchased!</h1>
-            <p>Your demo payment was successful. No money was charged.</p>
+            <p class="eyebrow">{{ t('checkout.success') }}</p>
+            <h1 id="confirmation-title">{{ t('checkout.bought') }}</h1>
+            <p>{{ t('checkout.paid') }}</p>
           </div>
         </section>
 
-        <section class="order-summary" aria-label="Order summary">
+        <section class="order-summary" :aria-label="t('checkout.summary')">
           <div>
-            <span class="detail-label">Order reference</span>
+            <span class="detail-label">{{ t('checkout.reference') }}</span>
             <p class="order-reference">{{ order.id }}</p>
           </div>
           <div>
-            <span class="detail-label">Tickets</span>
+            <span class="detail-label">{{ t('checkout.quantity') }}</span>
             <p>{{ order.seats.length }}</p>
           </div>
           <div v-if="order.totalCents !== null">
-            <span class="detail-label">Total paid (demo)</span>
+            <span class="detail-label">{{ t('checkout.paidTotal') }}</span>
             <p class="order-total">{{ formatPrice(order.totalCents) }}</p>
           </div>
         </section>
@@ -199,15 +199,15 @@ function printTickets() {
         </div>
 
         <div class="section-heading print-action">
-          <h2>Your tickets</h2>
-          <span>One ticket. One great seat.</span>
+          <h2>{{ t('checkout.tickets') }}</h2>
+          <span>{{ t('checkout.perSeat') }}</span>
         </div>
         <div class="ticket-list">
           <article v-for="(
 { seat, reference, qrImage, legacy, category, seatType, priceCents },
     index
 ) in tickets" :key="reference" class="ticket"
-            :aria-label="`Ticket ${index + 1}, row ${seat.split('-')[0]}, seat ${seat.split('-')[1]}`">
+            :aria-label="`${t('checkout.ticket')} ${index + 1}, ${t('checkout.row')} ${seat.split('-')[0]}, ${t('checkout.single')} ${seat.split('-')[1]}`">
             <div class="ticket-main">
               <div class="ticket-heading">
                 <span class="eyebrow">BUBLIKI CINEMA</span>
@@ -220,22 +220,22 @@ function printTickets() {
                 {{ formatSessionDate(order.date) }} — {{ order.time }}
               </p>
               <p class="seat-line">
-                {{ order.hallName }} · Row {{ seat.split('-')[0] }} · Seat
+                {{ formatCinemaHall(order.hallName) }} · {{ t('checkout.row') }} {{ seat.split('-')[0] }} · {{ t('checkout.seat') }}
                 {{ seat.split('-')[1] }}
               </p>
-              <p class="ticket-reference">Ticket: {{ reference }}</p>
-              <small v-if="legacy">Legacy demo ticket · Online admission unavailable</small>
+              <p class="ticket-reference">{{ t('checkout.ticket') }}: {{ reference }}</p>
+              <small v-if="legacy">{{ t('checkout.legacy') }}</small>
             </div>
             <div class="ticket-stub">
-              <span class="stub-label">YOUR SEAT</span>
+              <span class="stub-label">{{ t('checkout.yourSeat') }}</span>
               <strong class="seat-number">{{ seat.split('-')[0]
               }}<span>{{ seat.split('-')[1] }}</span></strong>
-              <span class="stub-hall">{{ order.hallName }}</span>
+              <span class="stub-hall">{{ formatCinemaHall(order.hallName) }}</span>
               <strong v-if="priceCents !== null" class="ticket-price">
                 <span v-if="category">{{ category }} · </span>
                 {{ formatPrice(priceCents) }}
               </strong>
-              <img v-if="qrImage" class="ticket-qr" :src="qrImage" :alt="`QR code for ticket ${index + 1}`" width="120"
+              <img v-if="qrImage" class="ticket-qr" :src="qrImage" :alt="t('checkout.qr', { number: index + 1 })" width="120"
                 height="120" />
               <span class="ticket-count">{{ String(index + 1).padStart(2, '0') }} /
                 {{ String(order.seats.length).padStart(2, '0') }}</span>
@@ -245,27 +245,27 @@ function printTickets() {
 
         <section class="save-panel print-action" aria-labelledby="save-title">
           <div>
-            <h2 id="save-title">Keep your movie night handy.</h2>
-            <p>Print your tickets or save a PDF to your device.</p>
+            <h2 id="save-title">{{ t('checkout.save') }}</h2>
+            <p>{{ t('checkout.saveHint') }}</p>
           </div>
           <button type="button" class="primary-button" @click="printTickets">
-            Print / save tickets as PDF
+            {{ t('checkout.print') }}
           </button>
         </section>
         <p class="browser-note print-action">
-          Your tickets are linked to your account. You can also save a PDF copy.
+          {{ t('checkout.account') }}
         </p>
       </template>
 
       <section v-else class="empty-state">
         <span class="empty-icon" aria-hidden="true">✦</span>
-        <p class="eyebrow">LET'S FIND YOUR MOVIE NIGHT</p>
-        <h1>Order not found</h1>
-        <p>Open your booking from My tickets.</p>
-        <RouterLink class="back-button" to="/">Browse movies →</RouterLink>
+        <p class="eyebrow">{{ t('checkout.find') }}</p>
+        <h1>{{ t('checkout.missing') }}</h1>
+        <p>{{ t('checkout.open') }}</p>
+        <RouterLink class="back-button" to="/">{{ t('checkout.browse') }} →</RouterLink>
       </section>
       <footer class="print-action">
-        Demo booking · No real payment
+        {{ t('checkout.footer') }}
       </footer>
     </div>
   </main>

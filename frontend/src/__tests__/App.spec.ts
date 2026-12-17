@@ -133,6 +133,9 @@ describe('Localized site navigation', () => {
 })
 
 describe('Demo booking', () => {
+  beforeEach(() => {
+    i18n.global.locale.value = 'en'
+  })
   it('submits the ticket to admission and reports a repeated scan', async () => {
     const request = vi.mocked(fetch)
     request
@@ -199,6 +202,17 @@ describe('Demo booking', () => {
     await router.push('/payment')
     const wrapper = mount(App, { global: { plugins: [router, i18n] } })
     expect(wrapper.text()).toContain('16.00 €')
+    for (const [locale, title, pay, adult, hall] of [
+      ['ru', 'Ваш заказ', 'Подтвердить демооплату', 'Взрослый', 'Зал 2'],
+      ['et', 'Tellimuse kokkuvõte', 'Kinnita proovimakse', 'Täispilet', 'Saal 2'],
+      ['en', 'Order summary', 'Confirm demo payment', 'Adult', 'Hall 2'],
+    ] as const) {
+      await wrapper.get('.locale-picker select').setValue(locale)
+      expect(wrapper.get('#summary-title').text()).toBe(title)
+      expect(wrapper.get('.pay-button').text()).toBe(pay)
+      expect(wrapper.get('.ticket-category').text()).toContain(adult)
+      expect(wrapper.get('.session-line').text()).toContain(hall)
+    }
     expect(wrapper.text()).toContain('21.10.2099 — 18:00 · Hall 2')
     await wrapper
       .get('[aria-label="Ticket category for seat A-1"]')

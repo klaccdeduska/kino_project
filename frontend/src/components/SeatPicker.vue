@@ -21,34 +21,30 @@ const emit = defineEmits<{
   checkout: [seats: string[]]
 }>()
 
-const categoryLabels: Record<HallRow['category'], string> = {
-  standard: 'Standard',
-  double: 'Double',
-  vip: 'VIP',
-}
+const t = i18n.global.t
 
 const pricing = computed(() => props.pricing ?? defaultPricing)
 const seatCategories = computed(() => [
   {
     id: 'standard',
-    title: 'Standard',
+    title: t('checkout.standard'),
     priceCents: pricing.value.standard,
-    priceNote: 'per person',
-    description: 'A standard seat for one guest.',
+    priceNote: t('checkout.each'),
+    description: t('checkout.standardInfo'),
   },
   {
     id: 'double',
-    title: 'Double',
+    title: t('checkout.double'),
     priceCents: pricing.value.standard * 2,
-    priceNote: 'for two',
-    description: 'A two-person sofa. Both seats are selected together.',
+    priceNote: t('checkout.two'),
+    description: t('checkout.doubleInfo'),
   },
   {
     id: 'vip',
     title: 'VIP',
     priceCents: pricing.value.vip,
-    priceNote: 'per person',
-    description: 'A reclining seat with a massage function.',
+    priceNote: t('checkout.each'),
+    description: t('checkout.vipInfo'),
   },
 ])
 
@@ -122,7 +118,7 @@ const selectedGroups = computed(() => {
       const group = getSeatGroup(row, seat)
 
       if (isGroupSelected(group)) {
-        const category = categoryLabels[row.category]
+        const category = t('checkout.' + row.category)
         const price = formatPrice(
           calculateTotalCents(group, undefined, props.rows, pricing.value),
         )
@@ -164,7 +160,7 @@ function seatLabel(row: HallRow, seat: number) {
 function seatDescription(row: HallRow, seat: number) {
   const group = getSeatGroup(row, seat)
   const price = formatPrice(calculateTotalCents(group, undefined, props.rows, pricing.value))
-  const category = categoryLabels[row.category]
+  const category = t('checkout.' + row.category)
 
   let status = 'available'
 
@@ -174,9 +170,9 @@ function seatDescription(row: HallRow, seat: number) {
     status = 'selected'
   }
 
-  const placeLabel = row.category === 'double' ? 'seats' : 'seat'
+  const placeLabel = row.category === 'double' ? t('checkout.pair') : t('checkout.single')
 
-  return `Row ${row.id}, ${placeLabel} ${seatLabel(row, seat)}, ${category}, ${price}, ${status}`
+  return `${t('checkout.row')} ${row.id}, ${placeLabel} ${seatLabel(row, seat)}, ${category}, ${price}, ${t('checkout.' + status)}`
 }
 
 function clearSelection() {
@@ -185,15 +181,15 @@ function clearSelection() {
 </script>
 
 <template>
-  <section class="seat-picker" aria-label="Seat selection">
+  <section class="seat-picker" :aria-label="t('checkout.selection')">
     <h2>{{ hallName }}</h2>
-    <p class="hall-hint">Choose a seat on the map. The screen is below.</p>
+    <p class="hall-hint">{{ t('checkout.hint') }}</p>
 
-    <div class="hall-scroll" tabindex="0" role="region" aria-label="Seat map">
+    <div class="hall-scroll" tabindex="0" role="region" :aria-label="t('checkout.map')">
       <div class="hall">
         <div class="seats-grid">
           <div v-for="row in rows" :key="row.id" class="seat-row" role="group"
-            :aria-label="`Row ${row.id}, ${categoryLabels[row.category]}`">
+            :aria-label="`${t('checkout.row')} ${row.id}, ${t('checkout.' + row.category)}`">
             <span class="row-label" aria-hidden="true">
               {{ row.id }}
             </span>
@@ -236,14 +232,14 @@ function clearSelection() {
           </div>
         </div>
 
-        <div class="screen" aria-label="Screen">
+        <div class="screen" :aria-label="t('checkout.screen')">
           <div class="screen-curve" aria-hidden="true"></div>
-          <span class="screen-label">SCREEN</span>
+          <span class="screen-label">{{ t('checkout.screen') }}</span>
         </div>
       </div>
     </div>
 
-    <section class="seat-categories" aria-label="Seat categories">
+    <section class="seat-categories" :aria-label="t('checkout.types')">
       <article v-for="category in availableSeatCategories" :key="category.id" class="category-card">
         <div class="category-heading">
           <span class="legend-dot" :class="`legend-dot--${category.id}`" aria-hidden="true"></span>
@@ -262,22 +258,22 @@ function clearSelection() {
       </article>
     </section>
 
-    <div class="seat-legend" aria-label="Seat status">
+    <div class="seat-legend" :aria-label="t('checkout.status')">
       <span class="legend-item">
         <span class="legend-dot legend-dot--selected" aria-hidden="true">✓</span>
-        Selected
+        {{ t('checkout.selected') }}
       </span>
 
       <span class="legend-item">
         <span class="legend-dot legend-dot--occupied" aria-hidden="true">×</span>
-        Occupied
+        {{ t('checkout.occupied') }}
       </span>
     </div>
 
     <hr />
 
-    <section class="selection-summary" aria-label="Selected seats" aria-live="polite">
-      <h2>Your selection</h2>
+    <section class="selection-summary" :aria-label="t('checkout.chosen')" aria-live="polite">
+      <h2>{{ t('checkout.yourChoice') }}</h2>
 
       <ul v-if="selectedGroups.length">
         <li v-for="group in selectedGroups" :key="group">
@@ -285,19 +281,19 @@ function clearSelection() {
         </li>
       </ul>
 
-      <p v-else>No seats selected.</p>
+      <p v-else>{{ t('checkout.none') }}</p>
 
-      <p>Tickets: {{ selectedSeats.length }}</p>
+      <p>{{ t('checkout.quantity') }}: {{ selectedSeats.length }}</p>
 
       <p>
-        <strong>Total: {{ formatPrice(totalCents) }}</strong>
+        <strong>{{ t('checkout.total') }}: {{ formatPrice(totalCents) }}</strong>
       </p>
     </section>
 
     <div class="selection-actions">
       <button type="button" class="clear-button" :disabled="checkingAvailability || selectedSeats.length === 0"
         @click="clearSelection">
-        Clear selection
+        {{ t('checkout.clear') }}
       </button>
 
       <button type="button" class="checkout-button" :disabled="checkingAvailability || selectedSeats.length === 0"
