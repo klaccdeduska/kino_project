@@ -1,7 +1,11 @@
 import type { CinemaMail } from './mail.service';
+import QRCode from 'qrcode';
+import { ticketPdf } from './ticket-pdf';
 
 const copy = {
   ru: {
+    present: 'Покажите QR-код при входе',
+    attached: 'Все билеты также в приложенном PDF.',
     ready: 'Ваши билеты готовы',
     seat: 'Место',
     type: 'Билет',
@@ -25,6 +29,8 @@ const copy = {
     halls: ['Зал 1', 'Зал 2', '3D-зал', 'Панорама', 'Космос'],
   },
   et: {
+    present: 'Näita QR-koodi sissepääsu juures',
+    attached: 'Kõik piletid on ka lisatud PDF-failis.',
     ready: 'Sinu piletid on valmis',
     seat: 'Koht',
     type: 'Pilet',
@@ -48,6 +54,8 @@ const copy = {
     halls: ['Saal 1', 'Saal 2', '3D-saal', 'Panoraam', 'Kosmos'],
   },
   en: {
+    present: 'Show the QR code at the entrance',
+    attached: 'All tickets are also in the attached PDF.',
     ready: 'Your tickets are ready',
     seat: 'Seat',
     type: 'Ticket',
@@ -89,6 +97,7 @@ export interface Confirmation {
     contentType: 'image/jpeg' | 'image/png' | 'image/webp';
   };
   tickets: {
+    code: string;
     seat: string;
     category: 'adult' | 'child' | 'student' | 'senior';
     seatType: 'standard' | 'double' | 'vip';
@@ -105,10 +114,20 @@ function escape(value: string) {
     .replaceAll("'", '&#39;');
 }
 
-export function bookingConfirmation(
+export async function bookingConfirmation(
   data: Confirmation,
   now = new Date(),
-): CinemaMail {
+): Promise<CinemaMail> {
+  const codes = data.tickets.map((ticket) => ticket.code);
+  if (
+    !codes.length ||
+    codes.some(
+      (code) => !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(code),
+    ) ||
+    new Set(codes.map((code) => code.toLowerCase())).size !== codes.length
+  ) {
+    throw new Error('Each ticket must have a unique admission code');
+  }
   const { language, email } = data.owner;
   const t = copy[language];
   const base = new URL(process.env.FRONTEND_URL || 'http://localhost:5173');
@@ -165,6 +184,29 @@ export function bookingConfirmation(
     data.tickets.reduce((sum, ticket) => sum + ticket.priceCents, 0),
   );
   const info = [data.ageRating, data.format].filter(Boolean).join(' · ');
+  const pages: Array<
+    (typeof rows)[number] & { code: string; qr: Buffer; cid: string }
+  > = [];
+  for (const [index, row] of rows.entries()) {
+    const code = codes[index];
+    const qr = await QRCode.toBuffer(code, {
+      errorCorrectionLevel: 'M',
+      margin: 4,
+      scale: 10,
+    });
+    pages.push({ ...row, code, qr, cid: 'seat-' + index + '@bubliki.test' });
+  }
+  const pdf = await ticketPdf({
+    title: data.title,
+    info,
+    when,
+    location,
+    pages,
+    zone: t.zone,
+    seatLabel: t.seat,
+    present: t.present,
+    demo: t.demo,
+  });
   const text = [
     t.ready,
     data.title,
@@ -175,6 +217,7 @@ export function bookingConfirmation(
     '',
     ...rows.map((row) => [row.seat, row.type, row.price].join(' — ')),
     t.total + ' ' + total,
+    t.attached,
     '',
     cancellation,
     t.open + ' ' + url.href,
@@ -202,6 +245,19 @@ ${data.poster ? '<td width="82"><img src="cid:poster@bubliki.test" width="70" al
 ${rows.map((row) => `<tr><td style="${cell}"><b>${escape(row.seat)}</b></td><td style="${cell};padding:12px 10px">${escape(row.type)}</td><td style="${cell};text-align:right;white-space:nowrap">${row.price}</td></tr>`).join('')}
 <tr><th colspan="2" style="text-align:left;padding:16px 0">${t.total}</th><td style="text-align:right;font-size:19px;font-weight:bold;color:#d9caff;white-space:nowrap">${total}</td></tr>
 </table>
+<div style="text-align:center;padding:12px 0 18px">
+<b>${t.present}</b>
+<div style="font-size:13px;color:#cdc3df">${t.attached}</div>
+${pages
+  .map(
+    (
+      page,
+    ) => `<div style="display:inline-block;width:208px;max-width:100%;margin-top:16px">
+<img src="cid:${page.cid}" width="185" height="185" style="display:block;margin:auto;border-radius:8px" alt="QR · ${escape(page.seat)}">
+<div style="padding-top:6px;color:#e3d6ff;font-size:17px;font-weight:bold">${t.seat} ${escape(page.seat)}</div></div>`,
+  )
+  .join('')}
+</div>
 <a href="${escape(url.href)}" style="display:block;text-align:center;padding:14px;background:#c4b5fd;color:#21152e;border-radius:10px;font-weight:bold;text-decoration:none">${t.open}</a>
 <p style="padding:12px 15px;border-left:3px solid #b9a2ff;background:#30263f;color:#ede5ff;font-size:14px">${escape(cancellation)}</p>
 <div style="font-size:12px;color:#c5bbd5;word-break:break-all">${t.order} · ${escape(data.orderId)}</div>
@@ -212,14 +268,27 @@ ${rows.map((row) => `<tr><td style="${cell}"><b>${escape(row.seat)}</b></td><td 
     subject: t.ready + ' · ' + data.title.replace(/[\r\n]/g, ' '),
     text,
     html,
-    attachments: data.poster
-      ? [
-          {
-            filename: 'poster.' + data.poster.contentType.split('/')[1],
-            cid: 'poster@bubliki.test',
-            ...data.poster,
-          },
-        ]
-      : [],
+    attachments: [
+      ...(data.poster
+        ? [
+            {
+              filename: 'poster.' + data.poster.contentType.split('/')[1],
+              cid: 'poster@bubliki.test',
+              ...data.poster,
+            },
+          ]
+        : []),
+      ...pages.map((page, index) => ({
+        filename: 'ticket-' + (index + 1) + '.png',
+        cid: page.cid,
+        content: page.qr,
+        contentType: 'image/png',
+      })),
+      {
+        filename: 'BUBLIKI-Tickets.pdf',
+        content: pdf,
+        contentType: 'application/pdf',
+      },
+    ],
   };
 }

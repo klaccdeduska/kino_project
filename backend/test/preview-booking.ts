@@ -19,7 +19,7 @@ async function preview() {
   await read('/info');
   for (const language of ['en', 'et', 'ru'] as const) {
     const orderId = randomUUID();
-    const message = bookingConfirmation(
+    const message = await bookingConfirmation(
       {
         owner: { email: 'demo@bubliki.test', language },
         orderId,
@@ -36,12 +36,14 @@ async function preview() {
         tickets: [
           {
             seat: 'C-4',
+            code: randomUUID(),
             category: 'adult',
             seatType: 'standard',
             priceCents: 800,
           },
           {
             seat: 'C-5',
+            code: randomUUID(),
             category: 'student',
             seatType: 'standard',
             priceCents: 700,
@@ -61,6 +63,8 @@ async function preview() {
     assert.ok(received.HTML.includes(orderId));
     assert.ok(received.Text.includes('15:30'));
     assert.equal(received.Inline[0].ContentID, 'poster@bubliki.test');
+    assert.equal(received.Inline.length, 3);
+    assert.equal(received.Attachments[0].FileName, 'BUBLIKI-Tickets.pdf');
     console.log(language, item.ID, message.subject);
   }
 }
