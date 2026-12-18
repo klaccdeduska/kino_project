@@ -363,6 +363,19 @@ const messages = {
       connectionError: 'Could not connect to the server. Check your connection.',
     },
 
+    preferredGenres: {
+      title: 'Favorite genres',
+      description: 'Select the genres you enjoy to receive more relevant movie recommendations.',
+      selected: 'Selected genres: {count}',
+      save: 'Save genres',
+      saving: 'Saving...',
+      saved: 'Favorite genres saved.',
+      loading: 'Loading genres...',
+      loadError: 'Could not load genres.',
+      saveError: 'Could not save your favorite genres.',
+      retry: 'Try again',
+    },
+
     preferences: {
       title: 'Preferences',
       recommendations: 'Personalized recommendations',
@@ -742,6 +755,19 @@ const messages = {
       connectionError: 'Serveriga ei õnnestunud ühendust saada. Kontrolli ühendust.',
     },
 
+    preferredGenres: {
+      title: 'Lemmikžanrid',
+      description: 'Vali oma lemmikžanrid, et saada sobivamaid filmisoovitusi.',
+      selected: 'Valitud žanre: {count}',
+      save: 'Salvesta žanrid',
+      saving: 'Salvestamine...',
+      saved: 'Lemmikžanrid on salvestatud.',
+      loading: 'Žanrite laadimine...',
+      loadError: 'Žanrite laadimine ebaõnnestus.',
+      saveError: 'Lemmikžanrite salvestamine ebaõnnestus.',
+      retry: 'Proovi uuesti',
+    },
+
     preferences: {
       title: 'Eelistused',
       recommendations: 'Isikupärastatud soovitused',
@@ -1119,6 +1145,19 @@ const messages = {
       loginError: 'Не удалось войти. Попробуйте позже.',
       sessionError: 'Не удалось проверить сеанс. Войдите ещё раз.',
       connectionError: 'Не удалось подключиться к серверу. Проверьте соединение.',
+    },
+
+    preferredGenres: {
+      title: 'Любимые жанры',
+      description: 'Выберите интересующие вас жанры, чтобы получать более подходящие рекомендации фильмов.',
+      selected: 'Выбрано жанров: {count}',
+      save: 'Сохранить жанры',
+      saving: 'Сохранение...',
+      saved: 'Любимые жанры сохранены.',
+      loading: 'Загрузка жанров...',
+      loadError: 'Не удалось загрузить жанры.',
+      saveError: 'Не удалось сохранить любимые жанры.',
+      retry: 'Попробовать снова',
     },
 
     preferences: {

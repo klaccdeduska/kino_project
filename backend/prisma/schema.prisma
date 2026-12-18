@@ -140,6 +140,7 @@ model User {
   bookingOrders     BookingOrder[]
   reviews           Review[]
   favorites         Favorite[]
+  preferredGenres   UserPreferredGenre[]
 
   @@map("users")
 }
@@ -184,4 +185,14 @@ model TicketPricing {
   senior   Int
 
   @@map("ticket_pricing")
+}
+
+model UserPreferredGenre {
+  userId Int    @map("user_id")
+  genre  String @db.VarChar(100)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, genre])
+  @@map("user_preferred_genres")
 }

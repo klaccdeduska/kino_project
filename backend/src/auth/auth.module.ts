@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { DatabaseModule } from '../database/database.module';
 import { AuthController } from './auth.controller';
 import { FavoritesController } from './favorites.controller';
+import { PreferredGenresController } from './preferred-genres.controller';
 import { AuthService } from './auth.service';
 
 @Module({
@@ -15,8 +16,12 @@ import { AuthService } from './auth.service';
       },
     }),
   ],
-  controllers: [AuthController, FavoritesController],
+  controllers: [
+    AuthController,
+    FavoritesController,
+    PreferredGenresController,
+  ],
   providers: [AuthService],
   exports: [JwtModule, AuthService],
 })
-export class AuthModule {}
+export class AuthModule { }

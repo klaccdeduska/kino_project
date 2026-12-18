@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { currentUser } from '../stores/auth'
 import { useI18n } from 'vue-i18n'
 import { setLocale } from '../i18n'
+import PreferredGenres from '../components/PreferredGenres.vue'
 
 const name = ref('')
 const email = ref('')
@@ -116,7 +117,11 @@ async function saveProfile() {
 
           <input v-model="recommendationsEnabled" type="checkbox" role="switch" />
         </label>
+
+        <PreferredGenres />
+
       </section>
+
       <button type="submit">{{ t('profile.save') }}</button>
     </form>
   </main>
