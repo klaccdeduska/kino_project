@@ -203,7 +203,7 @@ async function dev() {
     child.once('error', error => { console.error(error.message); stop(1); });
     child.once('exit', code => { if (!stopping) stop(code || 1); });
   }
-  console.log('Website: http://localhost:5173 | API: http://localhost:3000/api/movies | Ctrl+C stops both.');
+  console.log('Website: http://localhost:5173 | API: http://localhost:3000/api/movies | Mailpit: http://127.0.0.1:8025 | Ctrl+C stops both.');
 }
 
 try {
