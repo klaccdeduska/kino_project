@@ -19,6 +19,7 @@ interface UserRow extends RowDataPacket {
   name: string | null;
   date_of_birth: string | null;
   language: string;
+  recommendations_enabled: number;
   role: 'user' | 'admin' | 'owner';
   session_version: number;
 }
@@ -80,7 +81,7 @@ export class AuthService {
     }
 
     const [users] = await this.database.pool.execute<UserRow[]>(
-      'SELECT id, email, password_hash, name, DATE_FORMAT(date_of_birth, "%Y-%m-%d") AS date_of_birth, language, role, session_version FROM users WHERE email = ?',
+      'SELECT id, email, password_hash, name, DATE_FORMAT(date_of_birth, "%Y-%m-%d") AS date_of_birth, language, recommendations_enabled, role, session_version FROM users WHERE email = ?',
       [normalizedEmail],
     );
 
@@ -127,12 +128,30 @@ export class AuthService {
 
   async updateProfile(
     request: Request,
-    body: { name?: string; dateOfBirth?: string; language?: string },
+    body: {
+      name?: string;
+      dateOfBirth?: string;
+      language?: string;
+      recommendationsEnabled?: boolean;
+    },
   ) {
     const current = await this.getAuthenticatedUser(request);
 
     const name = body.name?.trim() ?? current.name ?? null;
     const language = body.language?.trim() ?? current.language;
+    if (
+      body.recommendationsEnabled !== undefined &&
+      typeof body.recommendationsEnabled !== 'boolean'
+    ) {
+      throw new BadRequestException(
+        'Recommendations setting must be a boolean',
+      );
+    }
+
+    const recommendationsEnabled =
+      body.recommendationsEnabled === undefined
+        ? null
+        : Number(body.recommendationsEnabled);
 
     if (name !== null && name.length > 100) {
       throw new BadRequestException('Name is too long');
@@ -176,12 +195,23 @@ export class AuthService {
     }
 
     await this.database.pool.execute(
-      'UPDATE users SET name = ?, date_of_birth = ?, language = ? WHERE id = ?',
-      [name, dateOfBirth, language, current.id],
+      `UPDATE users
+       SET name = ?,
+           date_of_birth = ?,
+           language = ?,
+           recommendations_enabled = COALESCE(?, recommendations_enabled)
+       WHERE id = ?`,
+      [
+        name,
+        dateOfBirth,
+        language,
+        recommendationsEnabled,
+        current.id,
+      ],
     );
 
     const [rows] = await this.database.pool.execute<UserRow[]>(
-      'SELECT id, email, name, DATE_FORMAT(date_of_birth, "%Y-%m-%d") AS date_of_birth, language, role FROM users WHERE id = ?',
+      'SELECT id, email, name, DATE_FORMAT(date_of_birth, "%Y-%m-%d") AS date_of_birth, language, recommendations_enabled, role FROM users WHERE id = ?',
       [current.id],
     );
 
@@ -281,7 +311,7 @@ export class AuthService {
       throw new UnauthorizedException('Authentication required');
 
     const [rows] = await this.database.pool.execute<UserRow[]>(
-      'SELECT id, email, name, DATE_FORMAT(date_of_birth, "%Y-%m-%d") AS date_of_birth, language, role, session_version FROM users WHERE id = ?',
+      'SELECT id, email, name, DATE_FORMAT(date_of_birth, "%Y-%m-%d") AS date_of_birth, language, recommendations_enabled, role, session_version FROM users WHERE id = ?',
       [payload.sub],
     );
 
@@ -301,6 +331,7 @@ export class AuthService {
       name: user.name,
       dateOfBirth: user.date_of_birth,
       language: user.language,
+      recommendationsEnabled: Boolean(user.recommendations_enabled),
       role: user.role,
     };
   }

@@ -362,6 +362,13 @@ const messages = {
       sessionError: 'Could not verify your session. Please sign in again.',
       connectionError: 'Could not connect to the server. Check your connection.',
     },
+
+    preferences: {
+      title: 'Preferences',
+      recommendations: 'Personalized recommendations',
+      recommendationsDescription: 'Allow movie recommendations based on your interests, favorites and booking history.',
+    },
+
     profile: {
       title: 'My profile',
       name: 'Name',
@@ -734,6 +741,13 @@ const messages = {
       sessionError: 'Seanssi ei õnnestunud kontrollida. Logi uuesti sisse.',
       connectionError: 'Serveriga ei õnnestunud ühendust saada. Kontrolli ühendust.',
     },
+
+    preferences: {
+      title: 'Eelistused',
+      recommendations: 'Isikupärastatud soovitused',
+      recommendationsDescription: 'Luba filmisoovitusi oma huvide, lemmikute ja tellimuste ajaloo põhjal.',
+    },
+
     profile: {
       title: 'Minu profiil',
       name: 'Nimi',
@@ -1106,6 +1120,13 @@ const messages = {
       sessionError: 'Не удалось проверить сеанс. Войдите ещё раз.',
       connectionError: 'Не удалось подключиться к серверу. Проверьте соединение.',
     },
+
+    preferences: {
+      title: 'Предпочтения',
+      recommendations: 'Персональные рекомендации',
+      recommendationsDescription: 'Разрешить рекомендации фильмов на основе ваших интересов, избранного и истории заказов.',
+    },
+
     profile: {
       title: 'Мой профиль',
       name: 'Имя',

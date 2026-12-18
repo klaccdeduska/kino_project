@@ -1,0 +1,2 @@
+ALTER TABLE `users`
+ADD COLUMN `recommendations_enabled` BOOLEAN NOT NULL DEFAULT TRUE;

@@ -131,6 +131,7 @@ model User {
   name              String?        @db.VarChar(100)
   dateOfBirth       DateTime?      @map("date_of_birth") @db.Date
   language          String         @default("et") @db.VarChar(5)
+  recommendationsEnabled Boolean @default(true) @map("recommendations_enabled")
   role              UserRole       @default(user)
   sessionVersion    Int            @default(0) @map("session_version") @db.UnsignedInt
   resetTokenHash    String?        @map("reset_token_hash") @db.VarChar(64)

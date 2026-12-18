@@ -14,6 +14,7 @@ const user: UserProfile = {
   name: null,
   dateOfBirth: null,
   language: 'en',
+  recommendationsEnabled: true,
   role: 'user',
 }
 

@@ -39,7 +39,13 @@ export class AuthController {
   @Put('profile')
   updateProfile(
     @Req() request: Request,
-    @Body() body: { name?: string; dateOfBirth?: string; language?: string },
+    @Body()
+    body: {
+      name?: string;
+      dateOfBirth?: string;
+      language?: string;
+      recommendationsEnabled?: boolean;
+    },
   ) {
     return this.authService.updateProfile(request, body);
   }
