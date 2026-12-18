@@ -363,6 +363,13 @@ const messages = {
       connectionError: 'Could not connect to the server. Check your connection.',
     },
 
+    excludedMovies: {
+      exclude: "Don't recommend this movie",
+      restore: 'Allow recommendations again',
+      retry: 'Try again',
+      error: 'Could not update movie preferences.',
+    },
+
     preferredGenres: {
       title: 'Favorite genres',
       description: 'Select the genres you enjoy to receive more relevant movie recommendations.',
@@ -755,6 +762,13 @@ const messages = {
       connectionError: 'Serveriga ei õnnestunud ühendust saada. Kontrolli ühendust.',
     },
 
+    excludedMovies: {
+      exclude: 'Ära soovita seda filmi',
+      restore: 'Luba seda filmi uuesti soovitada',
+      retry: 'Proovi uuesti',
+      error: 'Filmieelistuste uuendamine ebaõnnestus.',
+    },
+
     preferredGenres: {
       title: 'Lemmikžanrid',
       description: 'Vali oma lemmikžanrid, et saada sobivamaid filmisoovitusi.',
@@ -1145,6 +1159,13 @@ const messages = {
       loginError: 'Не удалось войти. Попробуйте позже.',
       sessionError: 'Не удалось проверить сеанс. Войдите ещё раз.',
       connectionError: 'Не удалось подключиться к серверу. Проверьте соединение.',
+    },
+
+    excludedMovies: {
+      exclude: 'Не рекомендовать этот фильм',
+      restore: 'Вернуть в рекомендации',
+      retry: 'Попробовать снова',
+      error: 'Не удалось обновить предпочтения.',
     },
 
     preferredGenres: {

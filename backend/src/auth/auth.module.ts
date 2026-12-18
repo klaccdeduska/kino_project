@@ -5,6 +5,7 @@ import { AuthController } from './auth.controller';
 import { FavoritesController } from './favorites.controller';
 import { PreferredGenresController } from './preferred-genres.controller';
 import { AuthService } from './auth.service';
+import { ExcludedMoviesController } from './excluded-movies.controller';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { AuthService } from './auth.service';
     AuthController,
     FavoritesController,
     PreferredGenresController,
+    ExcludedMoviesController,
   ],
   providers: [AuthService],
   exports: [JwtModule, AuthService],

@@ -24,6 +24,7 @@ model Movie {
   trailer          String?   @map("trailer_url") @db.VarChar(1000)
   reviews          Review[]
   favorites        Favorite[]
+  excludedBy       UserExcludedMovie[]
   sessions         Session[]
 
   @@map("movies")
@@ -141,6 +142,7 @@ model User {
   reviews           Review[]
   favorites         Favorite[]
   preferredGenres   UserPreferredGenre[]
+  excludedMovies    UserExcludedMovie[]
 
   @@map("users")
 }
@@ -195,4 +197,17 @@ model UserPreferredGenre {
 
   @@id([userId, genre])
   @@map("user_preferred_genres")
+}
+
+model UserExcludedMovie {
+  userId    Int      @map("user_id")
+  movieId   Int      @map("movie_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@id([userId, movieId])
+  @@index([movieId])
+  @@map("user_excluded_movies")
 }
