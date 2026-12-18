@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import BookingSteps from '../components/BookingSteps.vue'
 import CancellationNotice from '../components/CancellationNotice.vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { currentUser } from '../stores/auth'
+import { getMailMode, type MailMode } from '../api'
 import { RouterLink, useRouter } from 'vue-router'
 import CheckoutCountdown from '../components/CheckoutCountdown.vue'
 import { ApiError } from '../api'
@@ -21,6 +23,10 @@ import {
 
 const router = useRouter()
 const { t } = useI18n()
+const mode = ref<MailMode>()
+watch(() => currentUser.value?.email, async email => {
+  if (email) mode.value = await getMailMode().then(r => r.mode).catch(() => undefined)
+}, { immediate: true })
 
 const draft = computed(() => {
   const selection = bookingState.value.draft
@@ -208,6 +214,9 @@ async function pay() {
             </template>
           </div>
           <CancellationNotice show-notice :date="draft.date" :time="draft.time" />
+          <p v-if="mode && currentUser?.email" style="overflow-wrap: anywhere">
+            {{ t('delivery.' + mode, { email: currentUser.email }) }}
+          </p>
           <button class="pay-button" type="button" :disabled="submitting || draft.seats.length === 0 || !remainingSeconds
             " :aria-busy="submitting" @click="pay">
             {{ submitting ? t('checkout.processing') : t('checkout.pay') }}

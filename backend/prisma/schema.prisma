@@ -104,7 +104,15 @@ model BookingOrder {
   user                  User?     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   ticketSnapshot        Json?     @map("ticket_snapshot")
   totalCents            Int?      @map("total_cents") @db.UnsignedInt
+  mailStatus            String?   @map("mail_status") @db.VarChar(12)
+  mailMode              String?   @map("mail_mode") @db.VarChar(10)
+  mailRequested         DateTime? @map("mail_requested") @db.DateTime(0)
+  mailDue               DateTime? @map("mail_due") @db.DateTime(0)
+  mailAttempts          Int       @default(0) @map("mail_attempts") @db.UnsignedInt
+  mailClaim             String?   @map("mail_claim") @db.Char(36)
 
+  @@index([mailClaim], map: "idx_ticket_claim")
+  @@index([mailMode, mailStatus, mailDue], map: "idx_ticket_mail")
   @@id([sessionId, orderId])
   @@index([userId], map: "idx_booking_orders_user")
   @@map("booking_orders")

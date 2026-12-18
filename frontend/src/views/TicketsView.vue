@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TicketMail from '../components/TicketMail.vue'
 import BookingSteps from '../components/BookingSteps.vue'
 import qrcode from 'qrcode-generator'
 import { computed, ref, watch } from 'vue'
@@ -148,6 +149,7 @@ function printTickets() {
       <section v-else-if="order?.cancelledAt" class="save-panel" role="status">
         <div>
           <h1>{{ t('cancel.done') }}</h1>
+          <TicketMail :order="order" />
           <p>
             {{ order.movieTitle }} · {{ formatSessionDate(order.date) }} ·
             {{ order.time }}
@@ -169,6 +171,7 @@ function printTickets() {
           </div>
         </section>
 
+        <TicketMail :key="order.id" :order="order" />
         <section class="order-summary" :aria-label="t('checkout.summary')">
           <div>
             <span class="detail-label">{{ t('checkout.reference') }}</span>

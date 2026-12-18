@@ -318,7 +318,17 @@ export async function cancelBookedSeats(
   )
 }
 
+export type MailMode = 'smtp' | 'mailpit'
+export const getMailMode = () => get<{ mode: MailMode }>('/tickets/mail-mode')
+export const resendTickets = (order: UserTicketOrder) =>
+  get<{ mailStatus: 'pending', mailMode: MailMode }>(
+    `/tickets/my/${order.sessionId}/${encodeURIComponent(order.id)}/resend`,
+    { method: 'POST', credentials: 'include' },
+  )
+
 export interface UserTicketOrder {
+  mailStatus?: 'pending' | 'sent' | 'failed' | null
+  mailMode?: MailMode | null
   poster?: string | null
   cinemaName?: string | null
   cinemaCity?: string | null

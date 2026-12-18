@@ -6,6 +6,7 @@ import { MailModule } from '../src/mail/mail.module';
 import { MailService } from '../src/mail/mail.service';
 
 async function checkMailpit() {
+  process.env.MAIL_MODE = 'mailpit';
   const inbox = 'http://127.0.0.1:8025';
   const app = await NestFactory.createApplicationContext(MailModule, {
     logger: false,

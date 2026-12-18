@@ -6,6 +6,7 @@ import { bookingConfirmation } from '../src/mail/booking-confirmation';
 import { MailService } from '../src/mail/mail.service';
 
 async function preview() {
+  process.env.MAIL_MODE = 'mailpit';
   const mail = new MailService();
   const content = await readFile('../frontend/public/images/posters/1.jpg');
   const inbox = 'http://127.0.0.1:8025/api/v1';

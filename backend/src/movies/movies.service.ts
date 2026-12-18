@@ -1,4 +1,5 @@
 import { readPricing } from './ticket-pricing';
+import { mailMode } from '../mail/mail.service';
 import {
   BadRequestException,
   ConflictException,
@@ -112,6 +113,8 @@ interface StoredTicket {
 }
 
 interface UserTicketRow extends RowDataPacket {
+  mailStatus: string | null;
+  mailMode: string | null;
   poster: string | null;
   cinemaName: string | null;
   cinemaCity: string | null;
@@ -268,6 +271,7 @@ export class MoviesService {
       `
       SELECT
         o.order_id AS orderId,
+        o.mail_status AS mailStatus, o.mail_mode AS mailMode,
         o.session_id AS sessionId,
         s.movie_id AS movieId,
         m.title AS movieTitle,
@@ -305,6 +309,8 @@ o.total_cents AS totalCents,
         sessionId: number;
         movieId: number;
         movieTitle: string;
+        mailStatus: string | null;
+        mailMode: string | null;
         poster: string | null;
         cinemaName: string | null;
         cinemaCity: string | null;
@@ -343,6 +349,8 @@ o.total_cents AS totalCents,
           sessionId: row.sessionId,
           movieId: row.movieId,
           movieTitle: row.movieTitle,
+          mailStatus: row.mailStatus,
+          mailMode: row.mailMode,
           poster: row.poster,
           cinemaName: row.cinemaName,
           cinemaCity: row.cinemaCity,
@@ -637,8 +645,8 @@ o.total_cents AS totalCents,
     cancellation_token_hash,
     user_id,
     ticket_snapshot,
-    total_cents
-  ) VALUES (?, ?, ?, ?, ?, ?)`,
+    total_cents, mail_status, mail_mode, mail_requested, mail_due
+  ) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, NOW(), NOW())`,
           [
             sessionId,
             orderId,
@@ -646,6 +654,7 @@ o.total_cents AS totalCents,
             userId,
             JSON.stringify(ticketSnapshot),
             totalCents,
+            mailMode(),
           ],
         );
 
@@ -729,8 +738,10 @@ o.total_cents AS totalCents,
         [sessionId, orderId],
       );
       await connection.execute(
-        'UPDATE booking_orders SET cancelled_at = NOW() WHERE session_id = ? AND order_id = ?',
-        [sessionId, orderId],
+        `UPDATE booking_orders SET cancelled_at = NOW(), mail_status = 'pending',
+         mail_mode = ?, mail_requested = NOW(), mail_due = NOW(), mail_attempts = 0,
+         mail_claim = NULL WHERE session_id = ? AND order_id = ?`,
+        [mailMode(), sessionId, orderId],
       );
     });
   }

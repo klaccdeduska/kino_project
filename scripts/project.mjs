@@ -87,6 +87,10 @@ async function database(prepare = false, refresh = false) {
       }
     }
     if (prepare || refresh) {
+      const [mailColumns] = await connection.query("SHOW COLUMNS FROM booking_orders LIKE 'mail_status'");
+      if (!mailColumns.length) {
+        await connection.query(readFileSync(path.join(root, 'backend/prisma/migrations/9zzzzzzzzzzzz_ticket_mail/migration.sql'), 'utf8'));
+      }
       const movies = readFileSync(path.join(root, 'database/movies.sql'), 'utf8');
       await connection.query(movies.slice(movies.indexOf('INSERT INTO movies')).replace(/ON DUPLICATE KEY UPDATE[\s\S]+$/, 'ON DUPLICATE KEY UPDATE id = id;'));
     }

@@ -13,6 +13,8 @@ import {
 import type { Request } from 'express';
 import { MoviesService } from './movies.service';
 import { AuthService } from '../auth/auth.service';
+import { TicketDelivery } from '../mail/ticket-delivery';
+import { mailMode } from '../mail/mail.service';
 
 
 
@@ -21,7 +23,25 @@ export class TicketsController {
   constructor(
     private readonly movies: MoviesService,
     private readonly auth: AuthService,
+    private readonly delivery: TicketDelivery,
   ) { }
+
+  @Get('mail-mode')
+  deliveryMode() {
+    return { mode: mailMode() };
+  }
+
+  @Post('my/:sessionId/:orderId/resend')
+  @HttpCode(202)
+  async resend(
+    @Req() request: Request,
+    @Param('sessionId', ParseIntPipe) sessionId: number,
+    @Param('orderId') orderId: string,
+  ) {
+    const user = await this.auth.me(request);
+    await this.delivery.resend(sessionId, orderId, user.id);
+    return { mailStatus: 'pending', mailMode: mailMode() };
+  }
 
   @Get('my')
   async findMyTickets(@Req() request: Request) {

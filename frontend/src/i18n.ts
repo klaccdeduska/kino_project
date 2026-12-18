@@ -6,6 +6,17 @@ export type Locale = 'et' | 'ru' | 'en'
 
 const messages = {
   en: {
+    delivery: {
+      smtp: 'We’ll email PDF tickets to {email}.',
+      mailpit: 'Test mode. The message for {email} stays in Mailpit.',
+      pending: 'Sending email…',
+      sent: 'The mail server accepted the message.',
+      local: 'Message saved in Mailpit.',
+      failed: 'Email delivery failed.',
+      resend: 'Email my tickets',
+      wait: 'Please wait a minute before resending.',
+      error: 'Could not request delivery.',
+    },
     checkout: checkoutMessages.en,
     scanner: scannerMessages.en,
     cancel: {
@@ -365,6 +376,17 @@ const messages = {
     },
   },
   et: {
+    delivery: {
+      smtp: 'Saadame PDF-piletid aadressile {email}.',
+      mailpit: 'Testrežiim. Kiri aadressile {email} jääb Mailpiti.',
+      pending: 'Saadame kirja…',
+      sent: 'Meiliserver võttis kirja vastu.',
+      local: 'Kiri salvestati Mailpiti.',
+      failed: 'Kirja saatmine ebaõnnestus.',
+      resend: 'Saada piletid e-postiga',
+      wait: 'Enne uuesti saatmist oota minut.',
+      error: 'Saatmist ei saanud taotleda.',
+    },
     checkout: checkoutMessages.et,
     scanner: scannerMessages.et,
     cancel: {
@@ -726,6 +748,17 @@ const messages = {
     },
   },
   ru: {
+    delivery: {
+      smtp: 'Билеты в PDF отправим на {email}.',
+      mailpit: 'Тестовый режим. Письмо для {email} останется в Mailpit.',
+      pending: 'Отправляем письмо…',
+      sent: 'Почтовый сервер принял письмо.',
+      local: 'Письмо сохранено в Mailpit.',
+      failed: 'Не удалось отправить письмо.',
+      resend: 'Отправить билеты на почту',
+      wait: 'Повторить отправку можно через минуту.',
+      error: 'Не удалось запросить отправку.',
+    },
     checkout: checkoutMessages.ru,
     scanner: scannerMessages.ru,
     cancel: {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TicketMail from '../components/TicketMail.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ApiError, getMyTickets, type UserTicketOrder } from '../api'
@@ -117,6 +118,7 @@ const past = computed(() =>
                 query: { sessionId: order.sessionId },
               }">
                 {{ t(order.cancelledAt ? 'myTickets.viewBooking' : 'myTickets.viewTickets') }} → </RouterLink>
+              <TicketMail :order="order" />
             </article>
           </div>
         </section>

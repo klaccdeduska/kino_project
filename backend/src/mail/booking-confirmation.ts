@@ -4,6 +4,8 @@ import { ticketPdf } from './ticket-pdf';
 
 const copy = {
   ru: {
+    cancelled: 'Бронирование отменено',
+    invalid: 'Места освобождены. Билеты и QR-коды этого заказа больше не действуют.',
     present: 'Покажите QR-код при входе',
     attached: 'Все билеты также в приложенном PDF.',
     ready: 'Ваши билеты готовы',
@@ -29,6 +31,8 @@ const copy = {
     halls: ['Зал 1', 'Зал 2', '3D-зал', 'Панорама', 'Космос'],
   },
   et: {
+    cancelled: 'Broneering on tühistatud',
+    invalid: 'Kohad on vabastatud. Selle tellimuse piletid ja QR-koodid enam ei kehti.',
     present: 'Näita QR-koodi sissepääsu juures',
     attached: 'Kõik piletid on ka lisatud PDF-failis.',
     ready: 'Sinu piletid on valmis',
@@ -54,6 +58,8 @@ const copy = {
     halls: ['Saal 1', 'Saal 2', '3D-saal', 'Panoraam', 'Kosmos'],
   },
   en: {
+    cancelled: 'Booking cancelled',
+    invalid: 'The seats have been released. Tickets and QR codes for this booking are no longer valid.',
     present: 'Show the QR code at the entrance',
     attached: 'All tickets are also in the attached PDF.',
     ready: 'Your tickets are ready',
@@ -112,6 +118,20 @@ function escape(value: string) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+export function cancellationConfirmation(data: Confirmation): CinemaMail {
+  const {email,language}=data.owner;
+  const t=copy[language];
+  const when=new Intl.DateTimeFormat(language,{timeZone:'Europe/Tallinn',dateStyle:'long',timeStyle:'short',hourCycle:'h23'}).format(data.startsAt);
+  const lines=[data.title,when+' · '+t.zone,t.invalid,t.order+' · '+data.orderId,t.demo];
+  return {
+    to:email,subject:t.cancelled+' · BUBLIKI Cinema',
+    text:[t.cancelled,...lines].join('\n'),
+    html:`<div lang="${language}" style="max-width:560px;margin:auto;background:#211c2c;color:#faf8ff;padding:24px;border-radius:16px;font:15px/1.5 Arial,sans-serif;overflow-wrap:anywhere">
+    <b style="color:#cbbaff;letter-spacing:3px">BUBLIKI CINEMA</b><h1 style="font-size:24px">${t.cancelled}</h1>
+    ${lines.map(line=>'<p>'+escape(line)+'</p>').join('')}</div>`,
+  };
 }
 
 export async function bookingConfirmation(
