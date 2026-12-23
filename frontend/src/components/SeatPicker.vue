@@ -28,6 +28,19 @@ const showDetails = ref(false)
 function seatKind(row: HallRow, position: number) {
   return row.specialSeats?.[position] ?? row.category
 }
+
+function besideWheelchair(row: HallRow, position: number) {
+  if (row.category === 'double' || seatKind(row, position) === 'accessible') return false
+  return row.specialSeats?.[position - 1] === 'accessible' ||
+    row.specialSeats?.[position + 1] === 'accessible'
+}
+
+const nearbySeats = computed(() => props.rows.flatMap(row =>
+  Array.from({ length: row.seatCount }, (_, index) => index + 1)
+    .filter(position => besideWheelchair(row, position))
+    .map(position => `${row.id}-${position}`),
+))
+const widestRow = computed(() => Math.max(0, ...props.rows.map(row => row.seatCount)))
 const seatCategories = computed(() => [
   {
     id: 'standard',
@@ -185,7 +198,8 @@ function seatDescription(row: HallRow, seat: number) {
 
   const placeLabel = row.category === 'double' ? t('checkout.pair') : t('checkout.single')
 
-  return `${t('checkout.row')} ${row.id}, ${placeLabel} ${seatLabel(row, seat)}, ${category}, ${price}, ${t('checkout.' + status)}`
+  const neighbour = besideWheelchair(row, seat) ? ', ' + t('checkout.besideWheelchair') : ''
+  return `${t('checkout.row')} ${row.id}, ${placeLabel} ${seatLabel(row, seat)}, ${category}${neighbour}, ${price}, ${t('checkout.' + status)}`
 }
 
 function clearSelection() {
@@ -217,14 +231,22 @@ function clearSelection() {
         <span class="legend-dot" :class="`legend-dot--${category.id}`" aria-hidden="true">{{ category.id === 'accessible' ? '♿︎' : category.id === 'superVip' ? '◆' : '' }}</span>
         <h3>{{ category.title }}</h3>
         <strong>{{ formatPrice(category.priceCents) }}</strong>
-        <span class="price-note">{{ category.priceNote }}</span>
-        <p v-if="showDetails || category.id === 'accessible'">{{ category.description }}</p>
       </article>
     </section>
+    <dl v-if="showDetails" class="seat-descriptions">
+      <div v-for="category in availableSeatCategories" :key="category.id">
+        <dt>{{ category.title }} · {{ formatPrice(category.priceCents) }} {{ category.priceNote }}</dt>
+        <dd>{{ category.description }}
+          <span v-if="category.id === 'accessible' && nearbySeats.length">
+            {{ t('checkout.nearbySeats', { seats: nearbySeats.join(', ') }) }}
+          </span>
+        </dd>
+      </div>
+    </dl>
     <p class="hall-hint">{{ t('checkout.hint') }}</p>
 
     <div class="hall-scroll" tabindex="0" role="region" :aria-label="t('checkout.map')">
-      <div class="hall">
+      <div class="hall" :style="{ '--columns': widestRow }">
         <div class="seats-grid">
           <div v-for="row in rows" :key="row.id" class="seat-row" role="group"
             :aria-label="`${t('checkout.row')} ${row.id}`">
@@ -237,6 +259,7 @@ function clearSelection() {
                 `seat--${seatKind(row, seat)}`,
                 {
                   'seat--selected': isGroupSelected(getSeatGroup(row, seat)),
+                  'seat--nearby': besideWheelchair(row, seat),
                   'seat--occupied': isGroupOccupied(getSeatGroup(row, seat)),
                 },
               ]" :disabled="checkingAvailability ||
@@ -259,7 +282,8 @@ function clearSelection() {
 
                     <template v-else-if="seatKind(row, seat) === 'accessible'">♿︎</template>
                     <template v-else-if="seatKind(row, seat) === 'superVip'">◆</template>
-                    <template v-else-if="row.category === 'vip'"> ★ </template>
+                    <template v-else-if="besideWheelchair(row, seat)">{{ row.specialSeats?.[seat - 1] === 'accessible' ? '←' : '→' }}</template>
+                    <template v-else-if="seatKind(row, seat) === 'vip'"> ★ </template>
                   </span>
                 </span>
 
@@ -547,6 +571,11 @@ function clearSelection() {
   gap: 10px;
 }
 
+.seat--nearby:not(.seat--occupied, .seat--selected) .seat-back {
+  border-color: #77c8f2;
+}
+.seat--nearby .seat-status { font-size: 15px; }
+
 /* Chairs */
 .seat {
   --chair-fill: #c8c0de;
@@ -701,33 +730,28 @@ function clearSelection() {
 
 /* Category descriptions */
 .seat-categories {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 10px;
-  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  padding: 14px 0;
+  border-block: 1px solid #ffffff14;
 }
 .category-card {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #ffffff06;
-  border: 1px solid #ffffff12;
-  font-size: 14px;
+  gap: 7px;
+  font-size: 13px;
 }
 .category-card h3 {
   font-size: inherit;
-  margin: 0 auto 0 0;
+  font-weight: 500;
+  margin: 0;
 }
-.category-card p, .price-note {
-  font-size: 12px;
-  line-height: 1.45;
-  color: #c0bacd;
-}
-.category-card p { margin: 0; flex-basis: 100%; }
-.category-card strong { white-space: nowrap; }
+.category-card strong { white-space: nowrap; color: #d3c4ff; }
+.seat-descriptions { margin: 14px 0; font-size: 13px; line-height: 1.5; }
+.seat-descriptions div + div { margin-top: 10px; }
+.seat-descriptions dt { font-weight: 600; }
+.seat-descriptions dd { margin: 2px 0 0; color: #c0bacd; }
 
 /* Seat status */
 .seat-legend {
@@ -828,8 +852,9 @@ function clearSelection() {
 
   .hall {
     width: 100%;
-    min-width: 0;
+    min-width: calc(var(--columns) * 36px + 36px);
   }
+
 
   .seat-row {
     grid-template-columns: 16px minmax(0, 1fr) 16px;
@@ -891,13 +916,11 @@ function clearSelection() {
   }
 
   .seat-categories {
-    grid-template-columns: minmax(0, 1fr);
+    display: grid;
     gap: 10px;
   }
 
-  .category-card {
-    padding: 10px;
-  }
+  .category-card strong { margin-left: auto; }
 
   .selection-summary {
     padding: 16px;

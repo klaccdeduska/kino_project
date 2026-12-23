@@ -49,7 +49,7 @@ export interface AdminSessionDraft {
 export interface HallRow {
   id: string
   category: 'standard' | 'double' | 'vip' | 'superVip' | 'accessible'
-  specialSeats?: Record<number, 'accessible' | 'superVip'>
+  specialSeats?: Record<number, 'accessible' | 'superVip' | 'vip'>
   seatCount: number
 }
 

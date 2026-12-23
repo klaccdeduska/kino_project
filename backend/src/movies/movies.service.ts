@@ -51,7 +51,7 @@ export interface SessionRow extends RowDataPacket {
 export interface HallRow {
   id: string;
   category: SeatType;
-  specialSeats?: Record<number, 'accessible' | 'superVip'>;
+  specialSeats?: Record<number, 'accessible' | 'superVip' | 'vip'>;
   seatCount: number;
 }
 
@@ -196,6 +196,24 @@ export const selectSessions = (includeLayout = false) => `
 
 const upcomingSession = `${selectSessions(true)} WHERE s.movie_id = ? AND s.id = ? AND s.starts_at > NOW()`;
 
+// Counts are per row. Keep the centre seats together and leave a neighbour
+// next to each wheelchair space. Only the four seeded layouts use these plans.
+const demoPlans: Record<string, {
+  premiumRow: string;
+  superVip: number;
+  extraVip?: { row: string; count: number };
+  accessibleRows: string[];
+}> = {
+  'D6v C6d B6d A6v': { premiumRow: 'D', superVip: 2, accessibleRows: ['A'] },
+  'E8v D8d C8s B8s A8s': { premiumRow: 'E', superVip: 4, accessibleRows: ['A'] },
+  'G8s F8s E8v D8d C8s B8s A8s': {
+    premiumRow: 'E', superVip: 6, extraVip: { row: 'F', count: 4 }, accessibleRows: ['A'],
+  },
+  'H12v G14s F14s E14s D14s C14s B14s A14s': {
+    premiumRow: 'H', superVip: 8, extraVip: { row: 'G', count: 8 }, accessibleRows: ['A', 'B'],
+  },
+};
+
 function parseLayout(layout: BookingSessionRow['seatLayout']): HallRow[] {
   const rows = typeof layout === 'string'
     ? (JSON.parse(layout) as HallRow[])
@@ -203,19 +221,19 @@ function parseLayout(layout: BookingSessionRow['seatLayout']): HallRow[] {
   // Demo plans only. A hall with an explicit seat map always keeps its own assignments.
   if (rows.some(row => row.specialSeats)) return rows;
   const signature = rows.map(row => row.id + row.seatCount + row.category[0]).join(' ');
-  const demo = [
-    'G8s F8s E8v D8d C8s B8s A8s',
-    'E8v D8d C8s B8s A8s',
-    'H12v G14s F14s E14s D14s C14s B14s A14s',
-    'D6v C6d B6d A6v',
-  ];
-  if (!demo.includes(signature)) return rows;
-  const vip = rows.find(row => row.category === 'vip')!;
-  const accessible = rows.find(row => row.id === 'B' && row.category === 'standard') ?? vip;
+  const plan = demoPlans[signature];
+  if (!plan) return rows;
   return rows.map(row => {
     const specialSeats: NonNullable<HallRow['specialSeats']> = {};
-    if (row === accessible) specialSeats[1] = specialSeats[row.seatCount] = 'accessible';
-    if (row === vip) specialSeats[row.seatCount / 2] = specialSeats[row.seatCount / 2 + 1] = 'superVip';
+    if (plan.accessibleRows.includes(row.id)) {
+      specialSeats[1] = specialSeats[row.seatCount] = 'accessible';
+    }
+    const premium = row.id === plan.premiumRow;
+    const count = premium ? plan.superVip : plan.extraVip?.row === row.id ? plan.extraVip.count : 0;
+    const first = (row.seatCount - count) / 2 + 1;
+    for (let seat = first; seat < first + count; seat++) {
+      specialSeats[seat] = premium ? 'superVip' : 'vip';
+    }
     return { ...row, specialSeats };
   });
 }

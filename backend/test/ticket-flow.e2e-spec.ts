@@ -116,10 +116,13 @@ const port = Number(process.env.TICKET_TEST_PORT);
       ]);
       const session = await service.findSession(1, 1);
       expect(session?.seatLayout[0].specialSeats).toEqual({
+        3: 'superVip',
         4: 'superVip',
         5: 'superVip',
+        6: 'superVip',
       });
-      expect(session?.seatLayout[3].specialSeats).toEqual({
+      expect(session?.seatLayout[3].specialSeats).toEqual({});
+      expect(session?.seatLayout[4].specialSeats).toEqual({
         1: 'accessible',
         8: 'accessible',
       });
@@ -144,20 +147,20 @@ const port = Number(process.env.TICKET_TEST_PORT);
         buy({ 'C-1': 'child', 'C-2': 'parent', 'C-3': 'parent' }),
       ).rejects.toMatchObject({ status: 400 });
       await buy({
-        'B-1': 'disability',
-        'B-2': 'companion',
+        'A-8': 'disability',
+        'A-7': 'companion',
         'C-1': 'parent',
         'C-2': 'child',
-        'E-4': 'pregnancy',
+        'E-3': 'pregnancy',
       });
       const [paid] = await service.findUserOrders(7, { sessionId: 1, orderId });
       expect(paid.tickets['C-1'].priceCents).toBe(700);
       expect(paid.totalCents).toBe(3700);
-      expect(paid.tickets['B-1']).toMatchObject({
+      expect(paid.tickets['A-8']).toMatchObject({
         seatType: 'accessible',
         priceCents: 500,
       });
-      expect(paid.tickets['E-4']).toMatchObject({
+      expect(paid.tickets['E-3']).toMatchObject({
         seatType: 'superVip',
         priceCents: 1400,
       });

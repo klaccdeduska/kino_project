@@ -436,6 +436,34 @@ describe('Demo booking', () => {
     }
   })
 
+  it('keeps rows continuous, sofas intact and labels the adjacent seats', async () => {
+    i18n.global.locale.value = 'ru'
+    const wrapper = mount(SeatPicker, {
+      props: {
+        hallName: 'Hall 2', occupiedSeats: ['A-7'],
+        rows: [
+          { id: 'E', category: 'vip', seatCount: 8, specialSeats: { 3: 'superVip', 4: 'superVip', 5: 'superVip', 6: 'superVip' } },
+          { id: 'D', category: 'double', seatCount: 8 },
+          { id: 'A', category: 'standard', seatCount: 8, specialSeats: { 1: 'accessible', 8: 'accessible' } },
+        ],
+      },
+    })
+    try {
+      expect(wrapper.find('.cross-aisle, .seat--after-aisle').exists()).toBe(false)
+      expect(wrapper.findAll('.seats-grid > .seat-row')).toHaveLength(3)
+      expect(wrapper.findAll('.seat--superVip')).toHaveLength(4)
+      expect(wrapper.findAll('.seat--double')).toHaveLength(4)
+      const neighbours = wrapper.findAll('.seat--nearby')
+      expect(neighbours).toHaveLength(2)
+      expect(neighbours[0]!.attributes('aria-label')).toContain('Рядом с местом для коляски')
+      expect(neighbours[1]!.attributes('disabled')).toBeDefined()
+      await wrapper.get('.seat--accessible').trigger('click')
+      expect(neighbours[0]!.attributes('aria-pressed')).toBe('false')
+      await neighbours[0]!.trigger('click')
+      expect(wrapper.get('.summary-heading').text()).toContain('16.00')
+    } finally { wrapper.unmount() }
+  })
+
   it('distinguishes wheelchair spaces and Super VIP seats and updates the total', async () => {
     i18n.global.locale.value = 'ru'
     const wrapper = mount(SeatPicker, {
@@ -453,7 +481,9 @@ describe('Demo booking', () => {
       await wrapper.get('.seat--accessible').trigger('click')
       await wrapper.get('.seat--superVip').trigger('click')
       expect(wrapper.get('.summary-heading').text()).toContain('24.00')
+      expect(wrapper.find('.seat-descriptions').exists()).toBe(false)
       await wrapper.get('.seat-details').trigger('click')
+      expect(wrapper.get('.seat-descriptions').text()).toContain('коляски')
       expect(wrapper.text()).toContain('столик')
     } finally { wrapper.unmount() }
   })
