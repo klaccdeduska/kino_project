@@ -51,6 +51,7 @@ const port = Number(process.env.TICKET_TEST_PORT);
   });
 
   beforeEach(async () => {
+    await pool.query('UPDATE sessions SET starts_at=NOW()');
     await pool.query('DELETE FROM booking_orders');
     await pool.query('DELETE FROM booked_seats');
     await pool.execute(
@@ -101,6 +102,75 @@ const port = Number(process.env.TICKET_TEST_PORT);
       status: 404,
     });
     await pool.query('UPDATE sessions SET starts_at=NOW()');
+  });
+
+  it('rejects every old QR during admission after cancellation and resale', async () => {
+    const second = randomUUID();
+    const replacement = randomUUID();
+    const newOrder = randomUUID();
+    await pool.query('UPDATE sessions SET starts_at=NOW()+INTERVAL 1 DAY');
+    await pool.execute("INSERT INTO booked_seats VALUES (1,?,'A-2',?,NULL)", [
+      order,
+      second,
+    ]);
+    await pool.execute('UPDATE booking_orders SET ticket_snapshot=?', [
+      JSON.stringify([
+        { seat: 'A-1', code },
+        { seat: 'A-2', code: second },
+      ]),
+    ]);
+    await Promise.all([cancel(), cancel()]);
+    await pool.execute(
+      'INSERT INTO booking_orders (session_id,order_id,user_id,ticket_snapshot) VALUES (1,?,8,?)',
+      [newOrder, JSON.stringify([{ seat: 'A-1', code: replacement }])],
+    );
+    await pool.execute("INSERT INTO booked_seats VALUES (1,?,'A-1',?,NULL)", [
+      newOrder,
+      replacement,
+    ]);
+    await pool.query('UPDATE sessions SET starts_at=NOW()');
+    for (const old of [code, second]) {
+      await expect(service.admitTicket(old)).rejects.toMatchObject({
+        status: 404,
+        message: 'Ticket cancelled',
+      });
+    }
+    await expect(service.admitTicket(replacement)).resolves.toMatchObject({
+      seat: 'A-1',
+    });
+    await expect(service.admitTicket(replacement)).rejects.toMatchObject({
+      status: 409,
+    });
+  });
+
+  it('requires the QR to match the purchased seat and preserves legacy tickets', async () => {
+    await pool.execute('UPDATE booking_orders SET ticket_snapshot=?', [
+      JSON.stringify([{ seat: 'A-1', code: randomUUID() }]),
+    ]);
+    await expect(scan()).rejects.toMatchObject({ status: 404 });
+    await pool.query('UPDATE booking_orders SET ticket_snapshot=NULL');
+    await expect(scan()).resolves.toMatchObject({ seat: 'A-1' });
+  });
+
+  it('rejects stale seat records for cancelled or missing orders', async () => {
+    await pool.query('UPDATE booking_orders SET cancelled_at=NOW()');
+    await expect(scan()).rejects.toMatchObject({ status: 404 });
+    await pool.query('DELETE FROM booking_orders');
+    await expect(scan()).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('protects ownership and prevents cancellation after admission even if rescheduled', async () => {
+    await pool.query('UPDATE sessions SET starts_at=NOW()+INTERVAL 1 DAY');
+    await expect(
+      service.cancelBooking(1, 1, order, undefined, 8),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      service.cancelBooking(1, 1, order, randomUUID()),
+    ).rejects.toMatchObject({ status: 404 });
+    await pool.query('UPDATE sessions SET starts_at=NOW()');
+    await scan();
+    await pool.query('UPDATE sessions SET starts_at=NOW()+INTERVAL 1 DAY');
+    await expect(cancel()).rejects.toMatchObject({ status: 422 });
   });
 
   it('admits exactly once across two simultaneous scanners', async () => {

@@ -797,7 +797,8 @@ o.total_cents AS totalCents,
                 NOW() >= s.starts_at - INTERVAL 30 MINUTE AS admissionOpen,
                 NOW() >= DATE_ADD(s.starts_at, INTERVAL m.duration MINUTE) AS admissionClosed
          FROM booked_seats b
-         LEFT JOIN booking_orders o ON o.session_id = b.session_id AND o.order_id = b.order_id
+         JOIN booking_orders o ON o.session_id = b.session_id AND o.order_id = b.order_id
+           AND o.cancelled_at IS NULL
          JOIN sessions s ON s.id = b.session_id
          JOIN movies m ON m.id = s.movie_id
          JOIN halls h ON h.id = s.hall_id
@@ -815,15 +816,18 @@ o.total_cents AS totalCents,
       if (ticket.admissionClosed)
         throw new GoneException('The screening has ended');
 
-      await connection.execute(
-        'UPDATE booked_seats SET admitted_at = NOW() WHERE ticket_code = ?',
-        [code],
-      );
       const snapshot: StoredTicket[] | null =
         typeof ticket.ticketSnapshot === 'string'
           ? JSON.parse(ticket.ticketSnapshot)
           : ticket.ticketSnapshot;
       const details = snapshot?.find((item) => item.seat === ticket.seat);
+      // Older orders predate snapshots. For newer orders both records must agree.
+      if (ticket.ticketSnapshot !== null && details?.code !== code.toLowerCase())
+        throw new NotFoundException('Ticket not found');
+      await connection.execute(
+        'UPDATE booked_seats SET admitted_at = NOW() WHERE ticket_code = ?',
+        [code],
+      );
       const {
         movieTitle,
         hallName,
