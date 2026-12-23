@@ -113,6 +113,8 @@ interface StoredTicket {
 }
 
 interface UserTicketRow extends RowDataPacket {
+  admitted: number;
+  resendAfter: number;
   mailStatus: string | null;
   mailMode: string | null;
   poster: string | null;
@@ -266,12 +268,14 @@ export class MoviesService {
 
   constructor(private readonly database: DatabaseService) { }
 
-  async findUserOrders(userId: number) {
+  async findUserOrders(userId: number, target?: { sessionId: number; orderId: string }) {
     const [rows] = await this.database.pool.execute<UserTicketRow[]>(
       `
       SELECT
         o.order_id AS orderId,
         o.mail_status AS mailStatus, o.mail_mode AS mailMode,
+        GREATEST(0, 60 - COALESCE(TIMESTAMPDIFF(SECOND, o.mail_requested, NOW()), 60)) AS resendAfter,
+        b.admitted_at IS NOT NULL AS admitted,
         o.session_id AS sessionId,
         s.movie_id AS movieId,
         m.title AS movieTitle,
@@ -297,9 +301,10 @@ o.total_cents AS totalCents,
         ON b.session_id = o.session_id
         AND b.order_id = o.order_id
       WHERE o.user_id = ?
+        ${target ? 'AND o.session_id = ? AND o.order_id = ?' : ''}
       ORDER BY s.starts_at DESC, o.order_id, b.seat
     `,
-      [userId],
+      target ? [userId, target.sessionId, target.orderId] : [userId],
     );
 
     const orders = new Map<
@@ -311,6 +316,7 @@ o.total_cents AS totalCents,
         movieTitle: string;
         mailStatus: string | null;
         mailMode: string | null;
+        resendAfter: number;
         poster: string | null;
         cinemaName: string | null;
         cinemaCity: string | null;
@@ -326,6 +332,7 @@ o.total_cents AS totalCents,
           string,
           {
             code: string | null;
+            admitted?: boolean;
             category?: StoredTicket['category'];
             seatType?: StoredTicket['seatType'];
             priceCents?: number;
@@ -334,6 +341,7 @@ o.total_cents AS totalCents,
       }
     >();
 
+    const purchasedCodes = new Map<string, string>();
     for (const row of rows) {
       const key = `${row.sessionId}:${row.orderId}`;
       let order = orders.get(key);
@@ -351,6 +359,7 @@ o.total_cents AS totalCents,
           movieTitle: row.movieTitle,
           mailStatus: row.mailStatus,
           mailMode: row.mailMode,
+          resendAfter: Number(row.resendAfter),
           poster: row.poster,
           cinemaName: row.cinemaName,
           cinemaCity: row.cinemaCity,
@@ -366,7 +375,7 @@ o.total_cents AS totalCents,
             (snapshot ?? []).map((ticket) => [
               ticket.seat,
               {
-                code: ticket.code,
+                code: null,
                 category: ticket.category,
                 seatType: ticket.seatType,
                 priceCents: ticket.priceCents,
@@ -375,12 +384,24 @@ o.total_cents AS totalCents,
           ),
         };
 
+        for (const ticket of snapshot ?? []) {
+          purchasedCodes.set(key + ':' + ticket.seat, ticket.code);
+        }
         orders.set(key, order);
       }
 
-      if (row.ticketSnapshot === null && row.seat !== null) {
-        order.seats.push(row.seat);
-        order.tickets[row.seat] = { code: row.ticketCode };
+      if (row.seat !== null && !row.cancelledAt) {
+        if (row.ticketSnapshot === null) {
+          order.seats.push(row.seat);
+          order.tickets[row.seat] = { code: null };
+        }
+        const ticket = order.tickets[row.seat];
+        if (ticket) {
+          ticket.admitted = Boolean(row.admitted);
+          const matches = row.ticketSnapshot === null ||
+            purchasedCodes.get(key + ':' + row.seat) === row.ticketCode;
+          ticket.code = !ticket.admitted && matches ? row.ticketCode : null;
+        }
       }
     }
 

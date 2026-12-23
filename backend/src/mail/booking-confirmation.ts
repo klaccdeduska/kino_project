@@ -9,6 +9,8 @@ const copy = {
     present: 'Покажите QR-код при входе',
     attached: 'Все билеты также в приложенном PDF.',
     ready: 'Ваши билеты готовы',
+    remaining: 'Неиспользованные билеты',
+    subtotal: 'Стоимость этих билетов',
     seat: 'Место',
     type: 'Билет',
     price: 'Цена',
@@ -36,6 +38,8 @@ const copy = {
     present: 'Näita QR-koodi sissepääsu juures',
     attached: 'Kõik piletid on ka lisatud PDF-failis.',
     ready: 'Sinu piletid on valmis',
+    remaining: 'Kasutamata piletid',
+    subtotal: 'Nende piletite hind',
     seat: 'Koht',
     type: 'Pilet',
     price: 'Hind',
@@ -63,6 +67,8 @@ const copy = {
     present: 'Show the QR code at the entrance',
     attached: 'All tickets are also in the attached PDF.',
     ready: 'Your tickets are ready',
+    remaining: 'Your unused tickets',
+    subtotal: 'Total for these tickets',
     seat: 'Seat',
     type: 'Ticket',
     price: 'Price',
@@ -87,6 +93,7 @@ const copy = {
 };
 
 export interface Confirmation {
+  partial?: boolean;
   owner: { email: string; language: keyof typeof copy };
   orderId: string;
   sessionId: number;
@@ -149,7 +156,10 @@ export async function bookingConfirmation(
     throw new Error('Each ticket must have a unique admission code');
   }
   const { language, email } = data.owner;
-  const t = copy[language];
+  const labels = copy[language];
+  const t = data.partial
+    ? { ...labels, ready: labels.remaining, total: labels.subtotal }
+    : labels;
   const base = new URL(process.env.FRONTEND_URL || 'http://localhost:5173');
   if (!['https:', 'http:'].includes(base.protocol))
     throw new Error('Invalid FRONTEND_URL');

@@ -1,4 +1,4 @@
-import { ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   ApiError,
@@ -18,6 +18,22 @@ export function useTicketOrder() {
   function reload() {
     reloadKey.value++
   }
+
+  // Recheck admission and cancellation when returning from another tab or app.
+  async function refreshVisibleOrder() {
+    const previous = order.value
+    if (document.hidden || !previous || previous.cancelledAt) return
+    try {
+      const fresh = await getMyTicketOrder(String(previous.sessionId), previous.id)
+      if (previous === order.value && JSON.stringify(previous) !== JSON.stringify(fresh)) {
+        order.value = fresh
+      }
+    } catch (e) {
+      if (previous === order.value && e instanceof ApiError && [401, 404].includes(e.status)) reload()
+    }
+  }
+  onMounted(() => document.addEventListener('visibilitychange', refreshVisibleOrder))
+  onUnmounted(() => document.removeEventListener('visibilitychange', refreshVisibleOrder))
 
   watch(
     [

@@ -17,6 +17,7 @@ let facing = 'environment'
 
 function stop() {
   generation++
+  lastCode = ''
   window.clearTimeout(timer)
   stream?.getTracks().forEach((track) => track.stop())
   stream = undefined

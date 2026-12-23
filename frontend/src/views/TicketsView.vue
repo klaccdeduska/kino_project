@@ -91,7 +91,8 @@ const tickets = computed(() => {
       seat,
       reference: code ?? `${current.id}-${seat}`,
       qrImage,
-      legacy: !code,
+      admitted: ticket?.admitted,
+      legacy: !code && !ticket?.admitted,
       category: ticket?.category
         ? t('checkout.' + ticket.category)
         : null,
@@ -111,7 +112,10 @@ function showCode(image: string, seat: string) {
   enlarged.value = { image, seat }
   qrDialog.value?.showModal()
 }
-watch(order, () => {
+watch(order, (current, previous) => {
+  const seat = enlarged.value?.seat
+  if (seat && current && current.id === previous?.id && !current.cancelledAt &&
+    current.tickets[seat]?.code && current.tickets[seat]?.code === previous.tickets[seat]?.code) return
   if (qrDialog.value?.open) qrDialog.value.close()
   enlarged.value = undefined
   posterFailed.value = false
@@ -193,7 +197,7 @@ function printTickets() {
         </div>
         <div class="ticket-list">
           <article v-for="(
-{ seat, reference, qrImage, legacy, category, seatType, priceCents },
+{ seat, reference, qrImage, legacy, admitted, category, seatType, priceCents },
     index
 ) in tickets" :key="reference" class="ticket"
             :aria-label="`${t('checkout.ticket')} ${index + 1}, ${t('checkout.row')} ${seat.split('-')[0]}, ${t('checkout.single')} ${seat.split('-')[1]}`">
@@ -220,7 +224,7 @@ function printTickets() {
                   {{ formatPrice(priceCents) }}
                 </strong>
               </div>
-              <p class="ticket-reference">{{ t('checkout.ticket') }}: {{ reference }}</p>
+              <p v-if="!admitted" class="ticket-reference">{{ t('checkout.ticket') }}: {{ reference }}</p>
               <small v-if="legacy">{{ t('checkout.legacy') }}</small>
             </div>
             <div class="ticket-stub">
@@ -229,6 +233,7 @@ function printTickets() {
                 <img class="ticket-qr" :src="qrImage" :alt="t('checkout.qr', { number: index + 1 })" width="148" height="148" />
                 <span class="print-action">{{ t('checkout.enlarge') }}</span>
               </button>
+              <strong v-if="admitted" class="admitted">{{ t('delivery.used') }}</strong>
               <strong class="seat-number">{{ seat.replace('-', '') }}</strong>
               <span class="ticket-count">{{ String(index + 1).padStart(2, '0') }} /
                 {{ String(order.seats.length).padStart(2, '0') }}</span>
@@ -511,6 +516,7 @@ h1 {
 .ticket-price { margin-left: auto; font-size: 15px; }
 .ticket-price span { color: #d7c6ff; font-weight: 400; }
 .seat-number { font-size: 24px; color: #dccaff; }
+.admitted { color: #b6efd4; font-size: .95rem; line-height: 1.4; text-align: center; }
 .qr-open { display: grid; gap: 10px; background: none; border: 0; color: #dbcaff; font: inherit; font-size: 13px; cursor: zoom-in; }
 .ticket-qr, dialog img { display: block; image-rendering: pixelated; border-radius: 8px; }
 dialog { width: min(94vw, 470px); border: none; border-radius: 18px; padding: 0; background: #1c1824; color: white; text-align: center; }

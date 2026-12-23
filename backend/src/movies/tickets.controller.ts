@@ -56,7 +56,7 @@ export class TicketsController {
     @Param('orderId') orderId: string,
   ) {
     const user = await this.auth.me(request);
-    const orders = await this.movies.findUserOrders(user.id);
+    const orders = await this.movies.findUserOrders(user.id, { sessionId, orderId });
 
     const order = orders.find(
       (item) => item.sessionId === sessionId && item.id === orderId,
@@ -77,7 +77,7 @@ export class TicketsController {
     @Param('orderId') orderId: string,
   ) {
     const user = await this.auth.me(request);
-    const orders = await this.movies.findUserOrders(user.id);
+    const orders = await this.movies.findUserOrders(user.id, { sessionId, orderId });
 
     const order = orders.find(
       (item) => item.sessionId === sessionId && item.id === orderId,

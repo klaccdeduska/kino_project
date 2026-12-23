@@ -98,6 +98,29 @@ it('decodes an actual ticket QR only once across consecutive frames and releases
   expect(stop).toHaveBeenCalledTimes(2)
 })
 
+it('waits for staff to retry a disconnected scan without counting it twice', async () => {
+  const request = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
+    ok: true, json: async () => ({ seat: 'C-5', movieTitle: 'Demo' }),
+  })
+  vi.stubGlobal('fetch', request)
+  const wrapper = camera(vi.fn())
+  try {
+    await wrapper.get('#admission-code').setValue(code)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('.shift b').text()).toBe('0')
+    expect(request).toHaveBeenCalledOnce()
+    await wrapper.get('.retry-check').trigger('click')
+    await flushPromises()
+    expect(request).toHaveBeenCalledTimes(2)
+    for (const [, options] of request.mock.calls) {
+      expect(options.body).toBe(JSON.stringify({ code }))
+    }
+    expect(wrapper.get('.shift b').text()).toBe('1')
+    expect(wrapper.find('.retry-check').exists()).toBe(false)
+  } finally { wrapper.unmount() }
+})
+
 it('retains manual admission after denied camera access and displays the opening time', async () => {
   const wrapper = camera(
     vi.fn().mockRejectedValue(new DOMException('Denied', 'NotAllowedError')),

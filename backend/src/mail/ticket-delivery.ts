@@ -94,6 +94,8 @@ export class TicketDelivery implements OnModuleInit, OnModuleDestroy {
            o.mail_attempts=0, o.mail_claim=NULL
        WHERE o.session_id=? AND o.order_id=? AND o.user_id=?
          AND o.cancelled_at IS NULL AND s.starts_at>NOW() AND o.ticket_snapshot IS NOT NULL
+         AND EXISTS (SELECT 1 FROM booked_seats b WHERE b.session_id=o.session_id
+           AND b.order_id=o.order_id AND b.admitted_at IS NULL AND b.ticket_code IS NOT NULL)
          AND (o.mail_requested IS NULL OR o.mail_requested <= NOW() - INTERVAL 60 SECOND)
          AND (o.mail_status IS NULL OR o.mail_status <> 'pending' OR o.mail_mode <> ?)`,
       [mailMode(), sessionId, orderId, userId, mailMode()],
@@ -102,7 +104,9 @@ export class TicketDelivery implements OnModuleInit, OnModuleDestroy {
     const [[order]] = await this.db.pool.execute<RowDataPacket[]>(
       `SELECT 1 FROM booking_orders o JOIN sessions s ON s.id=o.session_id
        WHERE o.session_id=? AND o.order_id=? AND o.user_id=? AND o.cancelled_at IS NULL
-       AND s.starts_at>NOW() AND o.ticket_snapshot IS NOT NULL`,
+       AND s.starts_at>NOW() AND o.ticket_snapshot IS NOT NULL
+       AND EXISTS (SELECT 1 FROM booked_seats b WHERE b.session_id=o.session_id
+         AND b.order_id=o.order_id AND b.admitted_at IS NULL AND b.ticket_code IS NOT NULL)`,
       [sessionId, orderId, userId],
     );
     if (!order) throw new NotFoundException('Booking unavailable');
@@ -183,6 +187,27 @@ export class TicketDelivery implements OnModuleInit, OnModuleDestroy {
             : (job.snapshot ?? []),
         poster: job.cancelled ? undefined : await poster(job.poster),
       };
+      if (!job.cancelled) {
+        const [available] = await pool.execute<RowDataPacket[]>(
+          'SELECT seat, ticket_code FROM booked_seats WHERE session_id=? AND order_id=? AND admitted_at IS NULL',
+          [job.sessionId, job.orderId],
+        );
+        const originalCount = data.tickets.length;
+        data.tickets = data.tickets.filter((ticket) =>
+          available.some(
+            (row) =>
+              row.seat === ticket.seat && row.ticket_code === ticket.code,
+          ),
+        );
+        data.partial = data.tickets.length < originalCount;
+        if (!data.tickets.length) {
+          await pool.execute(
+            'UPDATE booking_orders SET mail_status=NULL, mail_due=NULL, mail_claim=NULL WHERE mail_claim=?',
+            [claim],
+          );
+          return true;
+        }
+      }
       const message = job.cancelled
         ? cancellationConfirmation(data)
         : await bookingConfirmation(data);

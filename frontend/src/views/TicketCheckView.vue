@@ -21,6 +21,13 @@ type Check = {
   ticket?: TicketAdmission
 }
 const result = ref<Check>()
+const retryCode = ref('')
+watch(staffKey, () => { retryCode.value = '' })
+watch(result, (check, _, cleanup) => {
+  if (!check?.ticket) return
+  const timer = setTimeout(() => { result.value = undefined }, 8000)
+  cleanup(() => clearTimeout(timer))
+})
 const recent = ref<Check[]>([])
 const shiftKey = props.embedded
   ? 'admission.admin.count'
@@ -49,6 +56,7 @@ const errors: Record<number, string> = {
 }
 
 function reset() {
+  retryCode.value = ''
   result.value = undefined
   recent.value = []
   count.value = 0
@@ -94,6 +102,7 @@ function reason(cause: unknown) {
 async function checkTicket(scanned?: string) {
   if (pending.value || (!props.embedded && !staffKey.value.trim())) return
   const value = (scanned ?? code.value).trim().toLowerCase()
+  retryCode.value = ''
   pending.value = true
   result.value = undefined
   const time = new Date().toTimeString().slice(0, 8)
@@ -114,6 +123,7 @@ async function checkTicket(scanned?: string) {
       time,
       opensAt: cause instanceof ApiError ? cause.opensAt : undefined,
     }
+    if (check.key === 'failed') retryCode.value = value
   }
   pending.value = false
   result.value = check
@@ -186,6 +196,9 @@ async function checkTicket(scanned?: string) {
         <strong>{{
           t('scanner.' + result.key, { time: result.opensAt })
         }}</strong>
+        <button v-if="retryCode" type="button" class="retry-check" @click="checkTicket(retryCode)">
+          {{ t('scanner.retry') }}
+        </button>
         <template v-if="result.ticket">
           <p>
             {{ result.ticket.movieTitle }} · {{ result.ticket.sessionTime }}

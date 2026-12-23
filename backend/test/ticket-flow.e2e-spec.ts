@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 import mysql from 'mysql2/promise';
 import type { DatabaseService } from '../src/database/database.service';
 import { MoviesService } from '../src/movies/movies.service';
+import { issueCheckoutWindow } from '../src/movies/checkout-window';
+import { defaultPricing } from '../src/movies/ticket-pricing';
 
 // Use an empty disposable MariaDB database named ticket_test on localhost.
 const port = Number(process.env.TICKET_TEST_PORT);
@@ -22,8 +24,10 @@ const port = Number(process.env.TICKET_TEST_PORT);
   const code = randomUUID();
   const cancel = () => service.cancelBooking(1, 1, order, undefined, 7);
   const scan = () => service.admitTicket(code);
+  const previousSecret = process.env.JWT_SECRET;
 
   beforeAll(async () => {
+    process.env.JWT_SECRET = randomUUID();
     for (const sql of [
       'CREATE TABLE sessions (id INT PRIMARY KEY, movie_id INT, hall_id INT, starts_at DATETIME, format VARCHAR(10) DEFAULT "2D")',
       'CREATE TABLE movies (id INT, title TEXT, duration INT, age_rating TEXT, poster_url TEXT)',
@@ -33,6 +37,7 @@ const port = Number(process.env.TICKET_TEST_PORT);
       'CREATE TABLE cinemas (id INT, name TEXT, city TEXT)',
       'CREATE TABLE booking_orders (session_id INT, order_id CHAR(36), user_id INT, cancellation_token_hash TEXT, cancelled_at DATETIME, ticket_snapshot JSON)',
       'CREATE TABLE booked_seats (session_id INT, order_id CHAR(36), seat TEXT, ticket_code CHAR(36), admitted_at DATETIME)',
+      'ALTER TABLE booking_orders ADD created_at DATETIME DEFAULT CURRENT_TIMESTAMP, ADD total_cents INT',
       readFileSync(
         resolve(
           __dirname,
@@ -43,10 +48,19 @@ const port = Number(process.env.TICKET_TEST_PORT);
       "INSERT INTO movies VALUES (1,'Demo',90,'12+',NULL)",
       "INSERT INTO halls VALUES (1,NULL,'Hall',NULL)",
       "INSERT INTO sessions VALUES (1,1,1,NOW(),'2D')",
+      'ALTER TABLE sessions ADD language TEXT, ADD subtitles TEXT',
+      'ALTER TABLE users ADD date_of_birth DATE',
+      "INSERT INTO users VALUES (8,'second@bubliki.test','et','1990-01-01')",
+      "UPDATE users SET date_of_birth='1990-01-01'",
+      'ALTER TABLE halls ADD seat_layout JSON',
+      `UPDATE halls SET seat_layout='[{"id":"A","seatCount":8,"category":"standard"},{"id":"B","seatCount":4,"category":"double"},{"id":"C","seatCount":4,"category":"vip"}]'`,
+      'ALTER TABLE booked_seats ADD UNIQUE (session_id,seat(10)), ADD UNIQUE (ticket_code)',
     ])
       await pool.query(sql);
   });
   afterAll(async () => {
+    if (previousSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = previousSecret;
     await pool.end();
   });
 
@@ -75,6 +89,114 @@ const port = Number(process.env.TICKET_TEST_PORT);
     ]);
   });
 
+  it('sells the last seat to only one buyer and allows a new sale after cancellation', async () => {
+    await pool.query('UPDATE sessions SET starts_at=NOW()+INTERVAL 1 DAY');
+    const checkout = issueCheckoutWindow(1, 1, 600000, defaultPricing);
+    const buyers = [7, 8].map((id) => ({
+      id,
+      orderId: randomUUID(),
+      token: randomUUID(),
+    }));
+    const buy = (buyer: (typeof buyers)[number]) =>
+      service.bookSeats(
+        1,
+        1,
+        buyer.orderId,
+        ['C-1'],
+        buyer.token,
+        checkout.token,
+        buyer.id,
+        { 'C-1': 'student' },
+      );
+    const results = await Promise.allSettled(buyers.map(buy));
+    expect(
+      results.filter((result) => result.status === 'fulfilled'),
+    ).toHaveLength(1);
+    const winner = results.findIndex((result) => result.status === 'fulfilled');
+    expect(results[1 - winner]).toMatchObject({
+      status: 'rejected',
+      reason: { status: 409 },
+    });
+    const buyer = buyers[winner];
+    const original = await buy(buyer);
+    expect(results[winner]).toMatchObject({ value: original });
+    const [paid] = await service.findUserOrders(buyer.id, {
+      sessionId: 1,
+      orderId: buyer.orderId,
+    });
+    expect(paid.totalCents).toBe(defaultPricing.vip - defaultPricing.student);
+    expect(paid.mailStatus).toBe('pending');
+    await service.cancelBooking(1, 1, buyer.orderId, undefined, buyer.id);
+    await expect(buy(buyer)).rejects.toMatchObject({ status: 409 });
+    const next = await buy(buyers[1 - winner]);
+    expect(next.ticketCodes['C-1']).not.toBe(original.ticketCodes['C-1']);
+    await pool.query('UPDATE sessions SET starts_at=NOW()');
+    await expect(
+      service.admitTicket(original.ticketCodes['C-1']),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      service.admitTicket(next.ticketCodes['C-1']),
+    ).resolves.toMatchObject({ seat: 'C-1' });
+  });
+
+  it('keeps sofas together and rejects expired checkouts', async () => {
+    await pool.query('UPDATE sessions SET starts_at=NOW()+INTERVAL 1 DAY');
+    const buy = (seats: string[], ms = 60000) =>
+      service.bookSeats(
+        1,
+        1,
+        randomUUID(),
+        seats,
+        randomUUID(),
+        issueCheckoutWindow(1, 1, ms, defaultPricing).token,
+        7,
+      );
+    await expect(buy(['B-1'])).rejects.toMatchObject({ status: 400 });
+    await expect(buy(['B-1', 'B-2'], 0)).rejects.toMatchObject({ status: 410 });
+    await expect(buy(['B-1', 'B-2'])).resolves.toHaveProperty('ticketCodes');
+  });
+
+  it('only shows and resends unused QR codes from a group order', async () => {
+    const second = randomUUID();
+    const target = { sessionId: 1, orderId: order };
+    await pool.query('UPDATE sessions SET starts_at=NOW()+INTERVAL 15 MINUTE');
+    await pool.execute("INSERT INTO booked_seats VALUES (1,?,'A-2',?,NULL)", [
+      order,
+      second,
+    ]);
+    const base = { category: 'adult', seatType: 'standard', priceCents: 800 };
+    await pool.execute('UPDATE booking_orders SET ticket_snapshot=?', [
+      JSON.stringify([
+        { ...base, seat: 'A-1', code },
+        { ...base, seat: 'A-2', code: second },
+      ]),
+    ]);
+    await scan();
+    const mail = new MailService();
+    const send = jest.spyOn(mail, 'send').mockResolvedValue('test');
+    const worker = new TicketDelivery({ pool } as DatabaseService, mail);
+    await worker.resend(1, order, 7);
+    const [current] = await service.findUserOrders(7, target);
+    expect(current.resendAfter).toBeGreaterThan(0);
+    expect(current.tickets['A-1']).toMatchObject({
+      admitted: true,
+      code: null,
+    });
+    expect(current.tickets['A-2']).toMatchObject({
+      admitted: false,
+      code: second,
+    });
+    expect(await service.findUserOrders(8, target)).toEqual([]);
+    await worker.deliverNext();
+    expect(send.mock.calls[0][0].text).toContain('A-2');
+    expect(send.mock.calls[0][0].subject).toContain('Неиспользованные билеты');
+    expect(send.mock.calls[0][0].text).not.toContain('A-1');
+    await service.admitTicket(second);
+    await expect(worker.resend(1, order, 7)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
   it('restricts resend, claims once and sends cancellation without QR', async () => {
     await pool.query('UPDATE sessions SET starts_at=NOW()+INTERVAL 1 DAY');
     const mail = new MailService();
@@ -96,6 +218,8 @@ const port = Number(process.env.TICKET_TEST_PORT);
       status: 429,
     });
     await cancel();
+    const [cancelled] = await service.findUserOrders(7);
+    expect(cancelled.tickets['A-1'].code).toBeNull();
     await worker.deliverNext();
     expect(send.mock.calls[1][0].attachments).toBeUndefined();
     await expect(worker.resend(1, order, 7)).rejects.toMatchObject({

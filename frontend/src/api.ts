@@ -284,6 +284,7 @@ export async function admitTicket(
   staffKey?: string,
 ): Promise<TicketAdmission> {
   const response = await fetch(staffKey === undefined ? '/api/tickets/admit/admin' : '/api/tickets/admit', {
+    signal: AbortSignal.timeout?.(15000),
     method: 'POST',
     credentials: 'include',
     headers: {
@@ -327,6 +328,7 @@ export const resendTickets = (order: UserTicketOrder) =>
   )
 
 export interface UserTicketOrder {
+  resendAfter?: number
   mailStatus?: 'pending' | 'sent' | 'failed' | null
   mailMode?: MailMode | null
   poster?: string | null
@@ -348,6 +350,7 @@ export interface UserTicketOrder {
     string,
     {
       code: string | null
+      admitted?: boolean
       category?: 'adult' | 'child' | 'student' | 'senior'
       seatType?: 'standard' | 'double' | 'vip'
       priceCents?: number
