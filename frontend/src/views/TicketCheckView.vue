@@ -208,7 +208,7 @@ async function checkTicket(scanned?: string) {
             {{ result.ticket.seat }}
           </p>
           <span v-if="result.ticket.category">{{
-            t('checkout.' + result.ticket.category)
+            t('checkout.' + (['disability', 'pregnancy'].includes(result.ticket.category) ? 'concession' : result.ticket.category))
           }}</span>
           <span v-if="result.ticket.seatType">
             · {{ t('checkout.' + result.ticket.seatType) }}</span

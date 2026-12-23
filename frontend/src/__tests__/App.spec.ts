@@ -436,6 +436,56 @@ describe('Demo booking', () => {
     }
   })
 
+  it('distinguishes wheelchair spaces and Super VIP seats and updates the total', async () => {
+    i18n.global.locale.value = 'ru'
+    const wrapper = mount(SeatPicker, {
+      props: {
+        hallName: 'Hall 2', occupiedSeats: [],
+        rows: [
+          { id: 'B', category: 'standard', seatCount: 4, specialSeats: { 1: 'accessible' } },
+          { id: 'E', category: 'vip', seatCount: 4, specialSeats: { 2: 'superVip' } },
+        ],
+      },
+    })
+    try {
+      expect(wrapper.get('.seat--accessible').attributes('aria-label')).toContain('Место для коляски')
+      expect(wrapper.get('.seat--superVip').attributes('aria-label')).toContain('Super VIP')
+      await wrapper.get('.seat--accessible').trigger('click')
+      await wrapper.get('.seat--superVip').trigger('click')
+      expect(wrapper.get('.summary-heading').text()).toContain('24.00')
+      await wrapper.get('.seat-details').trigger('click')
+      expect(wrapper.text()).toContain('столик')
+    } finally { wrapper.unmount() }
+  })
+
+  it('requires the matching fare for a parent or companion and recalculates savings', async () => {
+    startTestCheckout({
+      movieId: 1, movieTitle: 'Demo', sessionId: 10, hallId: 1, hallName: 'Hall 1',
+      date: '2099-12-10', time: '13:00', seats: ['B-1', 'B-2'],
+    })
+    const router = createRouter({ history: createMemoryHistory(), routes: [
+      { path: '/payment', component: PaymentView },
+      { path: '/booking/:movieId', name: 'booking', component: SeatPicker },
+      upcomingRoute,
+    ] })
+    await router.push('/payment')
+    const wrapper = mount(PaymentView, { global: { plugins: [router, i18n] } })
+    try {
+      const [first, second] = wrapper.findAll('select')
+      const button = wrapper.get('.pay-button')
+      await first!.setValue('parent')
+      expect(button.attributes('disabled')).toBeDefined()
+      await second!.setValue('child')
+      expect(button.attributes('disabled')).toBeUndefined()
+      expect(wrapper.get('.total').text()).toContain('13.00')
+      await first!.setValue('companion')
+      expect(button.attributes('disabled')).toBeDefined()
+      await second!.setValue('disability')
+      expect(button.attributes('disabled')).toBeUndefined()
+      expect(wrapper.get('.total').text()).toContain('10.00')
+    } finally { wrapper.unmount() }
+  })
+
   it('removes one seat or a complete sofa directly from the summary', async () => {
     const wrapper = mount(SeatPicker, {
       props: {

@@ -26,6 +26,12 @@ const copy = {
     child: 'Детский',
     student: 'Студенческий',
     senior: 'Пенсионный',
+    superVip: 'Super VIP',
+    accessible: 'Место для коляски',
+    pregnancy: 'Льготный',
+    parent: 'Родитель с ребёнком',
+    disability: 'Льготный',
+    companion: 'Сопровождающий',
     standard: 'Стандарт',
     double: 'Диван на двоих',
     vip: 'VIP',
@@ -55,6 +61,12 @@ const copy = {
     child: 'Lapsepilet',
     student: 'Tudengipilet',
     senior: 'Pensionäripilet',
+    superVip: 'Super VIP',
+    accessible: 'Ratastoolikoht',
+    pregnancy: 'Sooduspilet',
+    parent: 'Lapsevanem lapsega',
+    disability: 'Sooduspilet',
+    companion: 'Saatja',
     standard: 'Tavakoht',
     double: 'Diivan kahele',
     vip: 'VIP',
@@ -84,6 +96,12 @@ const copy = {
     child: 'Child',
     student: 'Student',
     senior: 'Senior',
+    superVip: 'Super VIP',
+    accessible: 'Wheelchair space',
+    pregnancy: 'Concession',
+    parent: 'Parent with child',
+    disability: 'Concession',
+    companion: 'Companion',
     standard: 'Standard',
     double: 'Double',
     vip: 'VIP',
@@ -112,8 +130,8 @@ export interface Confirmation {
   tickets: {
     code: string;
     seat: string;
-    category: 'adult' | 'child' | 'student' | 'senior';
-    seatType: 'standard' | 'double' | 'vip';
+    category: import('../movies/ticket-pricing').TicketCategory;
+    seatType: import('../movies/ticket-pricing').SeatType;
     priceCents: number;
   }[];
 }

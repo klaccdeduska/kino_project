@@ -48,7 +48,8 @@ export interface AdminSessionDraft {
 
 export interface HallRow {
   id: string
-  category: 'standard' | 'double' | 'vip'
+  category: 'standard' | 'double' | 'vip' | 'superVip' | 'accessible'
+  specialSeats?: Record<number, 'accessible' | 'superVip'>
   seatCount: number
 }
 
@@ -78,7 +79,7 @@ export interface HallScreening {
   format: string
 }
 
-export type TicketPricing = Record<'standard' | 'vip' | 'child' | 'student' | 'senior', number>
+export type TicketPricing = Record<'standard' | 'vip' | 'superVip' | 'child' | 'student' | 'senior' | 'pregnancy' | 'parent' | 'disability' | 'companion', number>
 
 export const getAdminPricing = () => get<TicketPricing>('/admin/pricing')
 
@@ -351,8 +352,8 @@ export interface UserTicketOrder {
     {
       code: string | null
       admitted?: boolean
-      category?: 'adult' | 'child' | 'student' | 'senior'
-      seatType?: 'standard' | 'double' | 'vip'
+      category?: 'adult' | Exclude<keyof TicketPricing, 'standard' | 'vip' | 'superVip'>
+      seatType?: HallRow['category']
       priceCents?: number
     }
   >

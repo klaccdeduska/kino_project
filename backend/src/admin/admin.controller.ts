@@ -25,13 +25,15 @@ export class AdminController {
   @Put('pricing')
   async updatePricing(@Body() body: Partial<TicketPricing> | null) {
     const pricing = validatePricing(body);
-    const { standard, vip, child, student, senior } = pricing;
+    const { standard, vip, child, student, senior, superVip, pregnancy, parent, disability, companion } = pricing;
     await this.database.pool.execute(
-      `INSERT INTO ticket_pricing (id, standard, vip, child, student, senior)
-       VALUES (1, ?, ?, ?, ?, ?)
+      `INSERT INTO ticket_pricing (id, standard, vip, child, student, senior, super_vip, pregnancy, parent, disability, companion)
+       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE standard = VALUES(standard), vip = VALUES(vip),
-         child = VALUES(child), student = VALUES(student), senior = VALUES(senior)`,
-      [standard, vip, child, student, senior],
+         child = VALUES(child), student = VALUES(student), senior = VALUES(senior),
+         super_vip = VALUES(super_vip), pregnancy = VALUES(pregnancy), parent = VALUES(parent),
+         disability = VALUES(disability), companion = VALUES(companion)`,
+      [standard, vip, child, student, senior, superVip, pregnancy, parent, disability, companion],
     );
     return pricing;
   }

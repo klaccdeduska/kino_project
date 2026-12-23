@@ -94,7 +94,7 @@ const tickets = computed(() => {
       admitted: ticket?.admitted,
       legacy: !code && !ticket?.admitted,
       category: ticket?.category
-        ? t('checkout.' + ticket.category)
+        ? t('checkout.' + (['disability', 'pregnancy'].includes(ticket.category) ? 'concession' : ticket.category))
         : null,
       seatType: ticket?.seatType
         ? t('checkout.' + ticket.seatType)

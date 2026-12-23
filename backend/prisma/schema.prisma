@@ -185,6 +185,11 @@ model TicketPricing {
   child    Int
   student  Int
   senior   Int
+  superVip Int @default(1600) @map("super_vip")
+  pregnancy Int @default(200)
+  parent Int @default(100)
+  disability Int @default(300)
+  companion Int @default(300)
 
   @@map("ticket_pricing")
 }

@@ -24,6 +24,10 @@ const emit = defineEmits<{
 const t = i18n.global.t
 
 const pricing = computed(() => props.pricing ?? defaultPricing)
+const showDetails = ref(false)
+function seatKind(row: HallRow, position: number) {
+  return row.specialSeats?.[position] ?? row.category
+}
 const seatCategories = computed(() => [
   {
     id: 'standard',
@@ -46,11 +50,20 @@ const seatCategories = computed(() => [
     priceNote: t('checkout.each'),
     description: t('checkout.vipInfo'),
   },
+  {
+    id: 'superVip', title: 'Super VIP', priceCents: pricing.value.superVip ?? defaultPricing.superVip,
+    priceNote: t('checkout.each'), description: t('checkout.superVipInfo'),
+  },
+  {
+    id: 'accessible', title: t('checkout.accessible'), priceCents: pricing.value.standard,
+    priceNote: t('checkout.each'), description: t('checkout.accessibleInfo'),
+  },
 ])
 
 const availableSeatCategories = computed(() =>
   seatCategories.value.filter((category) =>
-    props.rows.some((row) => row.category === category.id),
+    props.rows.some((row) => row.category === category.id ||
+      Object.values(row.specialSeats ?? {}).some(type => type === category.id)),
   ),
 )
 
@@ -118,7 +131,7 @@ const selectedGroups = computed(() => {
       const group = getSeatGroup(row, seat)
 
       if (isGroupSelected(group)) {
-        const category = t('checkout.' + row.category)
+        const category = t('checkout.' + seatKind(row, seat))
         const price = formatPrice(
           calculateTotalCents(group, undefined, props.rows, pricing.value),
         )
@@ -160,7 +173,7 @@ function seatLabel(row: HallRow, seat: number) {
 function seatDescription(row: HallRow, seat: number) {
   const group = getSeatGroup(row, seat)
   const price = formatPrice(calculateTotalCents(group, undefined, props.rows, pricing.value))
-  const category = t('checkout.' + row.category)
+  const category = t('checkout.' + seatKind(row, seat))
 
   let status = 'available'
 
@@ -196,13 +209,16 @@ function clearSelection() {
         </span>
       </div>
     </header>
+    <button class="seat-details" type="button" :aria-expanded="showDetails" @click="showDetails = !showDetails">
+      {{ t('checkout.seatDetails') }} {{ showDetails ? '−' : '+' }}
+    </button>
     <section class="seat-categories" :aria-label="t('checkout.types')">
       <article v-for="category in availableSeatCategories" :key="category.id" class="category-card">
-        <span class="legend-dot" :class="`legend-dot--${category.id}`" aria-hidden="true"></span>
+        <span class="legend-dot" :class="`legend-dot--${category.id}`" aria-hidden="true">{{ category.id === 'accessible' ? '♿︎' : category.id === 'superVip' ? '◆' : '' }}</span>
         <h3>{{ category.title }}</h3>
         <strong>{{ formatPrice(category.priceCents) }}</strong>
         <span class="price-note">{{ category.priceNote }}</span>
-        <p>{{ category.description }}</p>
+        <p v-if="showDetails || category.id === 'accessible'">{{ category.description }}</p>
       </article>
     </section>
     <p class="hall-hint">{{ t('checkout.hint') }}</p>
@@ -211,14 +227,14 @@ function clearSelection() {
       <div class="hall">
         <div class="seats-grid">
           <div v-for="row in rows" :key="row.id" class="seat-row" role="group"
-            :aria-label="`${t('checkout.row')} ${row.id}, ${t('checkout.' + row.category)}`">
+            :aria-label="`${t('checkout.row')} ${row.id}`">
             <span class="row-label" aria-hidden="true">
               {{ row.id }}
             </span>
 
             <div class="row-seats">
               <button v-for="seat in getGroupCount(row)" :key="seat" type="button" class="seat" :class="[
-                `seat--${row.category}`,
+                `seat--${seatKind(row, seat)}`,
                 {
                   'seat--selected': isGroupSelected(getSeatGroup(row, seat)),
                   'seat--occupied': isGroupOccupied(getSeatGroup(row, seat)),
@@ -241,6 +257,8 @@ function clearSelection() {
                       ✓
                     </template>
 
+                    <template v-else-if="seatKind(row, seat) === 'accessible'">♿︎</template>
+                    <template v-else-if="seatKind(row, seat) === 'superVip'">◆</template>
                     <template v-else-if="row.category === 'vip'"> ★ </template>
                   </span>
                 </span>
@@ -636,6 +654,27 @@ function clearSelection() {
   --chair-text: #713f12;
 }
 
+.seat--superVip {
+  --chair-fill: #f6b6da;
+  --chair-edge: #c562a0;
+  --chair-text: #521533;
+}
+.seat--accessible {
+  --chair-fill: #a6e2ff;
+  --chair-edge: #469fc7;
+  --chair-text: #103955;
+}
+.seat--accessible::before, .seat--accessible::after, .seat--accessible .seat-cushion { display: none; }
+.seat--accessible .seat-back { inset: 3px; height: auto; border-radius: 9px; gap: 2px; }
+.seat--accessible .seat-status { font-size: 15px; line-height: 1; }
+.seat-details {
+  padding: 10px 0;
+  background: none;
+  border: none;
+  font: inherit;
+  color: #d3c4ff;
+  cursor: pointer;
+}
 .seat--selected {
   --chair-fill: #8ce9c7;
   --chair-edge: #3ca98a;
@@ -732,6 +771,8 @@ function clearSelection() {
   border-color: #b8873c;
   background: #ffdb92;
 }
+.legend-dot--superVip { background: #f6b6da; color: #521533; border-color: #c562a0; }
+.legend-dot--accessible { background: #a6e2ff; color: #103955; border-color: #469fc7; }
 
 .legend-dot--selected {
   border-color: #3ca98a;

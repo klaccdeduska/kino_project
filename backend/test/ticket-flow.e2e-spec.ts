@@ -89,6 +89,93 @@ const port = Number(process.env.TICKET_TEST_PORT);
     ]);
   });
 
+  it('keeps new seat prices fixed during checkout and validates linked discounts', async () => {
+    const migration = (name: string) =>
+      readFileSync(
+        resolve(__dirname, '../prisma/migrations', name, 'migration.sql'),
+        'utf8',
+      );
+    for (const statement of migration('9zzzzzzzzzz_ticket_pricing').split(
+      ';',
+    )) {
+      if (statement.trim()) await pool.query(statement);
+    }
+    await pool.query(migration('9zzzzzzzzzzzzzzzz_special_rates'));
+    const [[old]] = await pool.query<mysql.RowDataPacket[]>(
+      'SELECT seat_layout FROM halls',
+    );
+    const rows = ['E', 'D', 'C', 'B', 'A'].map((id) => ({
+      id,
+      seatCount: 8,
+      category: id === 'E' ? 'vip' : id === 'D' ? 'double' : 'standard',
+    }));
+    try {
+      await pool.query('UPDATE sessions SET starts_at=NOW()+INTERVAL 1 DAY');
+      await pool.execute('UPDATE halls SET seat_layout=?', [
+        JSON.stringify(rows),
+      ]);
+      const session = await service.findSession(1, 1);
+      expect(session?.seatLayout[0].specialSeats).toEqual({
+        4: 'superVip',
+        5: 'superVip',
+      });
+      expect(session?.seatLayout[3].specialSeats).toEqual({
+        1: 'accessible',
+        8: 'accessible',
+      });
+      const checkout = await service.startCheckout(1, 1);
+      await pool.query('UPDATE ticket_pricing SET super_vip=1900');
+      const orderId = randomUUID();
+      const buy = (categories: Record<string, string>) =>
+        service.bookSeats(
+          1,
+          1,
+          orderId,
+          Object.keys(categories),
+          randomUUID(),
+          checkout.token,
+          7,
+          categories,
+        );
+      await expect(buy({ 'B-1': 'companion' })).rejects.toMatchObject({
+        status: 400,
+      });
+      await expect(
+        buy({ 'C-1': 'child', 'C-2': 'parent', 'C-3': 'parent' }),
+      ).rejects.toMatchObject({ status: 400 });
+      await buy({
+        'B-1': 'disability',
+        'B-2': 'companion',
+        'C-1': 'parent',
+        'C-2': 'child',
+        'E-4': 'pregnancy',
+      });
+      const [paid] = await service.findUserOrders(7, { sessionId: 1, orderId });
+      expect(paid.tickets['C-1'].priceCents).toBe(700);
+      expect(paid.totalCents).toBe(3700);
+      expect(paid.tickets['B-1']).toMatchObject({
+        seatType: 'accessible',
+        priceCents: 500,
+      });
+      expect(paid.tickets['E-4']).toMatchObject({
+        seatType: 'superVip',
+        priceCents: 1400,
+      });
+      const mail = new MailService();
+      const send = jest.spyOn(mail, 'send').mockResolvedValue('test');
+      await new TicketDelivery({ pool } as DatabaseService, mail).deliverNext();
+      expect(send.mock.calls[0][0].text).toContain('Super VIP');
+      expect(send.mock.calls[0][0].text).toContain('Льготный');
+      expect(send.mock.calls[0][0].text).not.toMatch(/беремен|инвалид/i);
+    } finally {
+      await pool.execute('UPDATE halls SET seat_layout=?', [
+        typeof old.seat_layout === 'string'
+          ? old.seat_layout
+          : JSON.stringify(old.seat_layout),
+      ]);
+    }
+  }, 20000);
+
   it('sells the last seat to only one buyer and allows a new sale after cancellation', async () => {
     await pool.query('UPDATE sessions SET starts_at=NOW()+INTERVAL 1 DAY');
     const checkout = issueCheckoutWindow(1, 1, 600000, defaultPricing);

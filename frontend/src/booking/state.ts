@@ -50,11 +50,16 @@ export const ticketCategories = {
   child: true,
   student: true,
   senior: true,
+  pregnancy: true,
+  parent: true,
+  disability: true,
+  companion: true,
 } as const
 
 type TicketCategory = keyof typeof ticketCategories
 
-export const defaultPricing: TicketPricing = { standard: 800, vip: 1200, child: 200, student: 100, senior: 200 }
+export const defaultPricing: TicketPricing = { standard: 800, vip: 1200, child: 200, student: 100, senior: 200,
+  superVip: 1600, pregnancy: 200, parent: 100, disability: 300, companion: 300 }
 
 const storageKey = 'cinema-demo-bookings-v2'
 
@@ -68,8 +73,10 @@ export function getSeatType(
   seatLayout?: HallRow[],
 ): HallRow['category'] {
   const [rowId] = seatId.split('-')
-  if (seatLayout)
-    return seatLayout.find(({ id }) => id === rowId)?.category ?? 'standard'
+  if (seatLayout) {
+    const row = seatLayout.find(({ id }) => id === rowId)
+    return row?.specialSeats?.[Number(seatId.split('-')[1])] ?? row?.category ?? 'standard'
+  }
   if (rowId === 'E') return 'vip'
   if (rowId === 'D') return 'double'
   return 'standard'
@@ -81,9 +88,10 @@ export function getSeatPriceCents(
   seatLayout?: HallRow[],
   pricing = defaultPricing,
 ): number {
-  const isVip = getSeatType(seatId, seatLayout) === 'vip'
-  const basePrice = isVip ? pricing.vip : pricing.standard
-  return basePrice - (category === 'adult' ? 0 : pricing[category])
+  const type = getSeatType(seatId, seatLayout)
+  const key = type === 'vip' || type === 'superVip' ? type : 'standard'
+  const basePrice = pricing[key] ?? defaultPricing[key]
+  return basePrice - (category === 'adult' ? 0 : pricing[category] ?? defaultPricing[category])
 }
 
 export function calculateTotalCents(
@@ -104,6 +112,8 @@ function readState(): State {
     const value = JSON.parse(localStorage.getItem(storageKey) || 'null')
 
     if (value && Array.isArray(value.orders)) {
+      // An older draft may show an ordinary seat where the plan now has a wheelchair space.
+      if (value.draft?.pricing && value.draft.pricing.superVip === undefined) value.draft = null
       return value
     }
   } catch {

@@ -51,6 +51,16 @@ const fullPrice = computed(() => {
     ? calculateTotalCents(selection.seats, undefined, selection.seatLayout, selection.pricing)
     : 0
 })
+const discountIssues = computed(() => {
+  const selection = draft.value
+  if (!selection) return []
+  const categories = selection.seats.map(seat => selection.categories?.[seat])
+  const count = (key: string) => categories.filter(value => value === key).length
+  const messages = []
+  if (count('parent') > count('child')) messages.push(t('checkout.parentRule'))
+  if (count('companion') > count('disability')) messages.push(t('checkout.companionRule'))
+  return messages
+})
 const posterFailed = ref(false)
 const submitting = ref(false)
 const error = ref('')
@@ -69,7 +79,7 @@ function changeCategory(seat: string, event: Event) {
 }
 
 async function pay() {
-  if (submitting.value) return
+  if (submitting.value || discountIssues.value.length) return
 
   submitting.value = true
   error.value = ''
@@ -144,6 +154,10 @@ async function pay() {
             <h3>{{ t('checkout.seats') }}</h3>
             <span>{{ t('checkout.quantity') }}: {{ draft.seats.length }}</span>
           </div>
+          <details class="discount-info">
+            <summary>{{ t('checkout.discounts') }}</summary>
+            <p>{{ t('checkout.discountInfo') }}</p>
+          </details>
           <ul class="seat-list">
             <li v-for="seat in draft.seats" :key="seat">
               <span class="seat-marker" aria-hidden="true">{{ seat.replace('-', '') }}</span>
@@ -165,6 +179,7 @@ async function pay() {
                     }}
                   </option>
                 </select>
+                <small v-if="getSeatType(seat, draft.seatLayout) === 'accessible'">{{ t('checkout.accessibleInfo') }}</small>
               </div>
               <strong class="seat-price">{{
                 formatPrice(
@@ -189,7 +204,7 @@ async function pay() {
           <div v-if="fullPrice > totalCents" class="summary-line discount">
             <span>{{ t('checkout.savings') }}</span><span>−{{ formatPrice(fullPrice - totalCents) }}</span>
           </div>
-          <div class="total">
+          <div class="total" aria-live="polite">
             <span>{{ t('checkout.total') }}</span><strong>{{ formatPrice(totalCents) }}</strong>
           </div>
           <p v-if="!remainingSeconds" class="error-message" role="alert">
@@ -217,7 +232,8 @@ async function pay() {
           <p v-if="mode && currentUser?.email" style="overflow-wrap: anywhere">
             {{ t('delivery.' + mode, { email: currentUser.email }) }}
           </p>
-          <button class="pay-button" type="button" :disabled="submitting || draft.seats.length === 0 || !remainingSeconds
+          <p v-for="issue in discountIssues" :key="issue" class="error-message" role="alert">{{ issue }}</p>
+          <button class="pay-button" type="button" :disabled="submitting || discountIssues.length > 0 || draft.seats.length === 0 || !remainingSeconds
             " :aria-busy="submitting" @click="pay">
             {{ submitting ? t('checkout.processing') : t('checkout.pay') }}
           </button>
@@ -357,6 +373,7 @@ h2 { margin: 0; font-size: clamp(20px, 2vw, 25px); }
 }
 
 .seat-info {
+  min-width: 0;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -374,6 +391,9 @@ h2 { margin: 0; font-size: clamp(20px, 2vw, 25px); }
   font-size: 14px;
 }
 
+.discount-info { margin: 12px 0; color: #d6c9ff; line-height: 1.5; }
+.discount-info summary { cursor: pointer; padding: 6px 0; }
+.discount-info p, .seat-info small { font-size: .9rem; color: #cec7dd; }
 .ticket-category {
   max-width: 100%;
   margin-top: 6px;

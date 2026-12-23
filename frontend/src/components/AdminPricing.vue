@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { getAdminPricing, saveAdminPricing, type TicketPricing } from '../api'
 
 const { t } = useI18n()
-const fields = ['standard', 'vip', 'child', 'student', 'senior'] as const
+const discounts = ['child','student','senior','pregnancy','parent','disability','companion'] as const
+const fields = ['standard', 'vip', 'superVip', ...discounts] as const
 const prices = ref<Record<keyof TicketPricing, number | string> | null>(null)
 const busy = ref(false)
 const error = ref('')
@@ -15,8 +16,7 @@ async function load() {
   error.value = ''
   try {
     const pricing = await getAdminPricing()
-    prices.value = { standard: pricing.standard / 100, vip: pricing.vip / 100,
-      child: pricing.child / 100, student: pricing.student / 100, senior: pricing.senior / 100 }
+    prices.value = Object.fromEntries(fields.map(field => [field, pricing[field] / 100])) as TicketPricing
   } catch {
     error.value = 'loadError'
   } finally {
@@ -30,7 +30,7 @@ async function save() {
   const pricing = Object.fromEntries(fields.map(field => [field, Math.round(Number(form[field]) * 100)])) as TicketPricing
   saved.value = false
   error.value = ''
-  if (Math.max(pricing.child, pricing.student, pricing.senior) > Math.min(pricing.standard, pricing.vip)) {
+  if (Math.max(...discounts.map(field => pricing[field])) > Math.min(pricing.standard, pricing.vip, pricing.superVip)) {
     error.value = 'discountError'
     return
   }

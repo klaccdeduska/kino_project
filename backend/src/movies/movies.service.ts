@@ -1,4 +1,4 @@
-import { readPricing } from './ticket-pricing';
+import { readPricing, discounts, type SeatType, type TicketCategory } from './ticket-pricing';
 import { mailMode } from '../mail/mail.service';
 import {
   BadRequestException,
@@ -50,7 +50,8 @@ export interface SessionRow extends RowDataPacket {
 
 export interface HallRow {
   id: string;
-  category: 'standard' | 'double' | 'vip';
+  category: SeatType;
+  specialSeats?: Record<number, 'accessible' | 'superVip'>;
   seatCount: number;
 }
 
@@ -106,8 +107,8 @@ interface AdmissionRow extends RowDataPacket {
 
 interface StoredTicket {
   seat: string;
-  category: 'adult' | 'child' | 'student' | 'senior';
-  seatType: 'standard' | 'double' | 'vip';
+  category: TicketCategory;
+  seatType: SeatType;
   priceCents: number;
   code: string;
 }
@@ -196,9 +197,27 @@ export const selectSessions = (includeLayout = false) => `
 const upcomingSession = `${selectSessions(true)} WHERE s.movie_id = ? AND s.id = ? AND s.starts_at > NOW()`;
 
 function parseLayout(layout: BookingSessionRow['seatLayout']): HallRow[] {
-  return typeof layout === 'string'
+  const rows = typeof layout === 'string'
     ? (JSON.parse(layout) as HallRow[])
     : layout;
+  // Demo plans only. A hall with an explicit seat map always keeps its own assignments.
+  if (rows.some(row => row.specialSeats)) return rows;
+  const signature = rows.map(row => row.id + row.seatCount + row.category[0]).join(' ');
+  const demo = [
+    'G8s F8s E8v D8d C8s B8s A8s',
+    'E8v D8d C8s B8s A8s',
+    'H12v G14s F14s E14s D14s C14s B14s A14s',
+    'D6v C6d B6d A6v',
+  ];
+  if (!demo.includes(signature)) return rows;
+  const vip = rows.find(row => row.category === 'vip')!;
+  const accessible = rows.find(row => row.id === 'B' && row.category === 'standard') ?? vip;
+  return rows.map(row => {
+    const specialSeats: NonNullable<HallRow['specialSeats']> = {};
+    if (row === accessible) specialSeats[1] = specialSeats[row.seatCount] = 'accessible';
+    if (row === vip) specialSeats[row.seatCount / 2] = specialSeats[row.seatCount / 2 + 1] = 'superVip';
+    return { ...row, specialSeats };
+  });
 }
 
 @Injectable()
@@ -537,28 +556,24 @@ o.total_cents AS totalCents,
       throw new BadRequestException('Invalid ticket categories');
     }
 
-    const categoryBySeat: Record<
-      string,
-      'adult' | 'child' | 'student' | 'senior'
-    > = {};
+    const categoryBySeat: Record<string, TicketCategory> = {};
 
     for (const [seat, category] of Object.entries(categories)) {
       if (
         !seats.includes(seat) ||
-        (
-          category !== 'adult' &&
-          category !== 'child' &&
-          category !== 'student' &&
-          category !== 'senior'
-        )
+        (category !== 'adult' && !discounts.some(value => value === category))
       ) {
         throw new BadRequestException('Invalid ticket categories');
       }
 
-      categoryBySeat[seat] = category;
+      categoryBySeat[seat] = category as TicketCategory;
     }
 
-    const { expiresAt, pricing } = verifyCheckoutWindow(movieId, sessionId, checkoutToken);
+    const count = (type: TicketCategory) => Object.values(categoryBySeat).filter(value => value === type).length;
+    if (count('parent') > count('child') || count('companion') > count('disability'))
+      throw new BadRequestException('Missing qualifying ticket');
+
+    const { expiresAt, pricing, legacy } = verifyCheckoutWindow(movieId, sessionId, checkoutToken);
 
     return this.withBookingTransaction(async (connection) => {
       const [[session]] = await connection.query<BookingSessionRow[]>(
@@ -642,13 +657,18 @@ o.total_cents AS totalCents,
           }
 
           const category = categoryBySeat[seat] ?? 'adult';
-          const basePriceCents = row.category === 'vip' ? pricing.vip : pricing.standard;
+          const seatType = row.specialSeats?.[Number(seat.split('-')[1])] ?? row.category;
+          if (legacy && (seatType === 'superVip' || seatType === 'accessible' ||
+            !['adult', 'child', 'student', 'senior'].includes(category))) {
+            throw new GoneException('Checkout time expired');
+          }
+          const basePriceCents = seatType === 'vip' || seatType === 'superVip' ? pricing[seatType] : pricing.standard;
           const priceCents = basePriceCents - (category === 'adult' ? 0 : pricing[category]);
 
           return {
             seat,
             category,
-            seatType: row.category,
+            seatType,
             priceCents,
             code: ticketCodes[seat],
           };
