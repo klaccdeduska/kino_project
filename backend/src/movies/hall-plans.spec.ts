@@ -51,6 +51,35 @@ it.each([
   },
 );
 
+it('returns the booking seat map in the directory without screening occupancy', async () => {
+  const rows: HallRow[] = [
+    { id: 'D', category: 'vip', seatCount: 6 },
+    { id: 'C', category: 'double', seatCount: 6 },
+    { id: 'B', category: 'double', seatCount: 6 },
+    { id: 'A', category: 'vip', seatCount: 6 },
+  ];
+  const query = jest.fn().mockResolvedValue([
+    [
+      {
+        cinemaId: 1,
+        cinemaName: 'Demo',
+        city: 'Tallinn',
+        hallId: 1,
+        hallName: 'Hall 1',
+        supports3d: false,
+        seatLayout: JSON.stringify(rows),
+      },
+    ],
+  ]);
+  const service = new MoviesService({
+    pool: { query },
+  } as unknown as DatabaseService);
+  const [cinema] = await service.findCinemas();
+  expect(cinema.halls[0].seatLayout).toEqual(await load(rows));
+  expect(cinema.halls[0].seats).toBe(24);
+  expect(cinema.halls[0]).not.toHaveProperty('occupiedSeats');
+});
+
 it('keeps explicit seating assignments', async () => {
   const rows: HallRow[] = [
     {

@@ -87,6 +87,7 @@ async function database(prepare = false, refresh = false) {
       }
     }
     if (prepare || refresh) {
+      await connection.query(readFileSync(path.join(root, 'backend/prisma/migrations/9zzzzzzzzzzzzzzzzz_align_halls/migration.sql'), 'utf8'));
       const [mailColumns] = await connection.query("SHOW COLUMNS FROM booking_orders LIKE 'mail_status'");
       const [rates] = await connection.query("SHOW COLUMNS FROM ticket_pricing LIKE 'super_vip'");
       if (!rates.length) {

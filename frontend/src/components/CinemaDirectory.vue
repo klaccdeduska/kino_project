@@ -106,7 +106,7 @@ onMounted(loadCinemas)
             </ul>
             <RouterLink
               class="schedule"
-              :to="{ name: 'cinema', params: { cinemaId: cinema.id } }"
+              :to="{ name: 'cinema', params: { cinemaId: cinema.id }, hash: '#schedule' }"
             >
               {{ t('cinemaDirectory.schedule') }}
               <span aria-hidden="true">→</span>

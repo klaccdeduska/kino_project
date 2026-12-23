@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import CinemaCover from '../components/CinemaCover.vue'
+import HallPreview from '../components/HallPreview.vue'
 import {
   getCinemas,
   getMovies,
@@ -33,6 +34,8 @@ const retrySchedule = ref(0)
 const now = ref(new Date())
 const today = ref(getCinemaDate())
 const hallList = ref<HTMLElement>()
+const preview = ref<HTMLElement>()
+const previewHalls = computed(() => cinema.value?.halls.filter(h => h.seatLayout?.length) ?? [])
 let clock: number
 
 function refreshTime() {
@@ -143,8 +146,9 @@ watch(
 watch(
   cinema,
   (location) => {
-    if (location && selectedHall.value)
-      hallList.value?.scrollIntoView?.({ block: 'start' })
+    if (!location) return
+    if (route.hash === '#schedule') hallList.value?.scrollIntoView?.()
+    else if (selectedHall.value) (preview.value ?? hallList.value)?.scrollIntoView?.()
   },
   { flush: 'post' },
 )
@@ -196,7 +200,15 @@ const screenings = computed(() =>
     >
     <template v-if="cinema">
       <CinemaCover :cinema="cinema" large />
+      <div v-if="previewHalls.length" ref="preview" class="preview">
+        <HallPreview
+          :halls="previewHalls"
+          :selected-id="selectedHall?.id"
+          @schedule="choose(selectedDate, $event); hallList?.scrollIntoView?.()"
+        />
+      </div>
       <section
+        id="schedule"
         ref="hallList"
         class="programme"
         aria-labelledby="schedule-title"
@@ -402,6 +414,10 @@ a {
   color: #cfbcff;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+.preview {
+  margin-top: 24px;
+  scroll-margin-top: 20px;
 }
 .programme {
   scroll-margin-top: 20px;

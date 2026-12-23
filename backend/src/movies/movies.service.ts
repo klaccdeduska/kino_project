@@ -59,7 +59,7 @@ export interface CinemaLocation {
   id: number;
   name: string;
   city: string;
-  halls: { id: number; name: string; supports3d: boolean; seats: number }[];
+  halls: { id: number; name: string; supports3d: boolean; seats: number; seatLayout: HallRow[] }[];
 }
 
 export interface HallScreening extends RowDataPacket {
@@ -274,7 +274,8 @@ export class MoviesService {
              h.id AS hallId, COALESCE(h.display_name, h.name) AS hallName,
              h.supports_3d AS supports3d, h.seat_layout AS seatLayout
       FROM cinemas c LEFT JOIN halls h ON h.cinema_id = c.id
-      ORDER BY c.id, h.id
+      ORDER BY c.id, CASE h.display_name
+        WHEN 'Hall 1' THEN 1 WHEN 'Hall 2' THEN 2 WHEN '3D Hall' THEN 3 ELSE 4 END, h.id
     `);
     const cinemas = new Map<number, CinemaLocation>();
     for (const row of rows) {
@@ -289,11 +290,13 @@ export class MoviesService {
         cinemas.set(cinema.id, cinema);
       }
       if (row.hallId !== null && row.hallName && row.seatLayout) {
+        const seatLayout = parseLayout(row.seatLayout);
         cinema.halls.push({
           id: row.hallId,
           name: row.hallName,
           supports3d: Boolean(row.supports3d),
-          seats: parseLayout(row.seatLayout).reduce(
+          seatLayout,
+          seats: seatLayout.reduce(
             (total, section) => total + section.seatCount,
             0,
           ),

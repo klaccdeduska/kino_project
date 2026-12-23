@@ -67,6 +67,7 @@ export interface CinemaLocation {
     name: string
     supports3d: boolean
     seats: number
+    seatLayout?: HallRow[]
   }[]
 }
 

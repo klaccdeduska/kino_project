@@ -12,14 +12,46 @@ vi.mock('../api', () => ({
   getProgramme: vi.fn(),
 }))
 
-const cinemas = [
+const cinemas: Awaited<ReturnType<typeof getCinemas>> = [
   {
     id: 1,
     name: 'Poppy Bagel',
     city: 'Tallinn',
     halls: [
-      { id: 1, name: 'Hall 1', supports3d: false, seats: 90 },
-      { id: 2, name: '3D Hall', supports3d: true, seats: 60 },
+      {
+        id: 1,
+        name: 'Hall 1',
+        supports3d: false,
+        seats: 90,
+        seatLayout: Array.from('IHGFEDCBA', (id) => ({
+          id,
+          category: 'standard',
+          seatCount: 10,
+        })),
+      },
+      {
+        id: 2,
+        name: '3D Hall',
+        supports3d: true,
+        seats: 60,
+        seatLayout: [
+          {
+            id: 'E',
+            category: 'vip',
+            seatCount: 12,
+            specialSeats: { 6: 'superVip', 7: 'superVip' },
+          },
+          { id: 'D', category: 'double', seatCount: 12 },
+          { id: 'C', category: 'standard', seatCount: 12 },
+          { id: 'B', category: 'standard', seatCount: 12 },
+          {
+            id: 'A',
+            category: 'standard',
+            seatCount: 12,
+            specialSeats: { 1: 'accessible', 12: 'accessible' },
+          },
+        ],
+      },
     ],
   },
   { id: 2, name: 'Sesame Bagel', city: 'Tartu', halls: [] },
@@ -110,6 +142,23 @@ it('preserves a hall when changing dates and books only screenings in this cinem
       '/booking/7?sessionId=2',
     )
     expect(wrapper.get('.hall-info').text()).toContain('60')
+    expect(wrapper.findAll('.plan [data-kind="accessible"]')).toHaveLength(2)
+    expect(wrapper.findAll('.plan [data-kind="double"]')).toHaveLength(6)
+    const premium = wrapper
+      .findAll('.legend button')
+      .find((button) => button.text().includes('Super VIP'))!
+    await premium.trigger('click')
+    expect(wrapper.findAll('.plan [data-kind]:not(.dim)')).toHaveLength(2)
+    await wrapper.get('.switcher button').trigger('click')
+    expect(wrapper.findAll('.plan [data-kind]:not(.dim)')).toHaveLength(90)
+    await wrapper.get('.times').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.book').attributes('href')).toBe(
+      '/booking/7?sessionId=1',
+    )
+    await wrapper.get('.switcher button:last-child').trigger('click')
+    await wrapper.get('.times').trigger('click')
+    await flushPromises()
     await wrapper.get('input[type=date]').setValue('2099-12-20')
     await flushPromises()
     expect(getProgramme).toHaveBeenLastCalledWith(
