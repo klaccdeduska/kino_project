@@ -153,6 +153,7 @@ function printTickets() {
       <section v-else-if="order?.cancelledAt" class="save-panel" role="status">
         <div>
           <h1>{{ t('cancel.done') }}</h1>
+          <p v-if="order.giftCents">{{ t('gifts.refunded') }} · {{ formatPrice(order.giftCents) }}</p>
           <TicketMail :order="order" />
           <p>
             {{ order.movieTitle }} · {{ formatSessionDate(order.date) }} ·
@@ -188,6 +189,13 @@ function printTickets() {
           <div v-if="order.totalCents !== null">
             <span class="detail-label">{{ t('checkout.paidTotal') }}</span>
             <p class="order-total">{{ formatPrice(order.totalCents) }}</p>
+            <template v-if="order.giftCents">
+              <p>{{ t('gifts.applied') }} · {{ formatPrice(order.giftCents) }}</p>
+              <p>{{ t('gifts.extra') }} · {{ formatPrice(order.totalCents - order.giftCents) }}</p>
+              <RouterLink v-if="order.giftBalance != null" class="gift-balance" to="/gift-cards#wallet">
+                {{ t('gifts.balance') }} · {{ formatPrice(order.giftBalance) }} →
+              </RouterLink>
+            </template>
           </div>
         </section>
 
@@ -303,6 +311,7 @@ function printTickets() {
 </template>
 
 <style scoped>
+.gift-balance { color: #c4b5fd; }
 .tickets-page {
   min-height: 100vh;
   padding: 0 24px 40px;

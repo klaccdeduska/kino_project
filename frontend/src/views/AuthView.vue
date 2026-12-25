@@ -60,7 +60,7 @@ async function submit() {
     }
 
     if (registering) {
-      await router.push({ name: 'login' })
+      await router.push({ name: 'login', query: route.query })
       return
     }
 
@@ -75,7 +75,8 @@ async function submit() {
     if (typeof reviewMovie === 'string' && /^[1-9]\d*$/.test(reviewMovie)) {
       await router.replace({ name: 'movie', params: { movieId: reviewMovie } })
     } else {
-      await router.replace({ name: route.query.next === 'payment' ? 'payment' : 'movies' })
+      const next = route.query.next
+      await router.replace({ name: next === 'payment' || next === 'gift-cards' ? next : 'movies' })
     }
   } catch {
     error.value = 'auth.connectionError'
@@ -126,12 +127,12 @@ async function submit() {
 
     <p v-if="isRegister">
       {{ t('auth.alreadyRegistered') }}
-      <RouterLink to="/login">{{ t('auth.signIn') }}</RouterLink>
+      <RouterLink :to="{ name: 'login', query: route.query }">{{ t('auth.signIn') }}</RouterLink>
     </p>
 
     <p v-else class="auth-links">
       <span>{{ t('auth.noAccount') }}</span>
-      <RouterLink to="/register">
+      <RouterLink :to="{ name: 'register', query: route.query }">
         {{ t('auth.registerAction') }}
       </RouterLink>
     </p>

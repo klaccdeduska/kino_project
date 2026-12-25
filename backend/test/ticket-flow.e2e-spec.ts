@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import mysql from 'mysql2/promise';
 import type { DatabaseService } from '../src/database/database.service';
+import type { Request } from 'express';
+import type { AuthService } from '../src/auth/auth.service';
+import { GiftCardsController } from '../src/movies/gift-cards.controller';
 import { MoviesService } from '../src/movies/movies.service';
 import { issueCheckoutWindow } from '../src/movies/checkout-window';
 import { defaultPricing } from '../src/movies/ticket-pricing';
@@ -20,6 +23,17 @@ const port = Number(process.env.TICKET_TEST_PORT);
     password: process.env.TICKET_TEST_PASSWORD,
   });
   const service = new MoviesService({ pool } as DatabaseService);
+  const gifts = new GiftCardsController(
+    { me: async (req: Request) => ({ id: Number(req.params.user) }) } as unknown as AuthService,
+    { pool } as DatabaseService,
+  );
+  const buyer = { params: { user: '7' } } as Request;
+  const other = { params: { user: '8' } } as Request;
+  const restoreRevokedCodes = () =>
+    pool.query(readFileSync(
+      resolve(__dirname, '../prisma/migrations/9zzzzzzzzzzzzzzzzzzzz_revocable_gift_codes/migration.sql'),
+      'utf8',
+    ));
   const order = randomUUID();
   const code = randomUUID();
   const cancel = () => service.cancelBooking(1, 1, order, undefined, 7);
@@ -31,13 +45,27 @@ const port = Number(process.env.TICKET_TEST_PORT);
     for (const sql of [
       'CREATE TABLE sessions (id INT PRIMARY KEY, movie_id INT, hall_id INT, starts_at DATETIME, format VARCHAR(10) DEFAULT "2D")',
       'CREATE TABLE movies (id INT, title TEXT, duration INT, age_rating TEXT, poster_url TEXT)',
-      'CREATE TABLE users (id INT, email TEXT, language TEXT)',
+      'CREATE TABLE users (id INT PRIMARY KEY, email TEXT, language TEXT)',
       "INSERT INTO users VALUES (7,'demo@bubliki.test','ru')",
       'CREATE TABLE halls (id INT, display_name TEXT, name TEXT, cinema_id INT)',
       'CREATE TABLE cinemas (id INT, name TEXT, city TEXT)',
       'CREATE TABLE booking_orders (session_id INT, order_id CHAR(36), user_id INT, cancellation_token_hash TEXT, cancelled_at DATETIME, ticket_snapshot JSON)',
       'CREATE TABLE booked_seats (session_id INT, order_id CHAR(36), seat TEXT, ticket_code CHAR(36), admitted_at DATETIME)',
       'ALTER TABLE booking_orders ADD created_at DATETIME DEFAULT CURRENT_TIMESTAMP, ADD total_cents INT',
+      ...readFileSync(
+        resolve(
+          __dirname,
+          '../prisma/migrations/9zzzzzzzzzzzzzzzzzz_gift_cards/migration.sql',
+        ),
+        'utf8',
+      ).split(';').filter((sql) => sql.trim()),
+      ...readFileSync(
+        resolve(
+          __dirname,
+          '../prisma/migrations/9zzzzzzzzzzzzzzzzzzz_gift_card_refunds/migration.sql',
+        ),
+        'utf8',
+      ).split(';').filter((sql) => sql.trim()),
       readFileSync(
         resolve(
           __dirname,
@@ -67,6 +95,7 @@ const port = Number(process.env.TICKET_TEST_PORT);
   beforeEach(async () => {
     await pool.query('UPDATE sessions SET starts_at=NOW()');
     await pool.query('DELETE FROM booking_orders');
+    await pool.query('DELETE FROM gift_cards');
     await pool.query('DELETE FROM booked_seats');
     await pool.execute(
       'INSERT INTO booking_orders (session_id,order_id,user_id,cancellation_token_hash,cancelled_at,ticket_snapshot) VALUES (1,?,7,NULL,NULL,?)',
@@ -178,6 +207,101 @@ const port = Number(process.env.TICKET_TEST_PORT);
       ]);
     }
   }, 20000);
+
+  it('refunds only once to the buyer and retires just that card', async () => {
+    await gifts.purchase(buyer, randomUUID(), [10, 20]);
+    const [{ id }] = await gifts.list(buyer);
+    await expect(gifts.refund(other, id)).rejects.toMatchObject({ status: 409 });
+    const attempts = await Promise.allSettled([
+      gifts.refund(buyer, id),
+      gifts.refund(buyer, id),
+    ]);
+    expect(attempts.filter((a) => a.status === 'fulfilled')).toHaveLength(1);
+    expect(await gifts.list(buyer)).toMatchObject([
+      { balanceCents: 1000, refundable: 1 },
+    ]);
+    const [[returned]] = await pool.execute<mysql.RowDataPacket[]>(
+      'SELECT balance_cents, value_cents, refunded_at FROM gift_cards WHERE id = ?',
+      [id],
+    );
+    expect(returned).toMatchObject({ balance_cents: 0, value_cents: 2000 });
+    expect(returned.refunded_at).toBeTruthy();
+    await expect(gifts.share(buyer, id)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('restores a refund after revoking an unclaimed code', async () => {
+    await gifts.purchase(buyer, randomUUID(), [10]);
+    const [{ id }] = await gifts.list(buyer);
+    const { code: giftCode } = await gifts.share(buyer, id);
+    expect((await gifts.list(buyer))[0].refundable).toBe(0);
+    await expect(gifts.refund(buyer, id)).rejects.toMatchObject({ status: 409 });
+    await gifts.revoke(buyer, id);
+    expect((await gifts.list(buyer))[0].refundable).toBe(1);
+    await expect(gifts.claim(other, giftCode)).rejects.toMatchObject({ status: 409 });
+    await expect(gifts.refund(buyer, id)).resolves.toEqual({ refunded: true });
+    expect(await gifts.list(buyer)).toEqual([]);
+  });
+
+  it('does not allow either party to refund a claimed gift', async () => {
+    await gifts.purchase(buyer, randomUUID(), [10]);
+    const [{ id }] = await gifts.list(buyer);
+    const { code: giftCode } = await gifts.share(buyer, id);
+    await gifts.claim(other, giftCode);
+    await expect(gifts.refund(other, id)).rejects.toMatchObject({ status: 409 });
+    await expect(gifts.refund(buyer, id)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('repairs old reservations without enabling refunds for active codes', async () => {
+    await gifts.purchase(buyer, randomUUID(), [10, 20]);
+    const [pending, revoked] = await gifts.list(buyer);
+    await gifts.share(buyer, pending.id);
+    await gifts.share(buyer, revoked.id);
+    await gifts.revoke(buyer, revoked.id);
+    await pool.query('UPDATE gift_cards SET refund_blocked = TRUE');
+    await restoreRevokedCodes();
+    expect((await gifts.list(buyer)).map((c) => c.refundable)).toEqual([0, 1]);
+    await gifts.revoke(buyer, pending.id);
+    expect((await gifts.list(buyer))[0].refundable).toBe(1);
+  });
+
+  it('debits a gift card only once and refunds the original amount only once', async () => {
+    await pool.query('UPDATE sessions SET starts_at=NOW()+INTERVAL 1 DAY');
+    const [card] = await pool.execute<mysql.ResultSetHeader>(
+      `INSERT INTO gift_cards
+        (buyer_id, owner_id, purchase_id, item_no, value_cents, balance_cents, expires_at)
+       VALUES (7, 7, ?, 0, 1000, 1000, NOW()+INTERVAL 1 MONTH)`,
+      [randomUUID()],
+    );
+    const checkout = issueCheckoutWindow(1, 1, 600000, defaultPricing);
+    const orderId = randomUUID();
+    const token = randomUUID();
+    const buy = (userId: number) =>
+      service.bookSeats(
+        1, 1, orderId, ['A-2'], token, checkout.token, userId,
+        { 'A-2': 'adult' },
+        { id: card.insertId, cents: defaultPricing.standard },
+      );
+    const balance = async () => {
+      const [[row]] = await pool.execute<mysql.RowDataPacket[]>(
+        'SELECT balance_cents FROM gift_cards WHERE id = ?',
+        [card.insertId],
+      );
+      return row.balance_cents as number;
+    };
+    await expect(buy(8)).rejects.toMatchObject({ status: 409 });
+    expect(await balance()).toBe(1000);
+    const result = await buy(7);
+    await expect(buy(7)).resolves.toEqual(result);
+    expect(await balance()).toBe(1000 - defaultPricing.standard);
+    await expect(gifts.refund(buyer, card.insertId)).rejects.toMatchObject({ status: 409 });
+    await service.cancelBooking(1, 1, orderId, undefined, 7);
+    await service.cancelBooking(1, 1, orderId, undefined, 7);
+    expect(await balance()).toBe(1000);
+    await gifts.share(buyer, card.insertId);
+    await gifts.revoke(buyer, card.insertId);
+    await restoreRevokedCodes();
+    await expect(gifts.refund(buyer, card.insertId)).rejects.toMatchObject({ status: 409 });
+  });
 
   it('sells the last seat to only one buyer and allows a new sale after cancellation', async () => {
     await pool.query('UPDATE sessions SET starts_at=NOW()+INTERVAL 1 DAY');

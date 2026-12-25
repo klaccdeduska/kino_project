@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import BookingSteps from '../components/BookingSteps.vue'
+import GiftCode from '../components/GiftCode.vue'
+import { useGiftWallet } from '../composables/useGiftWallet'
 import CancellationNotice from '../components/CancellationNotice.vue'
 import { computed, ref, watch } from 'vue'
 import { currentUser } from '../stores/auth'
@@ -45,6 +47,17 @@ const totalCents = computed(() =>
   ),
 )
 
+const wallet = useGiftWallet()
+const selectedId = ref(0)
+const selectedCard = computed(() => wallet.available.value.find(card => card.id === selectedId.value))
+const applied = computed(() => Math.min(totalCents.value, selectedCard.value?.balanceCents ?? 0))
+watch(() => currentUser.value?.id, () => { selectedId.value = 0 })
+const claiming = ref(false)
+async function applyClaimed(id: number) {
+  await wallet.reload()
+  selectedId.value = id
+}
+
 const fullPrice = computed(() => {
   const selection = draft.value
   return selection
@@ -79,7 +92,7 @@ function changeCategory(seat: string, event: Event) {
 }
 
 async function pay() {
-  if (submitting.value || discountIssues.value.length) return
+  if (submitting.value || claiming.value || wallet.loading.value || discountIssues.value.length) return
 
   submitting.value = true
   error.value = ''
@@ -91,7 +104,7 @@ async function pay() {
     if (!selection) throw new Error(t('checkout.first'))
     updateTime()
     if (!remainingSeconds.value) return
-    const order = await purchase()
+    const order = await purchase(applied.value ? { id: selectedId.value, cents: applied.value } : undefined)
 
     await router.replace({
       name: 'tickets',
@@ -99,7 +112,11 @@ async function pay() {
       query: { sessionId: order.sessionId },
     })
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401) {
+    if (err instanceof ApiError && err.message === 'GIFT_UNAVAILABLE') {
+      error.value = t('gifts.changed')
+      selectedId.value = 0
+      await wallet.reload()
+    } else if (err instanceof ApiError && err.status === 401) {
       signInRequired.value = true
     } else if (err instanceof ApiError && err.status === 403) {
       if (err.message === 'DATE_OF_BIRTH_REQUIRED') {
@@ -204,8 +221,28 @@ async function pay() {
           <div v-if="fullPrice > totalCents" class="summary-line discount">
             <span>{{ t('checkout.savings') }}</span><span>−{{ formatPrice(fullPrice - totalCents) }}</span>
           </div>
+          <fieldset v-if="currentUser && remainingSeconds" class="gift-payment" :disabled="submitting">
+            <legend>{{ t('gifts.card') }}</legend>
+            <button v-if="wallet.failed.value" @click="wallet.reload">{{ t('gifts.refresh') }}</button>
+            <select v-if="wallet.available.value.length" v-model="selectedId" :aria-label="t('gifts.card')">
+              <option :value="0">{{ t('gifts.none') }}</option>
+              <option v-for="card in wallet.available.value" :key="card.id" :value="card.id">
+                #{{ card.id }} · {{ formatPrice(card.balanceCents) }}
+              </option>
+            </select>
+            <details>
+              <summary>{{ t('gifts.haveCode') }}</summary>
+              <GiftCode @claimed="applyClaimed" @saving="claiming = $event" />
+            </details>
+            <template v-if="selectedCard">
+              <div class="summary-line discount">
+                <span>{{ t('gifts.applied') }}</span><b>−{{ formatPrice(applied) }}</b>
+              </div>
+              <small>{{ t('gifts.left') }} · {{ formatPrice(selectedCard.balanceCents - applied) }}</small>
+            </template>
+          </fieldset>
           <div class="total" aria-live="polite">
-            <span>{{ t('checkout.total') }}</span><strong>{{ formatPrice(totalCents) }}</strong>
+            <span>{{ t(applied ? 'gifts.due' : 'checkout.total') }}</span><strong>{{ formatPrice(totalCents - applied) }}</strong>
           </div>
           <p v-if="!remainingSeconds" class="error-message" role="alert">
             {{ t('checkout.expired') }}
@@ -233,9 +270,9 @@ async function pay() {
             {{ t('delivery.' + mode, { email: currentUser.email }) }}
           </p>
           <p v-for="issue in discountIssues" :key="issue" class="error-message" role="alert">{{ issue }}</p>
-          <button class="pay-button" type="button" :disabled="submitting || discountIssues.length > 0 || draft.seats.length === 0 || !remainingSeconds
+          <button class="pay-button" type="button" :disabled="submitting || claiming || wallet.loading.value || discountIssues.length > 0 || draft.seats.length === 0 || !remainingSeconds
             " :aria-busy="submitting" @click="pay">
-            {{ submitting ? t('checkout.processing') : t('checkout.pay') }}
+            {{ submitting ? t('checkout.processing') : t(applied && applied === totalCents ? 'gifts.pay' : 'checkout.pay') }}
           </button>
           <p class="confirmation-note">
             {{ t('checkout.noMoney') }}
@@ -255,6 +292,12 @@ async function pay() {
 </template>
 
 <style scoped>
+.gift-payment { margin: 20px 0; min-width: 0; border-radius: 12px; border: 1px solid #554467; padding: 14px; background: #1c1725; }
+.gift-payment legend { font-weight: bold; color: #d3baff; padding: 0 6px; }
+.gift-payment select { width: 100%; color: inherit; background: #2b2336; border: 1px solid #67547c; border-radius: 8px; padding: 10px; font: inherit; margin-bottom: 12px; }
+.gift-payment summary { cursor: pointer; color: #d9caff; font-size: 14px; }
+.gift-payment small { color: #c9c1d9; }
+.gift-payment .summary-line { margin-top: 16px; }
 .payment-page {
   min-height: 100vh;
   padding: 0 24px 40px;

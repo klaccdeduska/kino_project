@@ -68,6 +68,7 @@ export class MoviesController {
     @Body('checkoutToken') checkoutToken: unknown,
     @Req() request: Request,
     @Body('categories') categories: unknown,
+    @Body('gift') gift: unknown,
   ) {
     const user = await this.auth.me(request);
 
@@ -80,6 +81,7 @@ export class MoviesController {
       checkoutToken,
       user.id,
       categories,
+      gift,
     );
   }
 

@@ -4,6 +4,11 @@ import { currentUser } from '../stores/auth'
 import { useI18n } from 'vue-i18n'
 import { setLocale } from '../i18n'
 import PreferredGenres from '../components/PreferredGenres.vue'
+import { RouterLink } from 'vue-router'
+import { useGiftWallet } from '../composables/useGiftWallet'
+import { formatPrice } from '../booking/state'
+
+const { balance, loading, failed } = useGiftWallet()
 
 const name = ref('')
 const email = ref('')
@@ -71,6 +76,10 @@ async function saveProfile() {
 <template>
   <main class="account-page">
     <h1>{{ t('profile.title') }}</h1>
+    <RouterLink v-if="currentUser" class="wallet-link" to="/gift-cards#wallet">
+      {{ t('gifts.wallet') }}
+      <strong>{{ loading || failed ? '—' : formatPrice(balance) }} →</strong>
+    </RouterLink>
 
     <p v-if="error" role="alert">{{ t(error) }}</p>
     <p v-if="message" role="status">{{ t(message) }}</p>
@@ -127,6 +136,21 @@ async function saveProfile() {
   </main>
 </template>
 <style scoped>
+.wallet-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  border: 1px solid #554467;
+  padding: 18px;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #35284e, #1b1622);
+  color: #e6dfff;
+  text-decoration: none;
+}
+.wallet-link:hover { border-color: #b7a0ff; }
 .preferences-section {
   margin: 16px 0;
   padding-top: 20px;

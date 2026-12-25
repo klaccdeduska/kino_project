@@ -5,6 +5,7 @@ import {
   bookSeats,
   cancelBookedSeats,
   type CheckoutWindow,
+  type GiftPayment,
   type HallRow,
   type TicketPricing,
 } from '../api'
@@ -186,7 +187,7 @@ export function setTicketCategory(seat: string, value: string) {
   })
 }
 
-export async function purchase(): Promise<Order> {
+export async function purchase(gift?: GiftPayment): Promise<Order> {
   const draft = bookingState.value.draft
 
   if (!draft || draft.seats.length === 0) {
@@ -223,6 +224,7 @@ export async function purchase(): Promise<Order> {
       token,
       checkoutToken,
       categories,
+      gift,
     )
     ticketCodes = result.ticketCodes
   } catch (error) {
@@ -243,6 +245,7 @@ export async function purchase(): Promise<Order> {
       throw new Error(i18n.global.t('checkout.timeout'))
     }
     if (error instanceof ApiError && error.status === 409) {
+      if (error.message === 'GIFT_UNAVAILABLE') throw error
       throw new Error(
         i18n.global.t('checkout.taken'),
       )

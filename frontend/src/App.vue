@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import './cinema.css'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import SiteHeader from './components/SiteHeader.vue'
@@ -8,6 +9,17 @@ import SiteFooter from './components/SiteFooter.vue'
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
+// Fixed positions follow the header order. Returning to a route restores its frame.
+const ribbonPositions = new Map([
+  ['movies', 0], ['showtimes', 1], ['movie-catalogue', 2], ['movie', 2.5],
+  ['upcoming', 3], ['upcoming-movie', 3.5], ['gift-cards', 4], ['my-tickets', 5],
+  ['cinemas', 6], ['cinema', 6.5], ['favorites', 7], ['login', 8], ['register', 9],
+])
+const filmStep = computed(() => ribbonPositions.get(String(route.name)))
+const ribbonForward = ref(false)
+watch(filmStep, (next, previous) => {
+  ribbonForward.value = next !== undefined && previous !== undefined && next > previous
+})
 const programmeRouteKey = computed(() =>
   route.name === 'showtimes' || route.name === 'movie-catalogue' ? route.name : undefined,
 )
@@ -41,7 +53,9 @@ function goBack() {
 
 <template>
   <SiteHeader />
-  <div class="site-content">
+  <div class="site-content" :class="{ 'has-ribbon': filmStep !== undefined }">
+    <div v-if="filmStep !== undefined" class="film-ribbon" :class="{ forward: ribbonForward }" aria-hidden="true"
+      :style="{ '--film-step': filmStep }"></div>
     <div v-if="backFallback" class="site-back">
       <button type="button" @click="goBack">
         <span aria-hidden="true">←</span> {{ t('nav.back') }}
@@ -60,6 +74,7 @@ function goBack() {
 html {
   color-scheme: dark;
   background: #0d0d0f;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -88,14 +103,6 @@ body {
   max-width: 1200px;
   margin: 0 auto;
   padding: 16px 24px 0;
-}
-
-.site-content:has(> .movie-page > .movie-banner) > .site-back {
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 auto;
-  padding-inline: clamp(16px, 4vw, 40px);
-  pointer-events: none;
 }
 
 .site-back button {

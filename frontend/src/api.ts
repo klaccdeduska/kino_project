@@ -270,8 +270,10 @@ export async function bookSeats(
   cancellationToken: string,
   checkoutToken: string,
   categories: Partial<Record<string, string>> = {},
+  gift?: GiftPayment,
 ): Promise<{ ticketCodes: Record<string, string> }> {
   const response = await postBooking(bookingPath(movieId, sessionId), {
+    gift,
     categories,
     orderId,
     seats,
@@ -279,6 +281,29 @@ export async function bookSeats(
     checkoutToken,
   })
   return response.json()
+}
+
+export type GiftPayment = { id: number; cents: number }
+export interface GiftCard {
+  id: number
+  valueCents: number
+  balanceCents: number
+  expiresAt: number
+  expired: number
+  pending: number
+  transferable: number
+  refundable: number
+}
+export const getGiftCards = () => get<GiftCard[]>('/gift-cards', { cache: 'no-store' })
+export const buyCards = (purchaseId: string, amounts: number[]) =>
+  postBooking('/api/gift-cards', { purchaseId, amounts })
+export async function claimCard(code: string): Promise<{ id: number }> {
+  return (await postBooking('/api/gift-cards/claim', { code })).json()
+}
+export const revokeCard = (id: number) => postBooking(`/api/gift-cards/${id}/revoke`)
+export const refundCard = (id: number) => postBooking(`/api/gift-cards/${id}/refund`)
+export async function shareCard(id: number): Promise<{ code: string }> {
+  return (await postBooking(`/api/gift-cards/${id}/share`)).json()
 }
 
 export async function admitTicket(
@@ -348,6 +373,8 @@ export interface UserTicketOrder {
   cancelledAt: string | null
   seats: string[]
   totalCents: number | null
+  giftCents?: number
+  giftBalance?: number | null
   tickets: Record<
     string,
     {

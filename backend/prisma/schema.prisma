@@ -94,6 +94,28 @@ model BookedSeat {
   @@map("booked_seats")
 }
 
+model GiftCard {
+  id           Int @id @default(autoincrement())
+  buyerId      Int @map("buyer_id")
+  ownerId      Int @map("owner_id")
+  purchaseId   String @map("purchase_id") @db.Char(36)
+  itemNo       Int @map("item_no")
+  valueCents   Int @map("value_cents") @db.UnsignedInt
+  balanceCents Int @map("balance_cents") @db.UnsignedInt
+  transferHash String? @unique @map("transfer_hash") @db.Char(64)
+  refundBlocked Boolean @default(false) @map("refund_blocked")
+  refundedAt   DateTime? @map("refunded_at") @db.DateTime(0)
+  expiresAt    DateTime @map("expires_at") @db.DateTime(0)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  buyer        User @relation("Buyer", fields: [buyerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  owner        User @relation("Owner", fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  orders       BookingOrder[]
+
+  @@unique([buyerId, purchaseId, itemNo], map: "gift_purchase")
+  @@index([ownerId], map: "gift_wallet")
+  @@map("gift_cards")
+}
+
 model BookingOrder {
   sessionId             Int       @map("session_id")
   orderId               String    @map("order_id") @db.Char(36)
@@ -105,6 +127,9 @@ model BookingOrder {
   user                  User?     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   ticketSnapshot        Json?     @map("ticket_snapshot")
   totalCents            Int?      @map("total_cents") @db.UnsignedInt
+  giftCardId            Int?      @map("gift_card_id")
+  giftCents             Int       @default(0) @map("gift_cents") @db.UnsignedInt
+  giftCard              GiftCard? @relation(fields: [giftCardId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   mailStatus            String?   @map("mail_status") @db.VarChar(12)
   mailMode              String?   @map("mail_mode") @db.VarChar(10)
   mailRequested         DateTime? @map("mail_requested") @db.DateTime(0)
@@ -140,6 +165,8 @@ model User {
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamp(0)
   bookingOrders     BookingOrder[]
   reviews           Review[]
+  purchasedCards    GiftCard[] @relation("Buyer")
+  ownedCards        GiftCard[] @relation("Owner")
   favorites         Favorite[]
   preferredGenres   UserPreferredGenre[]
   excludedMovies    UserExcludedMovie[]

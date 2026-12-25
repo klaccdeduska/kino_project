@@ -135,9 +135,13 @@ interface UserTicketRow extends RowDataPacket {
   ticketCode: string | null;
   ticketSnapshot: string | StoredTicket[] | null;
   totalCents: number | null;
+  giftCents: number;
+  giftBalance: number | null;
 }
 
 interface BookingOrderRow extends RowDataPacket {
+  giftCardId: number | null;
+  giftCents: number;
   userId: number | null;
   cancellationTokenHash: string;
   cancelledAt: Date | null;
@@ -329,10 +333,11 @@ export class MoviesService {
         o.created_at AS purchasedAt,
         o.cancelled_at AS cancelledAt,
         o.ticket_snapshot AS ticketSnapshot,
-o.total_cents AS totalCents,
+        o.total_cents AS totalCents, o.gift_cents AS giftCents, g.balance_cents AS giftBalance,
         b.seat,
         b.ticket_code AS ticketCode
       FROM booking_orders AS o
+      LEFT JOIN gift_cards g ON g.id = o.gift_card_id AND g.owner_id = o.user_id
       JOIN sessions AS s ON s.id = o.session_id
       JOIN movies AS m ON m.id = s.movie_id
       JOIN halls AS h ON h.id = s.hall_id
@@ -368,6 +373,8 @@ o.total_cents AS totalCents,
         cancelledAt: Date | null;
         seats: string[];
         totalCents: number | null;
+        giftCents: number;
+        giftBalance: number | null;
         tickets: Record<
           string,
           {
@@ -410,6 +417,8 @@ o.total_cents AS totalCents,
           purchasedAt: row.purchasedAt,
           cancelledAt: row.cancelledAt,
           totalCents: row.totalCents,
+          giftCents: row.giftCents,
+          giftBalance: row.giftBalance,
           seats: snapshot?.map((ticket) => ticket.seat) ?? [],
           tickets: Object.fromEntries(
             (snapshot ?? []).map((ticket) => [
@@ -553,6 +562,7 @@ o.total_cents AS totalCents,
     checkoutToken: unknown,
     userId: number,
     categories: unknown = {},
+    gift?: unknown,
   ) {
     if (
       !isUuid(orderId) ||
@@ -700,6 +710,27 @@ o.total_cents AS totalCents,
           0,
         );
 
+        let giftCardId: number | null = null;
+        let giftCents = 0;
+        if (gift !== undefined) {
+          if (!gift || typeof gift !== 'object' || !('id' in gift) || !('cents' in gift) ||
+              typeof gift.id !== 'number' || !Number.isSafeInteger(gift.id) ||
+              typeof gift.cents !== 'number' || !Number.isSafeInteger(gift.cents) || gift.cents <= 0) {
+            throw new BadRequestException('Invalid gift payment');
+          }
+          giftCardId = gift.id;
+          giftCents = gift.cents;
+          // Check and debit under the same row lock. Never silently increase the cash portion.
+          const [debit] = await connection.execute<ResultSetHeader>(
+            `UPDATE gift_cards SET balance_cents = balance_cents - ?, refund_blocked = TRUE
+             WHERE id = ? AND owner_id = ? AND transfer_hash IS NULL AND expires_at > NOW()
+             AND refunded_at IS NULL
+             AND LEAST(balance_cents, ?) = ?`,
+            [giftCents, giftCardId, userId, totalCents, giftCents],
+          );
+          if (debit.affectedRows !== 1) throw new ConflictException('GIFT_UNAVAILABLE');
+        }
+
         await connection.execute(
           `INSERT INTO booking_orders (
     session_id,
@@ -707,8 +738,8 @@ o.total_cents AS totalCents,
     cancellation_token_hash,
     user_id,
     ticket_snapshot,
-    total_cents, mail_status, mail_mode, mail_requested, mail_due
-  ) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, NOW(), NOW())`,
+    total_cents, gift_card_id, gift_cents, mail_status, mail_mode, mail_requested, mail_due
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, NOW(), NOW())`,
           [
             sessionId,
             orderId,
@@ -716,6 +747,8 @@ o.total_cents AS totalCents,
             userId,
             JSON.stringify(ticketSnapshot),
             totalCents,
+            giftCardId,
+            giftCents,
             mailMode(),
           ],
         );
@@ -795,6 +828,12 @@ o.total_cents AS totalCents,
           'A ticket from this order has already been used',
         );
 
+      if (order.giftCardId) {
+        await connection.execute(
+          'UPDATE gift_cards SET balance_cents = balance_cents + ? WHERE id = ?',
+          [order.giftCents, order.giftCardId],
+        );
+      }
       await connection.execute(
         'DELETE FROM booked_seats WHERE session_id = ? AND order_id = ?',
         [sessionId, orderId],
@@ -917,7 +956,7 @@ o.total_cents AS totalCents,
     orderId: string,
   ) {
     const [[order]] = await connection.execute<BookingOrderRow[]>(
-      'SELECT user_id AS userId, cancellation_token_hash AS cancellationTokenHash, cancelled_at AS cancelledAt FROM booking_orders WHERE session_id = ? AND order_id = ?',
+      'SELECT user_id AS userId, cancellation_token_hash AS cancellationTokenHash, cancelled_at AS cancelledAt, gift_card_id AS giftCardId, gift_cents AS giftCents FROM booking_orders WHERE session_id = ? AND order_id = ?',
       [sessionId, orderId],
     );
     return order;
