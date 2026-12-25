@@ -4,7 +4,7 @@
 
 ## English
 
-BUBLIKI is a student cinema web app available in English, Estonian and Russian. Explore the seeded catalogue of 126 films, browse the seven-day programme and find showtimes by cinema and hall. The site also shows upcoming release previews and gift card details. Gift card sales are marked as coming soon.
+BUBLIKI is a student cinema web app available in English, Estonian and Russian. Explore the seeded catalogue of 126 films, browse the seven-day programme and find showtimes by cinema and hall. The site also shows upcoming release previews and supports demo gift cards.
 
 ### First run
 
@@ -19,7 +19,13 @@ npm run dev
 
 Open [the site](http://localhost:5173). If PowerShell blocks npm, use `npm.cmd`.
 
+**On subsequent starts**, open Docker Desktop and run just `npm run dev` from the project root. The first start each day refreshes the demo schedule. Run `npm run db:refresh-sessions` to refresh it manually.
+
+After dependency or migration changes, stop the servers and run `npm run setup`. It skips packages already up to date. Run `npm run setup -- --clean` to reinstall both dependency trees.
+
 ### Try the demo
+
+Sign in and open Gift cards to buy a €10, €20 or €50 demo card. Use one card per booking and pay any difference at demo checkout. Cancellations restore the amount to the original card without extending its six-month validity. To give an unused card to someone else, create a single-use code and share it privately. The card stays reserved until the recipient claims it or you revoke the code.
 
 Open a film, pick a future screening and choose seats and ticket categories. Sign in to confirm the demo booking. For age-restricted films, the app checks your profile date of birth against the screening date. My Tickets shows orders linked to your account, including when you sign in from another browser. Print tickets with individual admission QR codes, or cancel an eligible unused order before showtime. Demo checkout charges no money.
 

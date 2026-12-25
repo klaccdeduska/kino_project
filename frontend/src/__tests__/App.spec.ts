@@ -63,6 +63,39 @@ beforeEach(() => {
 })
 
 describe('Localized site navigation', () => {
+  it('restores the film ribbon position through history and earlier tabs', async () => {
+    const page = { template: '<main />' }
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        upcomingRoute,
+        { path: '/movies', name: 'movie-catalogue', component: page },
+        { path: '/gift-cards', name: 'gift-cards', component: page },
+      ],
+    })
+    await router.push('/movies')
+    const wrapper = mount(App, { global: { plugins: [router, i18n] } })
+    const frame = () => Number(wrapper.get<HTMLElement>('.film-ribbon').element.style.getPropertyValue('--film-step'))
+    const movies = frame()
+    await router.push('/upcoming')
+    const upcoming = frame()
+    expect(upcoming).toBeGreaterThan(movies)
+    await router.push('/gift-cards')
+    const gifts = frame()
+    expect(gifts).toBeGreaterThan(upcoming)
+    await router.push('/gift-cards#wallet')
+    expect(frame()).toBe(gifts)
+    router.go(-2)
+    await flushPromises()
+    expect(frame()).toBe(upcoming)
+    router.forward()
+    await flushPromises()
+    expect(frame()).toBe(gifts)
+    await router.push('/movies')
+    expect(frame()).toBe(movies)
+    wrapper.unmount()
+  })
+
   it('returns from cinemas to the home page after visiting My Tickets', async () => {
     const page = { template: '<main />' }
     const router = createRouter({

@@ -1,11 +1,12 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, copyFileSync, readFileSync, appendFileSync } from 'node:fs';
+import { existsSync, copyFileSync, readFileSync, appendFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { refreshSessions } from './refresh-sessions.mjs';
+import { dependenciesReady } from './dependencies.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const windows = process.platform === 'win32';
@@ -80,10 +81,30 @@ async function database(prepare = false, refresh = false) {
         await connection.query(halls.slice(halls.indexOf('INSERT INTO halls')));
       } else {
         await prepareLegacyDatabase(connection);
+        const [giftColumns] = await connection.query("SHOW COLUMNS FROM booking_orders LIKE 'gift_card_id'");
+        if (!giftColumns.length) {
+          await connection.query(readFileSync(path.join(root, 'backend/prisma/migrations/9zzzzzzzzzzzzzzzzzz_gift_cards/migration.sql'), 'utf8'));
+        }
+        const [refundColumns] = await connection.query("SHOW COLUMNS FROM gift_cards LIKE 'refunded_at'");
+        if (!refundColumns.length) {
+          await connection.query(readFileSync(path.join(root, 'backend/prisma/migrations/9zzzzzzzzzzzzzzzzzzz_gift_card_refunds/migration.sql'), 'utf8'));
+        }
+        await connection.query(readFileSync(path.join(root, 'backend/prisma/migrations/9zzzzzzzzzzzzzzzzzzzz_revocable_gift_codes/migration.sql'), 'utf8'));
         for (const migration of ['9_add_movie_backdrop', '9_catalogue_editor', '9_session_removals', '9_user_roles', '9_user_session_version', '9z_add_cinemas', '9zz_rename_cinema_halls', '9zzz_add_specialty_halls', '9zzzz_enforce_3d_hall_format', '9zzzzz_rename_cinema_venues', '9zzzzzzzzzz_ticket_pricing']) {
           const sql = readFileSync(path.join(root, 'backend/prisma/migrations', migration, 'migration.sql'), 'utf8');
           await connection.query(sql);
         }
+      }
+    }
+    const stamp = path.join(root, 'backend/node_modules/.demo-schedule-date');
+    let today;
+    if (refresh) {
+      const [[row]] = await connection.query(
+        'SELECT CAST(CURDATE() AS CHAR) AS today, EXISTS(SELECT 1 FROM sessions WHERE starts_at >= CURDATE() + INTERVAL 1 DAY) AS upcoming',
+      );
+      today = row.today;
+      if (refresh === 'daily' && row.upcoming && existsSync(stamp) && readFileSync(stamp, 'utf8') === today) {
+        refresh = false;
       }
     }
     if (prepare || refresh) {
@@ -110,6 +131,7 @@ async function database(prepare = false, refresh = false) {
     if (missing.length) throw new Error(`Database needs a manual update: sessions.${missing.join(', ')}. Follow docs/upgrade-notes.md, then rerun this command.`);
     if (refresh) {
       const result = await refreshSessions(connection);
+      writeFileSync(stamp, today);
       console.log(`Demo schedule: added ${result.added} upcoming sessions, including ${result.filled} in free slots. Skipped ${result.skipped} existing, conflicting or unavailable planned slots.`);
     }
     console.log('Database is ready.');
@@ -153,8 +175,13 @@ async function prepareLegacyDatabase(connection) {
 }
 
 async function setup() {
-  await run('npm', ['ci', '--prefix', 'backend']);
-  await run('npm', ['ci', '--prefix', 'frontend']);
+  await Promise.all(['backend', 'frontend'].map(async directory => {
+    if (!process.argv.includes('--clean') && dependenciesReady(path.join(root, directory))) {
+      console.log(`${directory}: dependencies up to date.`);
+      return;
+    }
+    await run('npm', ['ci', '--prefix', directory, '--prefer-offline', '--no-fund']);
+  }));
   const envPath = path.join(root, 'backend/.env');
   if (!existsSync(envPath)) {
     copyFileSync(path.join(root, 'backend/.env.example'), envPath);
@@ -180,13 +207,18 @@ async function setup() {
     appendFileSync(envPath, '\nTICKET_STAFF_KEY=' + randomBytes(32).toString('hex') + '\n');
     console.log('Generated a local ticket admission key in backend/.env.');
   }
-  await database(true, true);
-  await run('npm', ['run', 'prisma:generate'], path.join(root, 'backend'));
+  await Promise.all([
+    database(true, true),
+    run('npm', ['run', 'prisma:generate'], path.join(root, 'backend')),
+  ]);
   console.log('Setup complete. Run npm run dev. Existing SQL/Prisma migrations are managed separately; see README.md.');
 }
 
 async function dev() {
-  await database(false, true);
+  if (!['backend', 'frontend'].every(dir => dependenciesReady(path.join(root, dir)))) {
+    throw new Error('Dependencies missing or changed. Run npm run setup first.');
+  }
+  await database(false, 'daily');
   const children = [];
   let stopping = false;
   const stop = (code = 0) => {

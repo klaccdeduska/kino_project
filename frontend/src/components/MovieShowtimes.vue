@@ -210,7 +210,7 @@ watch(
     aria-labelledby="movie-sessions-title"
     class="movie-sessions"
   >
-    <h2 id="movie-sessions-title">{{ t('showtimes.title') }}</h2>
+    <h2 id="movie-sessions-title" class="reel-heading">{{ t('showtimes.title') }}</h2>
 
     <div v-if="selectedWeek" class="schedule-toolbar">
       <div v-if="cinemaOptions.length > 1 || hallOptions.length > 1" class="schedule-filters">
@@ -293,7 +293,7 @@ watch(
           @click="selectedDate = day.date"
         >
           <strong>{{ formatDay(day.date) }}</strong>
-          <span>{{ formatSessionDate(day.date) }}</span>
+          <time :datetime="day.date" :aria-label="formatSessionDate(day.date)">{{ Number(day.date.slice(-2)) }}<span>.{{ day.date.slice(5, 7) }}</span></time>
         </button>
       </div>
     </div>
@@ -334,9 +334,9 @@ watch(
         </div>
 
         <div class="session-info">
-          <span>{{ formatSessionDate(session.date) }}</span>
-          <span>{{ formatCinemaLocation(session) }}</span>
-          <span>{{ t('screeningFormat', { format: session.format }) }}</span>
+          <time :datetime="session.date">{{ formatSessionDate(session.date) }}</time>
+          <strong>{{ formatCinemaLocation(session) }}</strong>
+          <span class="format">{{ t('screeningFormat', { format: session.format }) }}</span>
           <span>{{
             t('showtimes.language', {
               value: formatLanguages(session.language),
@@ -351,237 +351,229 @@ watch(
           }}</span>
         </div>
 
-        <RouterLink
-          class="session-book"
-          :to="{
-            name: 'booking',
-            params: { movieId: movieId },
-            query: { sessionId: session.id },
-          }"
-        >
-          {{ t('showtimes.chooseSeats') }}
-        </RouterLink>
+        <div class="session-stub">
+          <RouterLink
+            class="session-book"
+            :to="{
+              name: 'booking',
+              params: { movieId: movieId },
+              query: { sessionId: session.id },
+            }"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v3m0 2v4m0 2v3"/>
+            </svg>
+            {{ t('showtimes.chooseSeats') }}
+          </RouterLink>
+        </div>
       </div>
     </template>
   </section>
 </template>
 
 <style scoped>
-.schedule-filters {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 12px;
-  padding: 12px;
-  border-bottom: 1px solid #38313f;
+.movie-sessions {
+  margin-top: var(--section-gap);
+  scroll-margin-top: 20px;
 }
-
+.movie-sessions:focus { outline: none; }
+.movie-sessions h2 { margin-bottom: 24px; }
+.schedule-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 18px;
+  margin-bottom: 24px;
+}
+.schedule-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
 .cinema-filter {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  color: #d7ccdf;
-  font-size: 14px;
+  color: #cbc4d9;
+  font-size: 13px;
+  font-weight: 700;
 }
-
 .cinema-filter select {
   width: 100%;
   min-width: 0;
-  min-height: 40px;
-  padding: 6px 10px;
-  border: 1px solid #5d5068;
-  border-radius: 8px;
-  background: #211a29;
-  color: inherit;
-  font: inherit;
-  font-size: 16px;
-}
-
-.cinema-filter select:focus-visible {
-  outline: 2px solid #c4b5fd;
-  outline-offset: 2px;
-}
-.movie-sessions {
-  margin-top: 32px;
-  padding: clamp(16px, 3vw, 28px);
-  border: 1px solid #38313f;
-  border-radius: 20px;
-  background: #15121a;
-  scroll-margin-top: 16px;
-}
-
-.movie-sessions h2 {
-  margin: 0 0 12px;
-  font-size: 24px;
-}
-
-.schedule-toolbar {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  margin-bottom: 16px;
-  overflow: hidden;
-  border: 1px solid #38313f;
-  border-radius: 12px;
-  background: #19141f;
-}
-
-.session-dates {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-}
-
-.session-dates strong {
+  height: 48px;
+  padding-inline: 14px;
+  border: 1px solid #ffffff27;
+  border-radius: 13px;
+  background: var(--panel);
   font-size: 15px;
-  text-align: center;
-}
-
-.session-dates button {
-  display: grid;
-  place-items: center;
-  flex: 0 0 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid #50505c;
-  border-radius: 8px;
-  background: #24242b;
-}
-
-.session-dates svg {
-  width: 20px;
-  height: 20px;
-}
-
-.session-days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(86px, 1fr));
-  min-width: 0;
-  overflow-x: auto;
-  border-left: 1px solid #38313f;
-}
-
-.session-days button {
-  display: grid;
-  place-content: center;
-  gap: 4px;
-  min-height: 64px;
-  padding: 6px 4px;
-  border: 0;
-  background: transparent;
-}
-
-.session-days strong {
-  font-size: 16px;
-}
-
-.session-days span {
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.schedule-toolbar button {
-  color: inherit;
-  font-family: inherit;
+  font-weight: 550;
+  color: var(--ink);
   cursor: pointer;
 }
-
-.schedule-toolbar button:hover:not(:disabled):not([aria-pressed='true']) {
-  background: #30243c;
+.cinema-filter select:hover { border-color: var(--accent-ink); }
+.session-dates, .session-days {
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  background: #1b1823;
+  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 8px;
+  border-radius: 22px;
 }
-
-.schedule-toolbar button[aria-pressed='true'] {
-  background: #c4b5fd;
-  color: #171320;
+.session-dates {
+  justify-content: space-between;
+  align-self: stretch;
+  gap: 8px;
+  font-size: 14px;
+  padding-inline: 14px;
 }
-
-.schedule-toolbar button:disabled {
-  opacity: 0.4;
-  cursor: default;
+.schedule-toolbar button {
+  display: grid;
+  place-items: center;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  border: 0;
 }
-
-.schedule-toolbar button:focus-visible {
-  outline: 2px solid #eee6ff;
-  outline-offset: -3px;
+.session-dates button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
 }
-
-@media (max-width: 900px) {
-  .schedule-toolbar {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .session-dates {
-    justify-content: space-between;
-  }
-
-  .session-days {
-    border-top: 1px solid #38313f;
-    border-left: 0;
-  }
+.session-dates svg { width: 20px; height: 20px; }
+.session-days { gap: 6px; }
+.session-days button {
+  gap: 5px;
+  padding: 12px 0;
+  flex: 1;
+  min-width: 0;
+  border-radius: 15px;
 }
-
+.session-days strong {
+  font-size: 12px;
+  color: var(--quiet);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.session-days time { font-size: 18px; font-weight: 800; }
+.schedule-toolbar button:hover:enabled { background: #332b44; }
+.session-days button[aria-pressed=true],
+.session-days button[aria-pressed=true]:hover {
+  background: var(--accent-ink);
+  color: #211732;
+  box-shadow: 0 4px 22px #ac85ff21;
+}
+.session-days button[aria-pressed=true] strong { color: inherit; }
+.schedule-toolbar button:disabled { opacity: .38; cursor: default; }
+.schedule-toolbar button:focus-visible { outline-offset: -3px; }
+@media(min-width: 961px) {
+  .schedule-toolbar { grid-template-columns: 325px 1fr; column-gap: 10px; }
+  .schedule-filters { grid-column: 1 / -1; }
+}
+@media(max-width: 960px) {
+  .schedule-toolbar { row-gap: 10px; }
+  .session-dates { justify-content: center; gap: 18px; background: none; box-shadow: none; padding: 0; }
+}
+@media(max-width: 560px) {
+  .session-days { gap: 2px; padding: 5px; border-radius: 16px; }
+  .session-days button { border-radius: 12px; }
+  .session-days strong { font-size: 10px; letter-spacing: 0; }
+  .session-days time { font-size: 16px; }
+  .session-days time span { display: none; }
+  .session-dates { font-size: 13px; gap: 10px; justify-content: space-between; }
+}
 .schedule-empty {
   padding: 24px;
   border: 1px dashed #51425f;
-  border-radius: 14px;
+  border-radius: 18px;
 }
-.schedule-empty h3 {
-  margin: 0;
-}
-.schedule-empty p {
-  color: #c8c0d4;
-  margin: 8px 0 18px;
-}
-
+.schedule-empty p { color: var(--quiet); margin: 8px 0 18px; }
 .session-item {
-  display: flex;
-  flex-wrap: wrap;
+  --stub: 212px;
+  display: grid;
+  grid-template-columns: clamp(120px, 14vw, 178px) minmax(0, 1fr) var(--stub);
+  position: relative;
   align-items: center;
-  gap: 16px;
-  margin-top: 12px;
-  padding: 16px;
-  background: #18181c;
-  border: 1px solid #303036;
-  border-radius: 10px;
+  margin-top: 14px;
+  border-radius: 18px;
+  background: linear-gradient(105deg, #1a1821 65%, #251f32);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
-
-.session-time,
+.session-item::before, .session-item::after {
+  content: '';
+  position: absolute;
+  right: calc(var(--stub) - 8px);
+  width: 16px;
+  height: 8px;
+  border-radius: 0 0 12px 12px;
+  background: #0d0d0f;
+}
+.session-item::before { top: 0; }
+.session-item::after { bottom: 0; transform: rotate(180deg); }
+.session-time {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.session-time strong {
+  color: #d3c4ff;
+  font-size: clamp(26px, 2.4vw, 34px);
+  font-weight: 800;
+  letter-spacing: -.04em;
+}
+.session-time span, .session-info { font-size: 13px; color: var(--quiet); }
+.session-time small { display: block; }
 .session-info {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 20px 20px 20px 0;
+  overflow-wrap: anywhere;
 }
-
-.session-time {
-  min-width: 150px;
+.session-info strong { flex-basis: 100%; color: var(--ink); font-size: clamp(17px, 1.6vw, 21px); }
+.session-info time { color: #d2c2f6; font-weight: 700; }
+.session-info .format {
+  color: #dbd3ef;
+  padding: 2px 6px;
+  border: 1px solid #ffffff36;
+  border-radius: 6px;
 }
-
-.session-time strong {
-  font-size: 26px;
+.session-stub {
+  display: grid;
+  align-self: stretch;
+  place-items: center;
+  border-left: 1px dashed #bda3ff55;
+  padding: 14px;
 }
-
-.session-time > span {
-  color: #a1a1ad;
-  font-size: 14px;
-}
-
-.session-info {
-  flex: 1;
-}
-
 .session-book {
-  display: inline-block;
-  padding: 10px 18px;
-  border: 1px solid #50505c;
-  border-radius: 8px;
-  background: #c4b5fd;
-  color: #20152f;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 14px;
+  padding: 13px 18px;
+  border-radius: 28px;
+  background: var(--accent-ink);
+  color: #211732;
+  font-weight: 800;
   text-decoration: none;
   text-align: center;
 }
-
-.session-book:hover {
-  background: #ded5ff;
+.session-book svg { width: 19px; height: 19px; flex: none; }
+.session-book:hover { background: #e0d5ff; }
+@media(max-width: 720px) {
+  .session-item { display: flex; flex-direction: column; align-items: stretch; }
+  .session-time { display: flex; align-items: baseline; gap: 10px; padding: 16px 18px 0; }
+  .session-time small { display: inline; }
+  .session-info { padding: 10px 18px 18px; gap: 8px 12px; }
+  .session-stub { border-left: 0; border-top: 1px dashed #bda3ff55; padding: 12px 18px; }
+  .session-book { width: 100%; line-height: 19px; }
+  .session-item::before, .session-item::after { top: auto; bottom: 62px; }
+  .session-item::before { left: -4px; transform: rotate(-90deg); }
+  .session-item::after { right: -4px; transform: rotate(90deg); }
 }
 </style>

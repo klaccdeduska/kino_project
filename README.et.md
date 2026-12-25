@@ -17,6 +17,10 @@ npm run dev
 
 Ava [veebirakendus](http://localhost:5173). Kui PowerShell blokeerib npm-i, kasuta `npm.cmd`.
 
+**Järgmistel käivitustel** ava Docker Desktop ja käivita projekti juurkaustas ainult `npm run dev`. Päeva esimene käivitus värskendab näidiskava. Käsitsi värskendamiseks kasuta käsku `npm run db:refresh-sessions`.
+
+Pärast sõltuvuste või migratsioonide muutmist peata serverid ja käivita `npm run setup`. Ajakohased sõltuvused jäetakse vahele. Mõlema rakenduse sõltuvuste uuesti paigaldamiseks käivita `npm run setup -- --clean`.
+
 ## Proovi demot
 
 Ava film, vali tulevane seanss ja istekoht ning logi broneeringu kinnitamiseks sisse. Seejärel saad pileti printida. Demoajakava algab homsest Tallinna aja järgi ning kasutab 30- ja 70-päevaseid perioode. Ajakava värskendamiseks käivita projekti juurkaustas `npm run db:refresh-sessions`. Laienduse 50 valitud filmile saad lisada näidisseansi käsuga `npm run db:schedule-expansion`.

@@ -163,8 +163,6 @@ const past = computed(() =>
 .my-tickets-page {
   min-height: 100vh;
   padding: 28px 24px 40px;
-  background:
-    radial-gradient(ellipse at 80% 0%, #39275540, transparent 55%), #0d0d0f;
   color: #f2f2f3;
 }
 

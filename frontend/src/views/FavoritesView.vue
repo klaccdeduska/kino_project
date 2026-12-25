@@ -11,8 +11,7 @@ import {
 } from '../stores/favorites'
 import { upcomingMovies, upcomingArtwork } from '../data/upcomingMovies'
 import { movieBackdrop } from '../data/moviePresentation'
-import { translateGenres } from '../data/genreTranslations'
-import FavoriteButton from '../components/FavoriteButton.vue'
+import LandscapeMovieCard from '../components/LandscapeMovieCard.vue'
 
 const { t } = useI18n()
 const movies = ref<CatalogMovie[]>([])
@@ -41,15 +40,20 @@ const cards = computed(() =>
   favorites.value.flatMap((key) => {
     const film = movies.value.find((item) => String(item.id) === key)
     const preview = upcomingMovies.find((item) => item.slug === key)
-    if (!film && !preview) return []
+    const movie = film ?? preview
+    if (!movie) return []
+    const backdrop = film && movieBackdrop(film)
     return [
       {
         key,
-        title: film?.title ?? preview!.title,
-        image: film
-          ? (movieBackdrop(film)?.src ?? film.poster)
-          : upcomingArtwork(key),
-        genre: film?.genre ?? preview!.genres,
+        title: movie.title,
+        image: film ? (backdrop?.src ?? film.poster) : upcomingArtwork(key),
+        position: backdrop?.position,
+        ageRating: movie.ageRating,
+        year: film?.releaseYear,
+        duration: film?.duration,
+        date: preview?.date,
+        genre: 'genre' in movie ? movie.genre : movie.genres,
         path: film ? '/movies/' + key : '/upcoming/' + key,
       },
     ]
@@ -58,85 +62,88 @@ const cards = computed(() =>
 </script>
 
 <template>
-  <main>
-    <h1>{{ t('favorites.title') }}</h1>
+  <main class="cinema-surface">
+    <header class="marquee">
+      <h1>{{ t('favorites.title') }}</h1>
+      <span v-if="cards.length" class="count">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 21 3.8 13C-2 6.7 6.3-.4 12 6.2 17.7-.4 26 6.7 20.2 13Z"/>
+        </svg>
+        {{ cards.length }}
+      </span>
+    </header>
     <p v-if="authLoading || loadingFavorites || loading" role="status">
       {{ t('favorites.loading') }}
     </p>
     <template v-else>
-      <p v-if="!currentUser">{{ t('favorites.guest') }}</p>
-      <button v-if="failed" @click="load">{{ t('favorites.retry') }}</button>
-      <p v-else-if="!cards.length && !favoritesError">
-        {{ t('favorites.empty') }}
-        <RouterLink to="/movies">{{ t('nav.movies') }} →</RouterLink>
-      </p>
-      <div class="grid">
-        <article v-for="card in cards" :key="card.key">
-          <RouterLink :to="card.path">
-            <img v-if="card.image" :src="card.image" alt="" loading="lazy" />
-            <h2>{{ card.title }}</h2>
-            <p>{{ translateGenres(card.genre) }}</p>
-          </RouterLink>
-          <FavoriteButton :movie-key="card.key" :title="card.title" overlay />
-        </article>
+      <p v-if="!currentUser" class="hint">{{ t('favorites.guest') }}</p>
+      <button v-if="failed" class="action" @click="load">{{ t('favorites.retry') }}</button>
+      <div v-else-if="!cards.length && !favoritesError" class="empty">
+        <svg width="86" height="66" viewBox="0 0 86 66" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <g transform="rotate(-12 43 33)">
+            <path d="M10 12h66v14a7 7 0 0 0 0 14v14H10V40a7 7 0 0 0 0-14Z"/>
+            <path stroke-dasharray="4 4" d="M59 12v42"/>
+            <path fill="currentColor" d="M34 43 24 33C18 25 28 20 34 27 40 20 50 25 44 33Z"/>
+          </g>
+        </svg>
+        <p>{{ t('favorites.empty') }}</p>
+        <RouterLink class="action" to="/movies">{{ t('nav.movies') }} →</RouterLink>
+      </div>
+      <div v-if="cards.length" class="grid">
+        <LandscapeMovieCard v-for="card in cards" :key="card.key"
+          :movie-key="card.key" :to="card.path" :title="card.title"
+          :image="card.image" :position="card.position" :genre="card.genre"
+          :age-rating="card.ageRating" :date="card.date" :year="card.year" :duration="card.duration"
+        />
       </div>
     </template>
   </main>
 </template>
 
 <style scoped>
-main {
-  max-width: 1200px;
-  margin: auto;
-  padding: 24px clamp(12px, 3vw, 24px) 56px;
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 30px;
+  border: 1px solid #695482;
+  color: #dacaff;
+  background: #261e35;
+  font-weight: 800;
 }
-h1 {
-  margin: 0 0 22px;
-  font-size: clamp(30px, 5vw, 48px);
-}
+.hint { color: var(--quiet); margin: -6px 0 28px; line-height: 1.5; }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 20px;
 }
-article {
-  position: relative;
-  border: 1px solid #443751;
-  background: #1b1622;
-  border-radius: 14px;
-  overflow: hidden;
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: clamp(32px, 6vw, 72px) 20px;
+  text-align: center;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 50% 0, #35284d, transparent 70%), var(--panel);
+  border: 1px solid var(--line);
 }
-article:hover,
-article:focus-within {
-  border-color: #b6a0ff;
-}
-article a {
-  display: block;
-  height: 100%;
-  color: inherit;
+.empty svg { color: var(--accent-ink); }
+.empty p { margin: 0; font-size: clamp(18px, 2vw, 22px); font-weight: 750; text-wrap: balance; }
+.action {
+  display: inline-block;
+  color: #1d142a;
+  background: var(--accent-ink);
+  padding: 12px 24px;
+  border: none;
+  border-radius: 30px;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
   text-decoration: none;
 }
-img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16/9;
-  object-fit: cover;
-}
-h2 {
-  font-size: 18px;
-  margin: 16px 14px 8px;
-}
-h2:first-child {
-  padding-right: 50px;
-}
-article p {
-  margin: 0 14px 16px;
-  font-size: 14px;
-}
-p {
-  color: #cec3da;
-}
-p a {
-  color: #c4b5fd;
+.action:hover { background: #ded4ff; }
+@media (max-width: 700px) {
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
 </style>

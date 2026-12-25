@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import type { ServerResponse } from 'node:http';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
@@ -16,7 +17,9 @@ async function bootstrap() {
     redirect: false,
     immutable: true,
     maxAge: '1y',
-    setHeaders: response => response.setHeader('X-Content-Type-Options', 'nosniff'),
+    setHeaders: (response: ServerResponse) => {
+      response.setHeader('X-Content-Type-Options', 'nosniff');
+    },
   });
 
   const frontendUrl = process.env.FRONTEND_URL;

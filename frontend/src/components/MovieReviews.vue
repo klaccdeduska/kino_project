@@ -69,7 +69,7 @@ onMounted(loadReviews)
 
 <template>
   <section id="reviews" class="reviews" aria-labelledby="reviews-title">
-    <h2 id="reviews-title">{{ t('movieReviews.title') }}</h2>
+    <h2 id="reviews-title" class="reel-heading">{{ t('movieReviews.title') }}</h2>
     <p v-if="loading" role="status">{{ t('movieReviews.loading') }}</p>
     <template v-else-if="loadFailed">
       <p role="alert">{{ t('movieReviews.loadFailed') }}</p>
@@ -135,8 +135,18 @@ onMounted(loadReviews)
 
 <style scoped>
 .reviews {
-  margin-block: 36px;
+  margin-top: var(--section-gap);
+  color: var(--quiet);
 }
+.reviews h2 { color: var(--ink); margin-bottom: 24px; }
+.reviews form, li {
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.reviews form { margin-bottom: 24px; }
 
 form, ul {
   display: grid;
@@ -148,15 +158,12 @@ ul {
   list-style: none;
 }
 
-textarea, li {
+textarea {
   padding: 14px;
   border: 1px solid #51445d;
   border-radius: 10px;
-  background: #1b1622;
+  background: #110f16;
   color: inherit;
-}
-
-textarea {
   width: 100%;
   font: inherit;
   resize: vertical;
@@ -208,6 +215,8 @@ textarea {
   display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--quiet);
+  accent-color: var(--accent-ink);
 }
 
 .review-stars {
@@ -226,6 +235,8 @@ textarea {
 li p {
   margin: 8px 0 0;
   white-space: pre-wrap;
+  line-height: 1.65;
+  color: #d3cede;
 }
 
 li {
@@ -241,19 +252,20 @@ li {
 }
 
 .review-meta time {
-  color: #c8b7d9;
-  font-size: 0.9rem;
+  color: var(--quiet);
+  font-size: 13px;
 }
 
 button {
   justify-self: start;
   min-height: 44px;
-  padding: 8px 16px;
+  padding: 12px 22px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 30px;
   background: #c4b5fd;
   color: #20152f;
   font: inherit;
+  font-weight: 800;
   cursor: pointer;
 }
 
@@ -263,6 +275,8 @@ button:disabled {
 }
 
 a {
-  color: #c4b5fd;
+  color: var(--accent-ink);
+  text-underline-offset: 4px;
+  font-weight: 700;
 }
 </style>

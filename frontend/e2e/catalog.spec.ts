@@ -59,8 +59,8 @@ test('opens a catalogue movie and keeps its showtimes on a direct visit', async 
     /youtube-nocookie\.com\/embed\/zSWdZVtXT7E/,
   )
   await page.getByRole('button', { name: 'Close' }).click()
-  await page.locator('main').getByRole('link', { name: 'Showtimes' }).click()
-  await expect(page.locator('#sessions')).toBeFocused()
+  await expect(page.locator('.movie-banner a[href="#sessions"]')).toHaveCount(0)
+  await expect(page.locator('#sessions').getByRole('heading', { name: 'Showtimes' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Choose seats' }))
     .toHaveAttribute('href', '/booking/2?sessionId=42')
 
