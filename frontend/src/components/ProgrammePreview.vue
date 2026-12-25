@@ -105,7 +105,7 @@ onBeforeUnmount(stopPreview)
   <section class="programme-preview" aria-labelledby="programme-preview-title">
     <header>
       <div>
-        <h2 id="programme-preview-title">{{ t('nav.showtimes') }}</h2>
+        <h2 class="reel-heading" id="programme-preview-title">{{ t('nav.showtimes') }}</h2>
         <time :datetime="date">{{ dateLabel }}</time>
       </div>
       <RouterLink class="programme-link" :to="{ name: 'showtimes' }">
@@ -135,7 +135,7 @@ onBeforeUnmount(stopPreview)
 
 <style scoped>
 .programme-preview {
-  margin: 40px 0 0;
+  margin: var(--section-gap) 0 0;
 }
 
 header {
@@ -146,7 +146,7 @@ header {
   gap: 12px;
 }
 
-h2 { margin: 0 0 5px; font-size: clamp(22px, 2.6vw, 28px); }
+header div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; }
 time, small, p { color: #cec3da; }
 time, small { font-size: 13px; }
 p { margin: 16px 0 0; }
@@ -164,7 +164,8 @@ p { margin: 16px 0 0; }
   text-decoration: none;
 }
 
-.programme-link, .time-link { min-height: 36px; }
+.programme-link, .time-link { min-height: 38px; font-size: 15px; }
+.programme-link { border-radius: 30px; border-color: var(--line); padding-inline: 16px; }
 .programme-link:hover, .time-link:hover { background: #352746; }
 .time-link { justify-self: start; color: #dacbff; font-variant-numeric: tabular-nums; }
 
@@ -189,7 +190,7 @@ li {
   gap: 7px;
   min-height: clamp(156px, 16vw, 220px);
   padding: var(--card-padding);
-  border-radius: 12px;
+  border-radius: 18px;
   background: #241d2d;
   overflow-wrap: anywhere;
 }
@@ -223,8 +224,13 @@ li::before {
   align-self: start;
   margin-block-start: calc(var(--time-inset) - var(--card-padding));
   margin-inline-start: calc(var(--time-inset) - var(--card-padding));
-  background: #19141fe8;
+  background: #d3c4ff;
+  border: none;
+  color: #201631;
+  font-weight: 800;
+  font-size: 17px;
 }
+.time-link:hover { background: white; }
 
 .film-title::after {
   content: '';
@@ -251,12 +257,16 @@ li:has(.film-title:focus-visible) {
 }
 
 .film-title, li small { text-shadow: 0 1px 5px #09070c; }
-.film-title { align-self: start; color: #f2f2f3; font-weight: 700; text-decoration: none; }
+.film-title { align-self: start; color: #fff; font-size: 18px; line-height: 1.22; font-weight: 800; text-decoration: none; }
 .film-title:hover { text-decoration: underline; }
 a:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 3px; }
 
 @media (max-width: 700px) {
-  ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  li { min-height: 196px; }
+  .film-title { font-size: 15px; }
+  .time-link { font-size: 14px; padding: 5px 9px; min-height: 30px; margin-bottom: 12px; }
+  small { font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

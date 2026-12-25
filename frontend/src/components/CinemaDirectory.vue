@@ -2,21 +2,22 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { getCinemas, type CinemaLocation } from '../api'
+import { cinemaList } from '../stores/catalogue'
 import CinemaCover from './CinemaCover.vue'
 import { formatCinemaHall, formatCinemaLocation } from '../utils/session'
 
 const { t } = useI18n()
 defineProps<{ standalone?: boolean }>()
-const cinemas = ref<CinemaLocation[]>([])
-const loading = ref(true)
+const cinemas = ref(cinemaList.snapshot())
+const loading = ref(!cinemas.value.length)
 const failed = ref(false)
 
 async function loadCinemas() {
-  loading.value = true
+  loading.value = !cinemas.value.length
   failed.value = false
   try {
-    cinemas.value = await getCinemas()
+    cinemas.value = await cinemaList.refresh()
+    if (!cities.value.includes(city.value)) city.value = ''
   } catch {
     failed.value = true
   } finally {
@@ -46,11 +47,20 @@ onMounted(loadCinemas)
       :is="standalone ? 'h1' : 'h2'"
       id="cinemas-title"
       class="directory-title"
+      :class="{ 'reel-heading': !standalone }"
     >
       {{ t('cinemaDirectory.title') }}
     </component>
     <p v-if="standalone" class="subtitle">{{ t('cinemaDirectory.intro') }}</p>
-    <p v-if="loading" role="status">{{ t('cinemaDirectory.loading') }}</p>
+    <div v-if="loading" role="status">
+      <span class="visually-hidden">{{ t('cinemaDirectory.loading') }}</span>
+      <div v-if="standalone" class="cities" aria-hidden="true">
+        <span v-for="index in 4" :key="index" class="city-placeholder"></span>
+      </div>
+      <div class="cinema-grid" aria-hidden="true">
+        <div v-for="index in 3" :key="index" class="cinema-placeholder"></div>
+      </div>
+    </div>
     <div v-else-if="failed">
       <p role="alert">{{ t('cinemaDirectory.error') }}</p>
       <button type="button" @click="loadCinemas">
@@ -156,10 +166,23 @@ ul {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 20px;
 }
+.city-placeholder {
+  width: 76px;
+  height: 42px;
+  border-radius: 24px;
+  background: #201c29;
+}
+.cinema-placeholder,
+.cinema-card {
+  min-height: 480px;
+  border-radius: 20px;
+}
+.cinema-placeholder {
+  background: linear-gradient(125deg, #211c2c, #16141b);
+}
 .cinema-card {
   display: flex;
   flex-direction: column;
-  border-radius: 20px;
   border: 1px solid #3b3349;
   background: #19161f;
   overflow: hidden;
