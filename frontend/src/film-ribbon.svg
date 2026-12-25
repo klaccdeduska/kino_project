@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="124" viewBox="0 0 780 124" fill="none">
+  <defs>
+    <linearGradient id="light">
+      <stop stop-color="#c1a8ff" stop-opacity=".78"/>
+      <stop offset=".28" stop-color="#bfabff" stop-opacity=".72"/>
+      <stop offset=".53" stop-color="#eee6ff"/>
+      <stop offset=".74" stop-color="#b999ff" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#c1a8ff" stop-opacity=".78"/>
+    </linearGradient>
+    <!-- Equal end slopes and an integer number of frames keep each repeat seamless. -->
+    <path id="strip" pathLength="792" d="M0 60 C130 15 260 15 390 60 S650 105 780 60"/>
+    <path id="spark" d="M0 -14Q1 -1 11 0Q1 1 0 14Q-1 1 -11 0Q-1 -1 0 -14Z" fill="#dbceff"/>
+  </defs>
+  <g stroke="url(#light)">
+    <use href="#strip" stroke-width="44" opacity=".16"/>
+    <use href="#strip" stroke-width="29" stroke-dasharray="41 3" stroke-dashoffset="20" opacity=".34"/>
+    <use href="#strip" transform="translate(0 -22)" opacity=".6"/>
+    <use href="#strip" transform="translate(0 22)" opacity=".6"/>
+    <g stroke-dasharray="3 5" stroke-width="3">
+      <use href="#strip" transform="translate(0 -18)"/>
+      <use href="#strip" transform="translate(0 18)"/>
+    </g>
+    <path d="M0 57 C260 142 520 -28 780 57" opacity=".45"/>
+  </g>
+  <use href="#spark" transform="translate(447 32) scale(.78)"/>
+  <use href="#spark" transform="translate(427 20) scale(.35)"/>
+  <use href="#spark" transform="translate(167 68) scale(.5)"/>
+</svg>
